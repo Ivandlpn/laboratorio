@@ -1,1 +1,0 @@
-import{T as c,b as o}from"./index-DH8COxzE.js";const s={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"};function e(t){return String(t??"").replace(/[&<>"']/g,r=>s[r])}const n=c.carril,A=t=>o[t%o.length];export{n as C,A as c,e};
