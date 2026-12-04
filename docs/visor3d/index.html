@@ -473,7 +473,7 @@ import { crearArboles } from './js/arboles.js';
 import { crearMatTejaArabe, rectMinimo } from './js/geometria.js';
 import { crearMdtCorredor, crearHashCotas } from './js/mdt.js';
 import { crearOrtofoto3D } from './js/ortofoto.js';
-import { conHuecos, crearTerreno } from './js/terreno.js';
+import { COLOR_ORTO, conHuecos, crearTerreno } from './js/terreno.js';
 import { crearMateriales } from './js/materiales.js';
 import { crearGestorTeselas } from './js/tesela.js';
 import { fmtPk, parsearPk, lonlatAUTM, utmALonlat } from './js/proyeccion.js';
@@ -869,6 +869,10 @@ function aplicarTema() {
   const fFar = modoNoche ? Math.min(4200, cl.fogFar) : cl.fogFar;
   escena.fog = new THREE.Fog(c, fNear, fFar);
   luzHemi.intensity = tm.hemiInt * cl.hemiMult * (cieloAzul ? 1.12 : 1);
+  // Ortofoto: la foto ya está iluminada; de día se ve tal cual y se apaga con la hora y las nubes
+  const luzOrto = { amanecer: 0.86, dia: 1, atardecer: 0.82, noche: 0.2 }[horaSol] ?? 1;
+  COLOR_ORTO.setRGB(1, 1, 1).lerp(new THREE.Color(tm.solCol), horaSol === 'amanecer' || horaSol === 'atardecer' ? 0.22 : 0)
+    .multiplyScalar(luzOrto * (0.6 + 0.4 * cl.solMult));
   luzHemi.color.set(tm.hemiCol);
   sol.intensity = tm.solInt * cl.solMult * (cieloAzul ? 1.1 : 1);
   sol.color.set(tm.solCol);

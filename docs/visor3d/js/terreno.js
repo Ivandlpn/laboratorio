@@ -32,6 +32,8 @@ for (int i = 0; i < ${MAX_HUECOS}; i++) {
 }
 
 export const TAM_BLOQUE = 480;
+/** Luz que se aplica a la ortofoto (compartida por todos los bloques): blanco de día, más oscuro y cálido al amanecer, al atardecer, de noche o con mal tiempo. */
+export const COLOR_ORTO = new THREE.Color(1, 1, 1);
 const PASO_BLOQUE = 10;
 
 const tonosTierra = ['#b79b70', '#aa8d63', '#c1a77e', '#9c8a5c', '#8b8f61'].map((c) => new THREE.Color(c));
@@ -191,12 +193,14 @@ export function crearTerreno({
     if (!entry) return;
     if (getOrtofotoActiva() && entry.texOrto) {
       if (!entry.matOrto) {
-        entry.matOrto = conHuecos(new THREE.MeshStandardMaterial({
+        // La ortofoto ya trae la luz y las sombras del día del vuelo: se dibuja tal cual (sin volver a iluminarla ni
+        // pasarla por el mapeo de tonos, que la blanqueaban) y solo se atenúa con la hora y el tiempo (COLOR_ORTO).
+        entry.matOrto = conHuecos(new THREE.MeshBasicMaterial({
           map: entry.texOrto,
-          roughness: 0.96,
-          metalness: 0.0,
           side: THREE.DoubleSide,
+          toneMapped: false,
         }));
+        entry.matOrto.color = COLOR_ORTO;
       }
       entry.matOrto.transparent = rayosXActivo;
       entry.matOrto.opacity = rayosXActivo ? 0.42 : 1;
