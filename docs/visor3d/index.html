@@ -732,6 +732,11 @@ escena.add(cupulaCielo);
 const skyShader = new Sky();
 skyShader.scale.setScalar(45000);
 skyShader.frustumCulled = false;
+// El cielo físico de three sale casi blanco con el sol a pocos grados (amanecer, atardecer): uBrillo lo atenúa.
+skyShader.material.uniforms.uBrillo = { value: 1 };
+skyShader.material.fragmentShader = skyShader.material.fragmentShader
+  .replace('void main() {', 'uniform float uBrillo;\nvoid main() {')
+  .replace('gl_FragColor = vec4( retColor, 1.0 );', 'gl_FragColor = vec4( retColor * uBrillo, 1.0 );');
 escena.add(skyShader);
 
 let composer = null;
@@ -885,8 +890,10 @@ function aplicarTema() {
     if (!modoNoche) {
       const skyU = skyShader.material.uniforms;
       const cubierto = climaActual === 'tormenta' || climaActual === 'lluvia' || climaActual === 'nieve' || climaActual === 'nublado';
-      skyU.turbidity.value = cubierto ? 11.5 : (climaActual === 'bruma' ? 8.5 : (horaSol === 'dia' ? 3.2 : 6.5));
-      skyU.rayleigh.value = cubierto ? 0.85 : (horaSol === 'dia' ? 1.65 : 2.8);
+      const dia = horaSol === 'dia';
+      skyU.turbidity.value = cubierto ? 11.5 : (climaActual === 'bruma' ? 8.5 : (dia ? 3.2 : 2.5));
+      skyU.rayleigh.value = cubierto ? 0.85 : (dia ? 1.65 : 1.5);
+      skyU.uBrillo.value = dia ? 1 : (cubierto ? 0.55 : 0.4);
       skyU.mieCoefficient.value = climaActual === 'bruma' ? 0.014 : 0.0045;
       skyU.mieDirectionalG.value = 0.82;
       skyU.sunPosition.value.copy(SOL_DESVIO).normalize();
@@ -2838,6 +2845,21 @@ function moverSol() {
   solUltimoTarget.set(Infinity, 0, 0);
   if (controlesListos) sol.position.copy(controles.target).add(SOL_DESVIO);
 }
+// Hora de cada franja para el día de hoy en el PK actual: el amanecer y la tarde, con el sol a 8° sobre el horizonte;
+// el día, a mediodía solar; la noche, a las 23:00. Con horas fijas (07:30, 19:00) en invierno el sol aún no había salido
+// o ya se había puesto y el botón «Amanecer» o «Tarde» pintaba la noche.
+function horaDeFranja(id) {
+  if (id === 'noche') return HORAS_TIPICAS.noche;
+  const p = Eje3D.enPk(pkActualUI), [lon, lat] = utmALonlat(p.E, p.N);
+  const elev = [];
+  for (let m = 0; m < 1440; m += 5) elev.push(calcularSolAstronomico(lat, lon, fechaMadrid(m)).elevacionDeg);
+  const iMax = elev.indexOf(Math.max(...elev));
+  if (id === 'dia') return iMax * 5;
+  const OBJ = 8;
+  if (id === 'amanecer') { const i = elev.findIndex((e, k) => k <= iMax && e >= OBJ); return (i < 0 ? iMax : i) * 5; }
+  for (let k = elev.length - 1; k >= iMax; k--) if (elev[k] >= OBJ) return k * 5;
+  return iMax * 5;
+}
 function ponerHora(min) {
   const p = Eje3D.enPk(pkActualUI), [lon, lat] = utmALonlat(p.E, p.N);
   const s = calcularSolAstronomico(lat, lon, fechaMadrid(min));
@@ -2869,7 +2891,7 @@ function construirAmbiente() {
   menuAmbiente.querySelector('#rngHora').addEventListener('input', (e) => ponerHora(Number(e.target.value)));
   menuAmbiente.addEventListener('click', (e) => {
     const bs = e.target.closest('[data-sol]'), bc = e.target.closest('[data-clima]');
-    if (bs) ponerHora(HORAS_TIPICAS[bs.dataset.sol]);
+    if (bs) ponerHora(horaDeFranja(bs.dataset.sol));
     if (bc) { salirModoVivo(); climaActual = bc.dataset.clima; aplicarTema(); guardarPrefsVisor(); pintarAmbiente(); }
   });
 }
