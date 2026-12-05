@@ -199,7 +199,7 @@ export function crearTrenesReales({ Eje3D, flota, crearTrenReal, quitarTren, pos
         if (!t.tr) {
           const tipo = t.info.tipo || '';
           const modelo = TIPOS[tipo] || (/alvia|intercity/i.test(tipo) ? 'avant' : 'ave');
-          t.tr = crearTrenReal({ tipo: modelo, nCoches: modelo === 'avant' ? 5 : 8, pk: q.pk, sentido: t.sentido });
+          t.tr = crearTrenReal({ tipo: modelo, pk: q.pk, sentido: t.sentido });
           t.tr.tiempoReal = t;
           t.pkVis = q.pk;
         }

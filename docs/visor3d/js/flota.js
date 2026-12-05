@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { crearInterior } from './interior.js';
 
 // Pantalla del portátil del pasajero: captura de visorlav.web.app (no se puede incrustar: su CSP lo impide)
@@ -20,13 +19,24 @@ const pantallaVisorLav = () => {
 const LIBREAS_L042 = {
   // Librea nueva de los AVE (2026): azul marino, puertas azul acero, ondas de bandas verticales y «AVE» en blanco
   ave:   { cuerpo: '#16294b', techo: '#1d3358', franja: '#a9bcd2', bajos: '#0e1626', nombre: 'Renfe AVE S-106 (Talgo Avril)' },
-  avant: { cuerpo: '#f8fafc', techo: '#9aa5b4', franja: '#70205a', bajos: '#2b313b', nombre: 'Renfe Avant S-114' },
+  avant: { cuerpo: '#16294b', techo: '#1d3358', franja: '#a9bcd2', bajos: '#0e1626', nombre: 'Renfe Avant S-114' },
   iryo:  { cuerpo: '#b90e24', techo: '#22262e', franja: '#dce2ea', bajos: '#1b1f26', nombre: 'Iryo ETR-1000 (Frecciarossa)' },
   avlo:  { cuerpo: '#16294b', techo: '#1d3358', franja: '#5ee3b8', bajos: '#0e1626', nombre: 'Renfe Avlo S-106 (Talgo Avril)' },
   ouigo: { cuerpo: '#f8fafc', techo: '#cbd5e1', franja: '#00a8e8', bajos: '#242933', nombre: 'Ouigo España TGV Euroduplex (2 pisos)' },
 };
 
 const DIST_BOGIE_STD = 5.85;
+
+// Composición real de cada tren: número de coches (cabezas incluidas) y largo de cabeza y de coche intermedio, en m.
+// Con el fuelle de 0,72 m entre coches salen los largos reales: S-106 Avril 2 cabezas + 12 coches ≈ 200 m,
+// ETR-1000 8 coches ≈ 202 m, Euroduplex 2 cabezas + 8 remolques ≈ 200 m, S-114 4 coches ≈ 107 m.
+export const COMPOSICION = {
+  ave:   { coches: 14, cabeza: 16.4, coche: 13.2 },
+  avlo:  { coches: 14, cabeza: 16.4, coche: 13.2 },
+  iryo:  { coches: 8, cabeza: 26.2, coche: 24.2 },
+  ouigo: { coches: 10, cabeza: 22.15, coche: 18.7 },
+  avant: { coches: 4, cabeza: 27.2, coche: 25.4 },
+};
 
 function dibujarVentana(x, vx, vy, vw, vh, radio = 4) {
   x.beginPath();
@@ -100,8 +110,9 @@ function crearTexturaLateralCoche(tipo, esMotriz) {
       x.beginPath(); x.moveTo(ox + 36, 112); x.lineTo(ox + 36, 72); x.stroke();
       x.restore();
     }
-  } else if (tipo === 'ave') {
-    // Librea nueva AVE (Talgo Avril S-106): azul marino, ondas de bandas verticales azul claro que crecen y menguan,
+  } else if (tipo === 'ave' || tipo === 'avant') {
+    const marca = tipo === 'avant' ? 'Avant' : 'AVE';
+    // Librea nueva de Renfe (AVE, y también Avant) (Talgo Avril S-106): azul marino, ondas de bandas verticales azul claro que crecen y menguan,
     // gran banda acristalada oscura, puertas azul acero y «AVE» en blanco
     const ondas = (x0, x1, fase) => {
       const n = Math.floor((x1 - x0) / 30);
@@ -128,8 +139,8 @@ function crearTexturaLateralCoche(tipo, esMotriz) {
       x.save(); x.fillStyle = '#ffffff'; x.textAlign = 'left'; x.textBaseline = 'middle';
       x.font = `600 ${alto}px "Segoe UI", Arial, sans-serif`;
       try { x.letterSpacing = `${alto * 0.04}px`; } catch { /* sin letterSpacing */ }
-      const w = x.measureText('AVE').width;
-      x.fillText('AVE', cx - w / 2, cy);
+      const w = x.measureText(marca).width;
+      x.fillText(marca, cx - w / 2, cy);
       x.restore();
     };
     if (!esMotriz) {
@@ -150,36 +161,6 @@ function crearTexturaLateralCoche(tipo, esMotriz) {
       rotulo(600, 146, 30);
       puerta(800);
       rotulo(930, 170, 34);
-    }
-  } else if (tipo === 'avant') {
-    // Renfe Avant S-114: banda continua oscura + franja morada y gris
-    x.fillStyle = '#70205a';
-    x.fillRect(0, 150, 1024, 22);
-    x.fillStyle = '#64748b';
-    x.fillRect(0, 172, 1024, 9);
-    if (!esMotriz) {
-      x.fillStyle = '#0f172a';
-      x.fillRect(116, 66, 792, 62);
-      for (let i = 0; i < 9; i++) {
-        dibujarVentana(x, 126 + i * 86, 70, 74, 54, 4);
-      }
-      for (const px of [34, 932]) {
-        x.fillStyle = '#e2e8f0';
-        x.fillRect(px, 48, 56, 162);
-        x.strokeStyle = '#64748b';
-        x.strokeRect(px, 48, 56, 162);
-        dibujarVentana(x, px + 14, 68, 28, 54, 5);
-      }
-      x.fillStyle = '#70205a';
-      x.font = '800 28px sans-serif';
-      x.fillText('renfe', 395, 204);
-      x.fillStyle = '#475569';
-      x.font = '700 24px sans-serif';
-      x.fillText('Avant', 485, 204);
-    } else {
-      x.fillStyle = '#70205a';
-      x.font = '800 30px sans-serif';
-      x.fillText('renfe Avant', 540, 204);
     }
   } else if (tipo === 'iryo') {
     // Iryo ETR-1000 Frecciarossa: rojo intenso, techo y banda negra continua, filetes plata
@@ -354,8 +335,10 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
   const gChispa = new THREE.SphereGeometry(0.05, 10, 8);
   const matChispa = new THREE.MeshBasicMaterial({ color: '#cfe3ff', transparent: true, opacity: 0.9, depthWrite: false });
 
-  function crearModeloTren(nCoches = 6, tipo = 'ave') {
+  function crearModeloTren(tipo = 'ave') {
     const lib = LIBREAS_L042[tipo] || LIBREAS_L042.ave;
+    const comp = COMPOSICION[tipo] || COMPOSICION.ave;
+    const nCoches = comp.coches;
     const tren = new THREE.Group();
     const matCuerpo = mat(lib.cuerpo, 1, { roughness: 0.22, metalness: 0.16 });
     const matTecho = mat(lib.techo, 1, { roughness: 0.30, metalness: 0.55 });
@@ -372,8 +355,13 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
     const matPlata = mat('#cbd5e1', 1, { roughness: 0.26, metalness: 0.68 });
 
     const avril = tipo === 'ave' || tipo === 'avlo';
-    const largoMotriz = avril ? 16.4 : 17.4;
-    const largoRemolque = avril ? 13.2 : 17.4;
+    const largoMotriz = comp.cabeza;
+    const largoRemolque = comp.coche;
+    // En los coches largos la librea (un coche de unos 13 m con sus puertas y 9 ventanillas) se repite en vez de estirarse
+    for (const [m, l] of [[matLatMotriz, largoMotriz], [matLatRemolque, largoRemolque]]) {
+      const rep = Math.max(1, Math.floor(l / 12));
+      if (rep > 1) { m.map.wrapS = THREE.RepeatWrapping; m.map.repeat.x = rep; }
+    }
     const altoMotriz = avril ? 2.95 : (tipo === 'ouigo' ? 2.98 : 2.86);
     const altoRemolque = avril ? 2.52 : (tipo === 'ouigo' ? 3.44 : 2.86);
 
@@ -544,7 +532,7 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
       const esMotriz = i === 0 || i === nCoches - 1;
       const largoC = largos[i];
       const altoC = esMotriz ? altoMotriz : altoRemolque;
-      const dBogie = esMotriz ? DIST_BOGIE_STD : Math.min(DIST_BOGIE_STD, largoC * 0.36);
+      const dBogie = largoC > 20 ? largoC * 0.35 : (esMotriz ? DIST_BOGIE_STD : Math.min(DIST_BOGIE_STD, largoC * 0.36));
 
       const sombra = new THREE.Mesh(esMotriz ? gSombraMot : gSombraRem, matSombraTren);
       sombra.position.y = 0.008;
@@ -687,69 +675,16 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
   ];
 
   const flota = [
-    { pk: pkArranque - 420, sentido: 1, velBase: 83.3, velActual: 69.4, viaSigno: -1, paradaTimer: 0, ultimaParada: null, estadoTxt: 'En marcha', modelo: crearModeloTren(8, 'ave') },
-    { pk: pkArranque + 320, sentido: -1, velBase: 83.3, velActual: 69.4, viaSigno: 1, paradaTimer: 0, ultimaParada: null, estadoTxt: 'En marcha', modelo: crearModeloTren(6, 'iryo') },
-    { pk: 355400, sentido: 1, velBase: 83.3, velActual: 75.0, viaSigno: -1, paradaTimer: 0, ultimaParada: null, estadoTxt: 'En marcha', modelo: crearModeloTren(6, 'ouigo') },
-    { pk: 465200, sentido: -1, velBase: 75.0, velActual: 64.0, viaSigno: 1, paradaTimer: 0, ultimaParada: null, estadoTxt: 'En marcha', modelo: crearModeloTren(5, 'avant') },
-    { pk: 405000, sentido: 1, velBase: 83.3, velActual: 72.0, viaSigno: -1, paradaTimer: 0, ultimaParada: null, estadoTxt: 'En marcha', modelo: crearModeloTren(8, 'avlo') },
+    { pk: pkArranque - 420, sentido: 1, velBase: 83.3, velActual: 69.4, viaSigno: -1, paradaTimer: 0, ultimaParada: null, estadoTxt: 'En marcha', modelo: crearModeloTren('ave') },
+    { pk: pkArranque + 320, sentido: -1, velBase: 83.3, velActual: 69.4, viaSigno: 1, paradaTimer: 0, ultimaParada: null, estadoTxt: 'En marcha', modelo: crearModeloTren('iryo') },
+    { pk: 355400, sentido: 1, velBase: 83.3, velActual: 75.0, viaSigno: -1, paradaTimer: 0, ultimaParada: null, estadoTxt: 'En marcha', modelo: crearModeloTren('ouigo') },
+    { pk: 465200, sentido: -1, velBase: 75.0, velActual: 64.0, viaSigno: 1, paradaTimer: 0, ultimaParada: null, estadoTxt: 'En marcha', modelo: crearModeloTren('avant') },
+    { pk: 405000, sentido: 1, velBase: 83.3, velActual: 72.0, viaSigno: -1, paradaTimer: 0, ultimaParada: null, estadoTxt: 'En marcha', modelo: crearModeloTren('avlo') },
   ];
   for (const tr of flota) grupoFlota.add(tr.modelo.grupo);
 
-  // Cargar modelos suavizados de Blender (.glb) para todos los tipos de trenes
-  const gltfLoader = new GLTFLoader();
-  const cacheGlbTren = new Map();
-  function cargarGlbTren(ruta) {
-    if (!cacheGlbTren.has(ruta)) {
-      cacheGlbTren.set(ruta, new Promise((res, rej) => gltfLoader.load(ruta, res, undefined, rej)));
-    }
-    return cacheGlbTren.get(ruta);
-  }
-  const cacheAvloMat = new Map();
-  const matAvlo = (matOrig, colorHex) => {
-    const k = `${matOrig.uuid}:${colorHex}`;
-    if (!cacheAvloMat.has(k)) {
-      const m = matOrig.clone();
-      m.color.set(colorHex);
-      cacheAvloMat.set(k, m);
-    }
-    return cacheAvloMat.get(k);
-  };
-  for (const tr of flota) {
-    for (const c of tr.modelo.coches) {
-      if (c.userData.tieneInterior) continue;
-      const tipo = c.userData.tipoTren || 'ave';
-      const tipoGlb = tipo === 'avlo' ? 'ave' : tipo;
-      const ruta = `./modelos/tren_${tipoGlb}_${c.userData.esMotriz ? 'motriz' : 'coche'}.glb`;
-      cargarGlbTren(ruta).then((gltf) => {
-        const carr = c.userData.carroceria;
-        if (!carr) return;
-        const panto = c.userData.panto;
-        const mantener = [];
-        for (const h of carr.children) {
-          if (h === panto || (h.geometry && h.geometry.type === 'BoxGeometry' && h.position.x < -5)) {
-            mantener.push(h);
-          }
-        }
-        carr.clear();
-        for (const h of mantener) carr.add(h);
-        const modeloBl = gltf.scene.clone(true);
-        modeloBl.position.y = -0.78;
-        if (c.userData.esCola) modeloBl.rotation.y = Math.PI;
-        modeloBl.traverse((n) => {
-          if (n.isMesh) {
-            n.castShadow = true;
-            n.receiveShadow = true;
-            n.userData = c.userData;
-            if (tipo === 'avlo' && n.material) {
-              if (n.material.name === 'Cuerpo') n.material = matAvlo(n.material, '#8a2c86');
-              else if (n.material.name === 'Franja') n.material = matAvlo(n.material, '#2ec4e8');
-            }
-          }
-        });
-        carr.add(modeloBl);
-      }).catch(() => {});
-    }
-  }
+  // Los trenes se dibujan con la librea y el largo reales de cada composición. Antes se sustituía cada coche por un
+  // modelo de Blender (modelos/tren_*.glb), que nunca se publicó: era blanco (librea antigua) y de largo fijo.
 
   function actualizarFlota(dt, pkTerminal, trenSeguido = null) {
     const pkTope = Math.min(Eje3D.pkFin - 200, pkTerminal + 580);
@@ -876,8 +811,8 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
   for (const tr of flota) posicionarTren(tr);
 
   /** Tren real (Renfe en tiempo real): lo mueve tiempo-real.js, no la simulación. */
-  function crearTrenReal({ tipo = 'ave', nCoches = 8, pk, sentido = 1 }) {
-    const tr = { real: true, pk, sentido, velBase: 0, velActual: 0, viaSigno: sentido > 0 ? -1 : 1, paradaTimer: 0, ultimaParada: null, estadoTxt: 'En marcha', modelo: crearModeloTren(nCoches, tipo) };
+  function crearTrenReal({ tipo = 'ave', pk, sentido = 1 }) {
+    const tr = { real: true, pk, sentido, velBase: 0, velActual: 0, viaSigno: sentido > 0 ? -1 : 1, paradaTimer: 0, ultimaParada: null, estadoTxt: 'En marcha', modelo: crearModeloTren(tipo) };
     flota.push(tr);
     grupoFlota.add(tr.modelo.grupo);
     posicionarTren(tr);
