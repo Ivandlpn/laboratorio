@@ -11,17 +11,20 @@
       const h2 = sec.querySelector(':scope > h2');
       if (!h2 || h2.dataset.listo) return;
       h2.dataset.listo = '1';
-      h2.tabIndex = 0; h2.setAttribute('role', 'button');
       const nombre = h2.textContent.trim();
+      // Un boton dentro del encabezado (no role=button en el h2, que dejaria de ser encabezado para los lectores).
+      const boton = document.createElement('button'); boton.type = 'button'; boton.className = 'cab-seccion';
+      while (h2.firstChild) boton.appendChild(h2.firstChild);
+      h2.appendChild(boton);
       const previo = leer('sec.' + nombre), plegada = previo === null ? nombre.startsWith('Capas') : previo === '1';   // «Capas» nace plegada
       sec.classList.toggle('plegada', plegada);
-      h2.setAttribute('aria-expanded', String(!plegada));
+      boton.setAttribute('aria-expanded', String(!plegada));
       const alternar = () => {
         const p = sec.classList.toggle('plegada');
-        h2.setAttribute('aria-expanded', String(!p)); guardar('sec.' + nombre, p ? '1' : '0');
+        boton.setAttribute('aria-expanded', String(!p)); guardar('sec.' + nombre, p ? '1' : '0');
       };
+      // Todo el h2 (con su flecha) se puede pulsar; el teclado lo lleva el boton.
       h2.addEventListener('click', alternar);
-      h2.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); } });
     });
   }
 

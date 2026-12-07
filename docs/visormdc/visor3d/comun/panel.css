@@ -1,6 +1,6 @@
 /* Apariencia común de los visores 3D: panel de vistas y capas, interruptores, leyenda flotante.
    Se carga después del <style> de cada visor y solo usa sus variables (--panel, --fg, --muted, --line, --accent). */
-:root { --sombra: 0 14px 44px rgba(10, 18, 24, 0.30), 0 2px 8px rgba(10, 18, 24, 0.18); }
+:root { --sombra: none; } /* Sin sombras decorativas (regla del proyecto): los paneles se separan de la escena con su borde. */
 
 #panel {
   width: 304px; padding: 0; gap: 0; border-radius: 18px;
@@ -12,7 +12,7 @@
 }
 #panel header {
   padding: 16px 18px 14px; border-bottom: 1px solid var(--line); gap: 5px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 #panel header::before {
   content: "Visor 3D"; font: 600 10px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--accent);
@@ -37,20 +37,19 @@
   margin-left: auto; padding: 3px 7px; border-radius: 999px; font: 500 10px/1 var(--mono); letter-spacing: 0;
   background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent);
 }
-#panel h2:focus-visible, #panel .grupo-capas:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+#panel h2:focus-visible, #panel .cab-seccion:focus-visible, #panel .grupo-capas:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
 
 /* Selector de vistas: rejilla de fichas */
 #panel .vistas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 #panel .vistas button {
   padding: 9px 10px; border-radius: 10px; text-align: left; font-size: 12.5px; font-weight: 500; line-height: 1.15;
   border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 4%, transparent);
-  transition: background .15s, border-color .15s, transform .08s, box-shadow .15s;
+  transition: background .15s, border-color .15s, transform .08s;
 }
 #panel .vistas button:hover { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); background: color-mix(in srgb, var(--accent) 9%, transparent); }
 #panel .vistas button:active { transform: scale(.97); }
 #panel .vistas button[aria-pressed="true"] {
-  color: #fff; border-color: transparent; background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #000));
-  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 45%, transparent);
+  color: #fff; border-color: transparent; background: var(--accent);
 }
 #panel .vistas button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
@@ -70,7 +69,7 @@
 }
 #panel .lista label > input[type="checkbox"]::after {
   content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, .35); transition: transform .18s cubic-bezier(.3, .7, .3, 1);
+  border: 1px solid rgba(0, 0, 0, .25); box-sizing: border-box; transition: transform .18s cubic-bezier(.3, .7, .3, 1);
 }
 #panel .lista label > input[type="checkbox"]:checked { background: var(--accent); }
 #panel .lista label > input[type="checkbox"]:checked::after { transform: translateX(14px); }
@@ -104,7 +103,7 @@
 #abrir { border-radius: 12px; padding: 9px 14px; box-shadow: var(--sombra); font-weight: 600; }
 #brujula { border-radius: 14px; box-shadow: var(--sombra); backdrop-filter: blur(10px); }
 #cruceta button { border-radius: 12px; box-shadow: var(--sombra); }
-.etq { border-radius: 8px; box-shadow: 0 2px 8px rgba(0, 0, 0, .22); }
+.etq { border-radius: 8px; }
 
 /* Leyenda flotante contextual */
 #leyenda3d {
@@ -148,7 +147,7 @@
 #alarma .al-tit { flex: 1; min-width: 0; }
 #alarma b { display: block; font: 800 12px/1.1 var(--mono); letter-spacing: .14em; color: var(--muted); }
 #alarma em { display: block; margin-top: 4px; font: 500 11px/1.25 var(--mono); color: var(--muted); font-style: normal; }
-#alarma .al-led { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #2bff6a; box-shadow: 0 0 8px #2bff6a; }
+#alarma .al-led { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #2bff6a; }
 #alarma .al-barra { height: 3px; background: color-mix(in srgb, var(--muted) 22%, transparent); }
 #alarma .al-barra i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s ease; }
 #alarma ol { list-style: none; margin: 0; padding: 10px 12px 12px; display: grid; gap: 0; font-size: 12px; line-height: 1.35; counter-reset: paso; }
@@ -159,12 +158,12 @@
 #alarma li.hecho { color: var(--fg); }
 #alarma li.hecho::before { background: var(--accent); border-color: var(--accent); color: #fff; }
 #alarma.activa { border-color: #e5352a; animation: latido 0.9s ease-in-out infinite; }
-#alarma.activa .al-cab { background: linear-gradient(135deg, #d6382a, #a3231a); border-bottom-color: #a3231a; }
+#alarma.activa .al-cab { background: #c22e22; border-bottom-color: #a3231a; }
 #alarma.activa b, #alarma.activa em { color: #fff; }
 #alarma.activa .al-ico { background: rgba(255,255,255,.2); color: #fff; animation: parpadeoIco .9s ease-in-out infinite; }
-#alarma.activa .al-led { background: #fff; box-shadow: 0 0 10px #fff; animation: parpadeoIco .9s ease-in-out infinite; }
+#alarma.activa .al-led { background: #fff; animation: parpadeoIco .9s ease-in-out infinite; }
 #alarma.activa .al-barra i { background: #e5352a; }
-@keyframes latido { 50% { box-shadow: 0 0 0 5px rgba(229,53,42,.28), var(--sombra); } }
+@keyframes latido { 50% { border-color: #ff8a80; } }
 @keyframes parpadeoIco { 50% { opacity: .35; } }
 @media (max-width: 640px) {
   #alarma { top: calc(64px + env(safe-area-inset-top, 0px)); width: min(300px, calc(100vw - 24px)); } #alarma ol { font-size: 11.5px; }
@@ -208,7 +207,7 @@
 }
 #panel .buscar-capas input::placeholder { color: var(--muted); }
 #panel .buscar-capas input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
-#panel #ficha { box-shadow: 0 6px 18px rgba(10, 18, 24, .12); animation: entra-ficha .22s ease-out; }
+#panel #ficha { animation: entra-ficha .22s ease-out; }
 @keyframes entra-ficha { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 #leyenda3d { transition: box-shadow .2s; }
 #leyenda3d li { padding: 1px 0; }
@@ -217,3 +216,15 @@
 #abrir:active, #cruceta button:active { transform: scale(.96); }
 @media (prefers-reduced-motion: reduce) { #panel #ficha { animation: none; } }
 @media (max-width: 640px) { #panel .vistas button { min-height: 40px; } #panel .lista label { min-height: 40px; } #panel .buscar-capas input { padding-block: 10px; font-size: 14px; } }
+
+/* Cabecera de seccion: un boton de verdad dentro del h2 (el h2 sigue siendo encabezado), de 24 px como minimo. */
+#panel section > h2 > .cab-seccion {
+  display: flex; flex: 1; align-items: center; gap: 8px; min-height: 24px; padding: 0; margin: 0; border: 0; background: none;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; text-align: left; cursor: pointer;
+}
+#panel .grupo-capas { min-height: 24px; }
+
+/* Con «reducir movimiento» la alarma no late ni parpadea: el color ya avisa. */
+@media (prefers-reduced-motion: reduce) {
+  #alarma.activa, #alarma.activa .al-ico, #alarma.activa .al-led { animation: none !important; }
+}

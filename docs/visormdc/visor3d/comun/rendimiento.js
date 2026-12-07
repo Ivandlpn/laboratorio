@@ -73,6 +73,41 @@
       return n;
     },
 
+    /**
+     * Dibujo bajo demanda: `toca(activo)` dice si hay que dibujar este fotograma. Sí cuando la cámara se ha movido,
+     * cuando `activo` (trenes en marcha, una transición, teclas pulsadas, vista a pie o en cabina), cuando se acaba de
+     * tocar algo (ratón, rueda, teclado, una capa) o, como red, cada `respaldoMs` por si algo cambia solo (una textura
+     * que termina de cargar). Sin nada de eso, la escena queda quieta y no gasta GPU ni batería.
+     */
+    bajoDemanda(camara, objetivo, respaldoMs = 500) {
+      let pendiente = 3, ultimo = 0;
+      const previa = new Float32Array(16), destino = [NaN, NaN, NaN];
+      const marcar = () => { pendiente = Math.max(pendiente, 3); };
+      for (const ev of ['pointerdown', 'pointerup', 'wheel', 'keydown', 'keyup', 'change', 'input', 'click', 'resize', 'focus']) addEventListener(ev, marcar, { capture: true, passive: true });
+      addEventListener('pointermove', (e) => { if (e.buttons) marcar(); }, { capture: true, passive: true });
+      if (THREE_ && THREE_.DefaultLoadingManager) { const previo = THREE_.DefaultLoadingManager.onLoad; THREE_.DefaultLoadingManager.onLoad = (...a) => { marcar(); if (previo) previo(...a); }; }
+      return {
+        marcar,
+        toca(activo) {
+          const ahora = performance.now();
+          camara.updateMatrixWorld(); // la posicion cambia antes del dibujo, la matriz no
+          const m = camara.matrixWorld.elements;
+          let movida = false;
+          // Con tolerancia: el amortiguador de la orbita sigue moviendo la camara en cantidades minusculas sin fin.
+          const EPS = 1e-4;
+          for (let i = 0; i < 16; i++) if (Math.abs(previa[i] - m[i]) > EPS) movida = true;
+          if (objetivo && (Math.abs(objetivo.x - destino[0]) > EPS || Math.abs(objetivo.y - destino[1]) > EPS || Math.abs(objetivo.z - destino[2]) > EPS || Number.isNaN(destino[0]))) movida = true;
+          if (movida) { previa.set(m); if (objetivo) { destino[0] = objetivo.x; destino[1] = objetivo.y; destino[2] = objetivo.z; } }
+          if (movida || activo || pendiente > 0 || ahora - ultimo >= respaldoMs) {
+            if (pendiente > 0) pendiente--;
+            ultimo = ahora;
+            return true;
+          }
+          return false;
+        },
+      };
+    },
+
     /** Fija la matriz de todo lo que no está dentro de `dinamicos` (trenes, puertas, barreras que se abaten, partículas...). */
     congelar(raiz, dinamicos) {
       const dyn = new Set(dinamicos || []);
