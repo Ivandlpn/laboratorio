@@ -1,0 +1,1 @@
+import{L as e}from"./vendor-leaflet-CX4w_Glj.js";const i=e.Canvas.prototype,r=i._redraw;if(r&&!r.__sinLienzoRetirado){const t=function(...o){if(this._ctx)return r.apply(this,o)};t.__sinLienzoRetirado=!0,i._redraw=t}
