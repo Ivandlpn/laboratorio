@@ -34,13 +34,26 @@
   function defaults() {
     return (DATA.quickAccessBar || []).map((it, i) => ({
       id: it.id, title: it.title, url: it.url, icon: ICON_ALIAS[it.icon] || it.icon || 'globe',
-      badge: it.badge || '', color: DEFAULT_COLORS[i % DEFAULT_COLORS.length], custom: false
+      badge: it.badge || '', color: DEFAULT_COLORS[i % DEFAULT_COLORS.length], custom: false,
+      links: Array.isArray(it.links) ? it.links.map((l) => ({ title: l.title, url: l.url, icon: ICON_ALIAS[l.icon] || l.icon || 'globe' })) : undefined
     }));
+  }
+  /* Impresora + Escáner sueltos (versiones anteriores) -> un único desplegable */
+  function migrate(items) {
+    const iP = items.findIndex((x) => x.id === 'qa-impresora');
+    const iE = items.findIndex((x) => x.id === 'qa-escaner');
+    if (iP < 0 || iE < 0) return items;
+    const g = defaults().find((x) => x.id === 'qa-oficina');
+    if (!g) return items;
+    g.color = items[iP].color || g.color;
+    const out = items.slice();
+    out[Math.min(iP, iE)] = g;
+    return out.filter((x) => x.id !== 'qa-impresora' && x.id !== 'qa-escaner');
   }
   function load() {
     try {
       const raw = JSON.parse(localStorage.getItem(KEY));
-      if (raw && Array.isArray(raw.items) && raw.items.length) return raw.items;
+      if (raw && Array.isArray(raw.items) && raw.items.length) return migrate(raw.items);
     } catch { /* ignore */ }
     return defaults();
   }
@@ -71,7 +84,50 @@
   }
   const colorHex = (id) => (COLORS.find((c) => c.id === id) || COLORS[0]).hex;
 
+  function groupTile(it, i, pencil) {
+    const color = colorHex(it.color);
+    return `
+        <div class="qa-tile qa-group" data-qa-id="${esc(it.id)}" style="--qa-accent:${color}">
+          <button type="button" class="quick-access-btn qa-link qa-group-btn" data-qa-group="${esc(it.id)}" aria-haspopup="menu" aria-expanded="false"
+             title="${esc(it.title)} — desplegar" aria-label="${esc(it.title)}${state.edit ? ' (modo edición)' : ': abrir lista'}">
+            <span class="qa-icon" aria-hidden="true">${icon(it.icon)}</span>
+            <span class="qa-text">
+              <strong class="quick-access-title">${esc(it.title)}</strong>
+              <span class="qa-host">${it.links.length} accesos</span>
+            </span>
+            ${it.badge ? `<span class="quick-access-badge">${esc(it.badge)}</span>` : ''}
+            <span class="qa-chevron" aria-hidden="true">▾</span>
+          </button>
+          ${state.edit ? `
+          <div class="qa-controls" role="group" aria-label="Acciones de ${esc(it.title)}">
+            <button type="button" class="qa-ctl" data-qa-act="left" ${i === 0 ? 'disabled' : ''} aria-label="Mover ${esc(it.title)} a la izquierda" title="Mover a la izquierda">◀</button>
+            <button type="button" class="qa-ctl qa-ctl-danger" data-qa-act="del" aria-label="Eliminar ${esc(it.title)}" title="Eliminar">✕</button>
+            <button type="button" class="qa-ctl" data-qa-act="right" ${i === state.items.length - 1 ? 'disabled' : ''} aria-label="Mover ${esc(it.title)} a la derecha" title="Mover a la derecha">▶</button>
+          </div>` : ''}
+        </div>`;
+  }
+  function closeMenu() {
+    const m = $('#qa-menu'); if (m) m.remove();
+    document.querySelectorAll('.qa-group-btn[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+  }
+  function openMenu(btn) {
+    const it = state.items.find((x) => x.id === btn.dataset.qaGroup); if (!it) return;
+    closeMenu();
+    const r = btn.getBoundingClientRect();
+    const m = document.createElement('div');
+    m.id = 'qa-menu'; m.className = 'qa-menu'; m.setAttribute('role', 'menu');
+    m.style.cssText = `top:${Math.round(r.bottom + 6)}px;left:${Math.round(r.left)}px;min-width:${Math.round(r.width)}px;--qa-accent:${colorHex(it.color)}`;
+    m.innerHTML = it.links.map((l) => `
+      <a role="menuitem" class="qa-menu-item" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer" title="${esc(hostOf(l.url))}">
+        <span class="qa-icon" aria-hidden="true">${icon(l.icon)}</span><span>${esc(l.title)}</span>
+      </a>`).join('');
+    document.body.appendChild(m);
+    btn.setAttribute('aria-expanded', 'true');
+    const first = m.querySelector('a'); if (first) first.focus();
+  }
+
   function render() {
+    closeMenu();
     const bar = $('#quick-access-bar');
     if (!bar) return;
     bar.hidden = false;
@@ -79,6 +135,7 @@
     bar.classList.toggle('is-editing', state.edit);
     const pencil = icons().edit || '';
     const tiles = state.items.map((it, i) => {
+      if (it.links) return groupTile(it, i, pencil);
       const external = !/^(mailto:|tel:)/i.test(it.url);
       const color = colorHex(it.color);
       return `
@@ -218,6 +275,8 @@
 
   function onClick(e) {
     const bar = $('#quick-access-bar');
+    if (!e.target.closest('#qa-menu, .qa-group-btn')) closeMenu();
+    else if (e.target.closest('#qa-menu a')) setTimeout(closeMenu, 0);
     if (!bar || !bar.contains(e.target)) return;
     const t = e.target.closest('button, a');
     if (!t) return;
@@ -228,6 +287,11 @@
         try { localStorage.removeItem(KEY); } catch { /* ignore */ }
         state.items = defaults(); state.edit = false; render(); toast('Accesos restablecidos');
       }
+      return;
+    }
+    if (t.classList.contains('qa-group-btn')) {
+      if (state.edit) return;
+      if (t.getAttribute('aria-expanded') === 'true') closeMenu(); else openMenu(t);
       return;
     }
     const tile = t.closest('.qa-tile');
@@ -263,8 +327,17 @@
     state.items = load();
     render();
     document.addEventListener('click', onClick);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeModal(); const open = $('.qa-group-btn[aria-expanded="true"]'); closeMenu(); if (open) open.focus(); } });
     watchStuck();
+    const reposition = () => {
+      const m = $('#qa-menu'), b = $('.qa-group-btn[aria-expanded="true"]');
+      if (!m || !b) return;
+      const r = b.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > window.innerHeight) { closeMenu(); return; }
+      m.style.top = Math.round(r.bottom + 6) + 'px'; m.style.left = Math.round(r.left) + 'px';
+    };
+    window.addEventListener('scroll', reposition, { passive: true });
+    window.addEventListener('resize', reposition);
   }
   window.MDC_QA = { render };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();

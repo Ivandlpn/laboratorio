@@ -9001,6 +9001,22 @@ html[data-density="comfortable"] .card-tag {
 .sidebar-order-reset:hover, .sidebar-order-reset:focus-visible { color: var(--text-primary); border-color: #60A5FA; }
 .portal-sidebar.tier-rail .sidebar-order-reset { display: none; }
 
+/* ===== Acceso desplegable (Impresora / Escáner) ===== */
+.qa-group-btn { width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.qa-chevron { margin-left: auto; font-size: 12px; opacity: .75; transition: transform .18s ease; }
+.qa-group-btn[aria-expanded="true"] .qa-chevron { transform: rotate(180deg); }
+.qa-menu {
+  position: fixed; z-index: 1200; display: flex; flex-direction: column; gap: 4px; padding: 6px;
+  background: var(--surface-2, #12233f); border: 1px solid var(--qa-accent, #3B82F6); border-radius: 12px;
+  box-shadow: 0 14px 34px rgba(0,0,0,.45); animation: qa-menu-in .14s ease-out;
+}
+.qa-menu-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; color: inherit; text-decoration: none; font-weight: 600; font-size: 14px; white-space: nowrap; }
+.qa-menu-item .qa-icon { width: 20px; height: 20px; display: inline-flex; color: var(--qa-accent, #3B82F6); }
+.qa-menu-item .qa-icon svg { width: 100%; height: 100%; }
+.qa-menu-item:hover, .qa-menu-item:focus-visible { background: color-mix(in srgb, var(--qa-accent, #3B82F6) 22%, transparent); outline: none; }
+@keyframes qa-menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .qa-menu { animation: none; } .qa-chevron { transition: none; } }
+
 [data-vcard]{display:none !important}
 .member-contact-row.is-empty{display:none !important}
 .member-contact-list:not(:has(.member-contact-row:not(.is-empty))){display:none !important}

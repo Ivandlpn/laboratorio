@@ -20,20 +20,24 @@ window.PORTAL_DATA = {
   },
   "quickAccessBar": [
     {
-      "id": "qa-impresora",
-      "title": "Impresora",
+      "id": "qa-oficina",
+      "title": "Impresora / Escáner",
       "url": "http://10.112.175.19/wcd/print.xml",
       "icon": "printer",
       "badge": "LAN",
-      "external": true
-    },
-    {
-      "id": "qa-escaner",
-      "title": "Escáner",
-      "url": "http://10.112.175.19/wcd/box_login.xml",
-      "icon": "scanner",
-      "badge": "LAN",
-      "external": true
+      "external": true,
+      "links": [
+        {
+          "title": "Impresora",
+          "url": "http://10.112.175.19/wcd/print.xml",
+          "icon": "printer"
+        },
+        {
+          "title": "Escáner",
+          "url": "http://10.112.175.19/wcd/box_login.xml",
+          "icon": "scanner"
+        }
+      ]
     },
     {
       "id": "qa-pwd-adif",
