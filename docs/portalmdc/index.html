@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light" data-contrast="normal" data-font-scale="md" data-density="compact">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PORTAL MDC · Base de Mantenimiento Monforte del Cid — Ineco</title>
+  <meta name="description" content="PORTAL MDC de Ineco para la Base de Mantenimiento de Monforte del Cid: visores de vía, CRC Albacete, horarios, SISAC H24, SIOS, normativa ADIF, meteorología y repositorio documental." />
+
+  <!-- Favicon inline SVG: Isotipo oficial 4 barras progresivas Ineco -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%231D428A'/%3E%3Cstop offset='50%25' stop-color='%2354386D'/%3E%3Cstop offset='100%25' stop-color='%23D3222A'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='url(%23g)'%3E%3Cpath d='M0 3.5C0 1.57 1.57 0 3.5 0H13.7V41.2H3.5C1.57 41.2 0 39.63 0 37.7V3.5Z'/%3E%3Crect x='16.3' y='0' width='9.4' height='41.2'/%3E%3Crect x='28.3' y='0' width='5.8' height='41.2'/%3E%3Cpath d='M36.7 0H41.2V37.7C41.2 39.63 39.63 41.2 37.7 41.2H36.7V0Z'/%3E%3C/g%3E%3C/svg%3E"
+  />
+
+  <!-- Google Fonts oficiales: Poppins (marca/títulos), Inter (UI), JetBrains Mono (PK/códigos) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Poppins:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="styles/ineco-tokens.css?v=5.4j" />
+  <link rel="stylesheet" href="styles/main.css?v=5.4j" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+
+  <!-- Anunciador accesible aria-live para resultados, filtros, favoritos y copias -->
+  <div class="sr-only" id="sr-announcer" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Pantalla de Intro Animada: PORTAL MDC -->
+  <div class="portal-intro" id="portal-intro" role="dialog" aria-modal="true" aria-label="Bienvenida a PORTAL MDC" aria-hidden="true" hidden>
+    <div class="portal-intro-bg" aria-hidden="true"></div>
+    <div class="portal-intro-fx" id="portal-intro-fx" aria-hidden="true"></div>
+    <div class="portal-intro-card">
+      <div class="portal-intro-emblem" aria-hidden="true">
+        <span class="intro-bar intro-bar-1"></span>
+        <span class="intro-bar intro-bar-2"></span>
+        <span class="intro-bar intro-bar-3"></span>
+        <span class="intro-bar intro-bar-4"></span>
+      </div>
+      <div class="portal-intro-logos" aria-hidden="true">
+        <span class="logo-plate"><img class="logo-img logo-img-ineco" src="assets/logos/ineco.svg" alt="" width="104" height="23" /></span>
+        <span class="hero-partners-x">×</span>
+        <span class="logo-plate"><img class="logo-img logo-img-adif" src="assets/logos/adif.svg" alt="" width="62" height="22" /></span>
+      </div>
+      <div class="portal-intro-eyebrow">INECO · ADIF · LAV ESTE</div>
+      <h2 class="portal-intro-title">PORTAL <span>MDC</span></h2>
+      <p class="portal-intro-sub">Base de Mantenimiento · Monforte del Cid</p>
+
+      <!-- Escena animada: Equipo MDC · Vía y Recursos · Oficina e Impresora -->
+      <div class="portal-intro-scenes" aria-hidden="true">
+        <!-- Escena 1: Equipo MDC (Personas) -->
+        <div class="intro-scene intro-scene-team">
+          <div class="intro-scene-visual">
+            <svg viewBox="0 0 88 52" width="88" height="52" fill="none">
+              <g class="intro-avatar intro-avatar-1">
+                <circle cx="22" cy="22" r="9" fill="#6B96CF" opacity="0.28" stroke="#6B96CF" stroke-width="1.8"/>
+                <circle cx="22" cy="19.5" r="3.2" fill="#FFFFFF"/>
+                <path d="M16.5 28.2c1.2-2.6 3.2-3.7 5.5-3.7s4.3 1.1 5.5 3.7" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+              </g>
+              <g class="intro-avatar intro-avatar-2">
+                <circle cx="44" cy="19" r="11" fill="#1D428A" stroke="#FFFFFF" stroke-width="2"/>
+                <circle cx="44" cy="16" r="3.8" fill="#FFFFFF"/>
+                <path d="M37.5 26.5c1.5-3 3.9-4.3 6.5-4.3s5 1.3 6.5 4.3" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+              </g>
+              <g class="intro-avatar intro-avatar-3">
+                <circle cx="66" cy="22" r="9" fill="#D3222A" opacity="0.32" stroke="#FF858B" stroke-width="1.8"/>
+                <circle cx="66" cy="19.5" r="3.2" fill="#FFFFFF"/>
+                <path d="M60.5 28.2c1.2-2.6 3.2-3.7 5.5-3.7s4.3 1.1 5.5 3.7" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </div>
+          <span class="intro-scene-label">Equipo MDC</span>
+        </div>
+
+        <!-- Escena 2: Vía LAV y Recursos -->
+        <div class="intro-scene intro-scene-rail">
+          <div class="intro-scene-visual">
+            <svg viewBox="0 0 88 52" width="88" height="52" fill="none">
+              <!-- Vía férrea -->
+              <line x1="6" y1="40" x2="82" y2="40" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-linecap="round"/>
+              <line x1="12" y1="44" x2="76" y2="44" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" stroke-dasharray="4 5"/>
+              <!-- Tren AVE animado -->
+              <g class="intro-train-glide">
+                <path d="M16 35h44c6 0 11-2.5 13-6.5l-3.5-7.5c-1.4-2.8-4.2-4-7.5-4H20c-2.2 0-4 1.8-4 4v14Z" fill="#FFFFFF" fill-opacity="0.95"/>
+                <path d="M56 21h9.5l3 6H56v-6Z" fill="#1D428A"/>
+                <rect x="22" y="21" width="9" height="5" rx="1.2" fill="#1D428A" opacity="0.8"/>
+                <rect x="34" y="21" width="9" height="5" rx="1.2" fill="#1D428A" opacity="0.8"/>
+                <rect x="46" y="21" width="7" height="5" rx="1.2" fill="#1D428A" opacity="0.8"/>
+                <line x1="16" y1="30.5" x2="71" y2="30.5" stroke="#D3222A" stroke-width="2.2"/>
+              </g>
+              <!-- Señal luminosa pulsante -->
+              <g class="intro-signal-pulse">
+                <circle cx="77" cy="14" r="3.5" fill="#4ADE80"/>
+                <circle cx="77" cy="14" r="7" stroke="#4ADE80" stroke-width="1.2" opacity="0.5"/>
+              </g>
+            </svg>
+          </div>
+          <span class="intro-scene-label">Recursos y Vía LAV</span>
+        </div>
+
+        <!-- Escena 3: Oficina e Impresora -->
+        <div class="intro-scene intro-scene-office">
+          <div class="intro-scene-visual">
+            <svg viewBox="0 0 88 52" width="88" height="52" fill="none">
+              <!-- Papel superior -->
+              <rect x="30" y="7" width="28" height="12" rx="1.5" fill="rgba(255,255,255,0.85)" stroke="#1D428A" stroke-width="1.2"/>
+              <!-- Cuerpo impresora -->
+              <rect x="20" y="17" width="48" height="18" rx="4" fill="#FFFFFF" fill-opacity="0.95"/>
+              <circle cx="60" cy="23" r="2" fill="#4ADE80" class="intro-printer-led"/>
+              <rect x="26" y="22" width="16" height="3" rx="1.5" fill="#1D428A" opacity="0.35"/>
+              <!-- Papel saliendo animado -->
+              <g class="intro-paper-slide">
+                <rect x="30" y="29" width="28" height="17" rx="1.5" fill="#FFFFFF" stroke="#6B96CF" stroke-width="1.4"/>
+                <line x1="35" y1="34" x2="53" y2="34" stroke="#1D428A" stroke-width="1.6" stroke-linecap="round"/>
+                <line x1="35" y1="38.5" x2="49" y2="38.5" stroke="#6B96CF" stroke-width="1.5" stroke-linecap="round"/>
+                <line x1="35" y1="42.5" x2="45" y2="42.5" stroke="#D3222A" stroke-width="1.4" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </div>
+          <span class="intro-scene-label">Oficina e Impresora</span>
+        </div>
+      </div>
+
+      <div class="portal-intro-progress" aria-hidden="true">
+        <span class="portal-intro-progress-bar"></span>
+      </div>
+
+      <button type="button" class="portal-intro-skip" id="portal-intro-skip">
+        Saltar intro
+      </button>
+    </div>
+  </div>
+
+  <!-- Filete superior corporativo 4px -->
+  <div class="brand-stripe" aria-hidden="true"></div>
+
+  <!-- Cabecera fija corporativa -->
+  <header class="site-header" id="inicio">
+    <div class="header-inner header-shell-inner">
+      <div class="header-left-group">
+        <!-- Botón cajón móvil (< 1024px) -->
+        <button
+          type="button"
+          class="icon-btn mobile-drawer-btn"
+          id="mobile-sidebar-toggle"
+          aria-label="Abrir menú lateral de categorías y secciones"
+          aria-controls="portal-sidebar"
+          aria-expanded="false"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="18" x2="20" y2="18"></line>
+          </svg>
+        </button>
+
+        <a class="brand-lockup" href="#inicio" aria-label="Ineco — PORTAL MDC · Base de Mantenimiento Monforte del Cid">
+          <!-- Logotipo oficial Ineco (ineco.com) sobre placa blanca legible en cualquier tema -->
+          <span class="logo-plate logo-plate-header">
+            <img class="logo-img logo-img-ineco" src="assets/logos/ineco.svg" alt="ineco" width="112" height="24" />
+          </span>
+
+          <span class="brand-divider" aria-hidden="true"></span>
+
+          <span class="brand-unit">
+            <strong class="brand-unit-title" id="brand-unit-title">PORTAL MDC</strong>
+            <span class="brand-unit-sub">
+              <span id="brand-unit-location">Base de Mantenimiento · Monforte del Cid</span>
+              <code class="brand-unit-code" id="brand-unit-code">MDC</code>
+            </span>
+          </span>
+        </a>
+      </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          class="search-trigger"
+          id="open-cmd-btn"
+          aria-label="Abrir búsqueda rápida (Ctrl+K)"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <span class="search-trigger-text">Buscar recursos, carpetas, equipo...</span>
+          <kbd class="kbd-badge">Ctrl+K</kbd>
+        </button>
+
+        <!-- Selector de tamaño de texto accesible (A- / A / A+) -->
+        <div class="font-scale-group" role="group" aria-label="Tamaño de texto">
+          <button type="button" class="font-scale-btn" data-font-scale="sm" aria-label="Texto pequeño" aria-pressed="false" title="Texto pequeño">A-</button>
+          <button type="button" class="font-scale-btn is-active" data-font-scale="md" aria-label="Texto normal" aria-pressed="true" title="Texto normal">A</button>
+          <button type="button" class="font-scale-btn" data-font-scale="lg" aria-label="Texto grande" aria-pressed="false" title="Texto grande">A+</button>
+        </div>
+
+        <!-- Alto contraste WCAG AAA -->
+        <button
+          type="button"
+          class="icon-btn"
+          id="contrast-toggle-btn"
+          aria-label="Activar modo Alto Contraste (WCAG AAA)"
+          aria-pressed="false"
+          title="Alto Contraste (WCAG AAA)"
+        >
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M12 2a10 10 0 0 0 0 20Z" fill="currentColor"></path>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          class="icon-btn"
+          id="theme-toggle-btn"
+          aria-label="Cambiar entre Modo Día y Modo Noche (tecla D)"
+          title="Modo Día / Modo Noche (D)"
+        ></button>
+
+        <button
+          type="button"
+          class="icon-btn"
+          id="help-open-btn"
+          aria-label="Ayuda, accesibilidad, preferencias y atajos de teclado (tecla ?)"
+          title="Ayuda, Ajustes y Novedades (?)"
+        >
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <path d="M12 17h.01"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- App Shell: Barra lateral adaptativa + Workspace principal -->
+  <div class="app-shell" id="app-shell">
+    <!-- Backdrop para cajón móvil -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Barra Lateral Izquierda: Colapsable, Expandible y Redimensionable -->
+    <aside
+      class="portal-sidebar tier-normal"
+      id="portal-sidebar"
+      aria-label="Navegación y filtros de categorías del portal"
+    >
+      <div class="sidebar-head">
+        <div class="sidebar-head-label">
+          <span class="sidebar-head-dot" aria-hidden="true"></span>
+          <span class="sidebar-head-title">Navegación</span>
+          <span class="sidebar-width-pill" id="sidebar-width-pill" aria-hidden="true">268 px</span>
+        </div>
+        <button
+          type="button"
+          class="sidebar-collapse-btn"
+          id="sidebar-collapse-btn"
+          aria-label="Contraer barra lateral a modo iconos"
+          aria-controls="portal-sidebar"
+          aria-expanded="true"
+          title="Contraer / Expandir barra lateral ([)"
+        ></button>
+      </div>
+
+      <div class="sidebar-scroll" id="sidebar-scroll">
+        <!-- Acceso rápido a Favoritos -->
+        <div class="sidebar-group sidebar-group-fav">
+          <button
+            type="button"
+            class="sidebar-item sidebar-fav-btn"
+            id="sidebar-fav-shortcut"
+            data-accent="amber"
+            data-tooltip="Mis Accesos Fijados"
+            aria-label="Ir a Mis Accesos Fijados"
+          >
+            <span class="sidebar-item-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+            </span>
+            <span class="sidebar-item-text">
+              <span class="sidebar-item-label">Favoritos y Enlaces</span>
+              <span class="sidebar-item-sub">Fijados, propios y recientes</span>
+            </span>
+            <span class="sidebar-item-count" id="sidebar-fav-count">0</span>
+          </button>
+
+        </div>
+
+        <!-- Grupo 1: Selectores de Categoría -->
+        <div class="sidebar-group">
+          <nav class="sidebar-list" id="sidebar-categories" role="tablist" aria-label="Filtrar recursos por categoría"></nav>
+        </div>
+
+        <!-- Grupo 2: Acceso Rápido a Secciones y Widgets -->
+        <div class="sidebar-group">
+          <nav class="sidebar-list" id="sidebar-sections" data-widget-order="meteorologia,equipo,ubicacion,eventos,repositorio,contactos" aria-label="Saltar a secciones del portal"></nav>
+        </div>
+      </div>
+
+      <!-- Franja fija inferior: Emergencias y Soporte en 1 clic -->
+      <div class="sidebar-footer-strip" id="sidebar-footer-strip" aria-label="Soporte y emergencias en 1 clic">
+        <a
+          class="sidebar-quick-btn is-emergency"
+          href="https://inecospain.sharepoint.com/sites/MONMUR/SiteAssets/SitePages/MONMUR/CONTACTOS-PARA-RESOLUCION-DE-PROBLEMAS.xlsx?web=1"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-tooltip="Contactos Problemas (Excel)"
+          title="Contactos para Resolución de Problemas"
+          aria-label="Contactos para Resolución de Problemas"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path>
+            <line x1="12" y1="9" x2="12" y2="13"></line>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span>Problemas</span>
+        </a>
+        <a
+          class="sidebar-quick-btn"
+          href="http://segurcir.adif.es/GLAV/AVEste/presenta/directorio.htm"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-tooltip="Directorio CRC Albacete"
+          title="Directorio CRC Albacete"
+          aria-label="Directorio CRC Albacete"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+          </svg>
+          <span>CRC</span>
+        </a>
+      </div>
+
+      <!-- Asa vertical interactiva para arrastrar y redimensionar -->
+      <div
+        class="sidebar-resizer"
+        id="sidebar-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Redimensionar barra lateral (arrastra o usa flechas izquierda/derecha; doble clic para restablecer)"
+        aria-valuemin="72"
+        aria-valuemax="380"
+        aria-valuenow="268"
+        tabindex="0"
+        title="Arrastrar para redimensionar · Doble clic para restablecer (268px)"
+      >
+        <span class="sidebar-resizer-grip" aria-hidden="true"></span>
+      </div>
+    </aside>
+
+    <!-- Tooltip flotante sin recorte para modo rail colapsado -->
+    <div class="sidebar-tooltip" id="sidebar-tooltip" role="tooltip" aria-hidden="true"></div>
+
+    <!-- Workspace principal (Hero + Main + Footer) -->
+    <div class="app-workspace" id="app-workspace">
+      <!-- Hero Corporativo Limpio: PORTAL MDC -->
+      <section class="hero hero-mdc" aria-label="Cabecera PORTAL MDC">
+        <div class="hero-bg-motif" aria-hidden="true">
+          <svg viewBox="0 0 1200 180" preserveAspectRatio="none">
+            <path d="M0 140 Q 320 90 640 128 T 1200 105" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" fill="none"/>
+            <path d="M0 156 Q 320 106 640 144 T 1200 121" stroke="rgba(255,255,255,0.12)" stroke-width="1" fill="none" stroke-dasharray="6 8"/>
+          </svg>
+        </div>
+        <div class="container hero-mdc-inner">
+          <div class="hero-mdc-left">
+            <span class="hero-eyebrow-bars hero-mdc-bars" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </span>
+            <div class="hero-mdc-titles">
+              <div class="hero-mdc-title-row">
+                <h1 class="hero-title hero-mdc-title" id="hero-title">PORTAL MDC</h1>
+                <span class="hero-corridor-tag" id="hero-eyebrow">LAV ESTE</span>
+              </div>
+              <p class="hero-mdc-subtitle" id="hero-subtitle">Base de Mantenimiento · Monforte del Cid</p>
+            </div>
+          </div>
+
+          <div class="hero-mdc-right">
+            <div class="hero-partners" aria-label="Entidades: Ineco y Adif">
+              <span class="logo-plate"><img class="logo-img logo-img-ineco" src="assets/logos/ineco.svg" alt="Ineco" width="92" height="20" /></span>
+              <span class="hero-partners-x" aria-hidden="true">×</span>
+              <span class="logo-plate"><img class="logo-img logo-img-adif" src="assets/logos/adif.svg" alt="Adif" width="64" height="23" /></span>
+            </div>
+            <div class="clock-box hero-mdc-clock" aria-label="Hora local de España (Europe/Madrid)">
+              <div class="clock-time" id="live-clock">--:--:--</div>
+              <div class="clock-date" id="live-date">--</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Contenido principal -->
+      <main class="main-content" id="main-content" tabindex="-1">
+        <div class="container">
+          <!-- Barra de Accesos Rápidos de Base -->
+          <nav class="quick-access-bar" id="quick-access-bar" aria-label="Accesos rápidos de base"></nav>
+
+          <!-- VISTA INDEPENDIENTE: Favoritos, Mis Enlaces, Más Usados y Recientes -->
+          <section class="portal-block view-pane" id="favoritos" aria-labelledby="favoritos-heading" data-accent="amber" hidden>
+            <div class="section-header">
+              <div class="section-header-left">
+                <span class="ineco-bars-marker" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <div class="section-title-group">
+                  <div class="section-title-row">
+                    <h2 class="section-title" id="favoritos-heading">Favoritos y Mis Enlaces</h2>
+                    <span class="section-count-badge" id="favoritos-total-badge">0 accesos</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="pinned-strip" id="pinned-strip" aria-label="Mis accesos fijados, mis enlaces, más usados y recientes">
+              <div class="pinned-header">
+                <div class="pinned-tabs" role="tablist" aria-label="Accesos personales">
+                  <button type="button" class="strip-tab is-active" id="tab-favorites" role="tab" aria-selected="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                    </svg>
+                    <span>Mis Accesos Fijados</span>
+                    <span class="strip-count" id="favorites-count">0</span>
+                  </button>
+                  <button type="button" class="strip-tab" id="tab-custom" role="tab" aria-selected="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                    </svg>
+                    <span>Mis Enlaces</span>
+                    <span class="strip-count" id="custom-count">0</span>
+                  </button>
+                  <button type="button" class="strip-tab" id="tab-frequent" role="tab" aria-selected="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+                      <polyline points="16 7 22 7 22 13"></polyline>
+                    </svg>
+                    <span>Más usados</span>
+                    <span class="strip-count" id="frequent-count">0</span>
+                  </button>
+                  <button type="button" class="strip-tab" id="tab-recent" role="tab" aria-selected="false">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                    <span>Recientes</span>
+                    <span class="strip-count" id="recent-count">0</span>
+                  </button>
+                </div>
+                <div class="pinned-header-actions">
+                  <button type="button" class="pinned-add-btn" id="add-custom-link-btn" title="Añadir enlace personal">
+                    + Añadir enlace
+                  </button>
+                  <button type="button" class="pinned-clear-btn" id="clear-strip-btn" hidden>Limpiar</button>
+                </div>
+              </div>
+              <div id="pinned-strip-body"></div>
+            </div>
+          </section>
+
+          <!-- Barra unificada de búsqueda, red, densidad, vista y filtros rápidos -->
+          <section class="toolbar-panel" id="recursos" aria-label="Filtros y búsqueda de recursos">
+            <div class="toolbar-top">
+              <div class="inline-search-wrap">
+                <span class="inline-search-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.3-4.3"></path>
+                  </svg>
+                </span>
+                <input
+                  type="search"
+                  class="inline-search-input"
+                  id="inline-search-input"
+                  placeholder="Filtrar recursos (SIOS, PK, CRC, Okta)... (/)"
+                  aria-label="Filtrar recursos del portal"
+                />
+                <button type="button" class="inline-search-clear" id="inline-search-clear" aria-label="Limpiar búsqueda" hidden>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 6 6 18"></path>
+                    <path d="m6 6 12 12"></path>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="toolbar-controls">
+                <!-- Selector de Densidad 2 niveles (Compacta / Cómoda) -->
+                <div class="view-toggle" role="group" aria-label="Densidad visual">
+                  <button type="button" class="view-btn is-active" id="density-compact-btn" aria-pressed="true" title="Compacta (por defecto)">
+                    <span>Compacta</span>
+                  </button>
+                  <button type="button" class="view-btn" id="density-comfortable-btn" aria-pressed="false" title="Cómoda (descripciones ampliadas)">
+                    <span>Cómoda</span>
+                  </button>
+                </div>
+
+                <div class="view-toggle" role="group" aria-label="Modo de visualización">
+                  <button type="button" class="view-btn is-active" id="view-cards-btn" aria-pressed="true" title="Vista en tarjetas">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                      <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                      <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+                      <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                    </svg>
+                    <span class="hide-on-tight">Tarjetas</span>
+                  </button>
+                  <button type="button" class="view-btn" id="view-compact-btn" aria-pressed="false" title="Vista directorio en filas">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <line x1="8" y1="6" x2="21" y2="6"></line>
+                      <line x1="8" y1="12" x2="21" y2="12"></line>
+                      <line x1="8" y1="18" x2="21" y2="18"></line>
+                      <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                      <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                      <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                    </svg>
+                    <span class="hide-on-tight">Lista</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Secciones de Recursos (agrupadas visualmente por subgrupo) -->
+          <div class="sections-container" id="sections-container"></div>
+
+          <!-- WIDGET 1: Meteorología del Tramo -->
+          <section class="portal-block view-pane" id="meteorologia" aria-labelledby="weather-heading" data-accent="cyan" hidden>
+            <div class="section-header">
+              <div class="section-header-left">
+                <span class="ineco-bars-marker" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <div class="section-title-group">
+                  <div class="section-title-row">
+                    <h2 class="section-title" id="weather-heading">Meteo del Tramo</h2>
+                    <span class="section-count-badge">4 ubicaciones</span>
+                  </div>
+                </div>
+              </div>
+              <div class="section-header-right">
+                <span class="weather-updated-at mono" id="weather-updated-at">Open-Meteo</span>
+                <span class="weather-updated-at mono weather-countdown" id="weather-countdown" aria-hidden="true"></span>
+                <button type="button" class="toolbar-subtle-btn compact-action-btn" id="weather-copy-btn" title="Copiar resumen del tramo para pegarlo en un parte" aria-label="Copiar resumen meteorológico">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  <span>Copiar resumen</span>
+                </button>
+                <button type="button" class="toolbar-subtle-btn compact-action-btn" id="weather-refresh-btn" title="Actualizar meteorología ahora" aria-label="Actualizar meteorología">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                    <path d="M3 3v5h5"></path>
+                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+                    <path d="M16 16h5v5"></path>
+                  </svg>
+                  <span>Actualizar</span>
+                </button>
+              </div>
+            </div>
+            <!-- Resumen y Alertas del Tramo -->
+            <div class="weather-alerts-banner" id="weather-alerts-banner" aria-label="Resumen meteorológico del tramo"></div>
+
+            <!-- Panel Arco Solar / Luz Diurna -->
+            <div class="weather-solar-panel block-card" id="weather-solar-panel" aria-label="Ciclo solar y horas de luz"></div>
+
+            <!-- Tarjetas Visuales por Municipio -->
+            <div class="weather-grid weather-grid-expanded" id="weather-grid"></div>
+
+            <!-- Mapa y Radar Meteorológico Interactivo (Windy + AEMET) -->
+            <div class="weather-radar-panel block-card" id="weather-radar-panel" aria-label="Radar meteorológico interactivo y alertas AEMET"></div>
+          </section>
+
+          <!-- WIDGET 2: Miembros de la Base Monforte -->
+          <section class="portal-block view-pane" id="equipo" aria-labelledby="team-heading" data-accent="green" hidden>
+            <div class="section-header">
+              <div class="section-header-left">
+                <span class="ineco-bars-marker" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <div class="section-title-group">
+                  <div class="section-title-row">
+                    <h2 class="section-title" id="team-heading">Miembros de la Base Monforte</h2>
+                    <span class="section-count-badge" id="team-count-badge">14 personas</span>
+                  </div>
+                  <p class="section-desc sr-only" id="team-description"></p>
+                </div>
+              </div>
+            </div>
+            <div class="team-controls-bar" id="team-controls-bar">
+              <div class="team-filters" id="team-filters" role="group" aria-label="Filtrar equipo por categoría">
+                <button type="button" class="team-filter-btn is-active" data-team-filter="all" aria-pressed="true">Todos</button>
+                <button type="button" class="team-filter-btn" data-team-filter="ineco" aria-pressed="false">INECO</button>
+                <button type="button" class="team-filter-btn" data-team-filter="adif" aria-pressed="false">ADIF</button>
+                <button type="button" class="team-filter-btn" data-team-filter="jefatura" aria-pressed="false">Jefatura / CT</button>
+                <button type="button" class="team-filter-btn" data-team-filter="especialidades" aria-pressed="false">Especialidades</button>
+                <button type="button" class="team-filter-btn" data-team-filter="infra" aria-pressed="false">Infra y Vía</button>
+              </div>
+              <div class="team-controls-right">
+                <select class="team-sort-select" id="team-sort-select" aria-label="Ordenar miembros del equipo">
+                  <option value="default">Orden por defecto</option>
+                  <option value="name">Nombre (A–Z)</option>
+                  <option value="org">Organización</option>
+                  <option value="birthday">Próximo cumpleaños</option>
+                </select>
+                <div class="view-toggle" id="team-view-toggle" role="group" aria-label="Vista de equipo">
+                  <button type="button" class="view-btn is-active" id="team-view-grid-btn" data-team-view="grid" aria-pressed="true" title="Vista tarjetas">Tarjetas</button>
+                  <button type="button" class="view-btn" id="team-view-list-btn" data-team-view="list" aria-pressed="false" title="Vista directorio">Lista</button>
+                </div>
+              </div>
+            </div>
+            <div class="block-card" id="team-container"></div>
+          </section>
+
+          <!-- WIDGET 3: Ubicación de la Base -->
+          <section class="portal-block view-pane" id="ubicacion" aria-labelledby="location-heading" data-accent="indigo" hidden>
+            <div class="section-header">
+              <div class="section-header-left">
+                <span class="ineco-bars-marker" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <div class="section-title-group">
+                  <div class="section-title-row">
+                    <h2 class="section-title" id="location-heading">Ubicación de la Base</h2>
+                    <span class="section-count-badge">MDC</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="block-card" id="location-container"></div>
+            <div class="location-travel-matrix block-card" id="location-travel-matrix" aria-label="Tiempos y distancias desde Base Monforte"></div>
+            <div class="location-aerial-gallery" id="location-aerial-gallery" aria-label="Vistas aéreas y puntos clave de la Base"></div>
+          </section>
+
+          <!-- WIDGET 4: Calendario de Eventos -->
+          <section class="portal-block view-pane" id="eventos" aria-labelledby="events-heading" data-accent="amber" hidden>
+            <div class="section-header">
+              <div class="section-header-left">
+                <span class="ineco-bars-marker" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <div class="section-title-group">
+                  <div class="section-title-row">
+                    <h2 class="section-title" id="events-heading">Calendario</h2>
+                    <span class="section-count-badge" id="events-count-badge">33 fechas</span>
+                  </div>
+                </div>
+              </div>
+              <div class="section-header-right">
+                <button type="button" class="pinned-add-btn" id="add-event-btn" title="Añadir evento personal">
+                  + Añadir evento
+                </button>
+                <button type="button" class="toolbar-subtle-btn compact-action-btn" id="export-all-ics-btn" title="Descargar todos los eventos en un solo archivo .ics">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                  </svg>
+                  <span>Exportar todos (.ics)</span>
+                </button>
+              </div>
+            </div>
+            <div class="block-card">
+              <div class="events-countdown-banner" id="events-countdown-banner" aria-label="Próximo evento destacado"></div>
+              <div class="events-santoral-banner" id="events-santoral-banner" aria-label="Santoral del día"></div>
+              <div class="events-toolbar" id="events-toolbar">
+                <div class="events-type-filters" id="events-type-filters" role="group" aria-label="Filtrar eventos por tipo">
+                  <button type="button" class="events-filter-btn is-active" data-event-type="all" aria-pressed="true">Todos</button>
+                  <button type="button" class="events-filter-btn" data-event-type="cumple" aria-pressed="false">Cumpleaños</button>
+                  <button type="button" class="events-filter-btn" data-event-type="nacional" aria-pressed="false">Nacionales</button>
+                  <button type="button" class="events-filter-btn" data-event-type="autonomico" aria-pressed="false">Autonómicos</button>
+                  <button type="button" class="events-filter-btn" data-event-type="local" aria-pressed="false">Locales</button>
+                </div>
+                <div class="events-toolbar-right">
+                  <select class="events-sort-select" id="events-sort-select" aria-label="Ordenar eventos">
+                    <option value="date-asc">Próximos primero</option>
+                    <option value="type">Por tipo</option>
+                    <option value="title">Alfabético</option>
+                  </select>
+                  <div class="events-view-tabs" id="events-view-tabs" role="tablist" aria-label="Vista de calendario">
+                    <button type="button" class="view-btn is-active" data-events-view="month" role="tab" aria-selected="true">Mes</button>
+                    <button type="button" class="view-btn" data-events-view="week" role="tab" aria-selected="false">Semana</button>
+                    <button type="button" class="view-btn" data-events-view="day" role="tab" aria-selected="false">Día</button>
+                    <button type="button" class="view-btn" data-events-view="list" role="tab" aria-selected="false">Lista</button>
+                  </div>
+                </div>
+              </div>
+              <div class="events-calendar-container" id="events-calendar-container"></div>
+              <div class="events-grid" id="events-grid"></div>
+            </div>
+          </section>
+
+          <!-- WIDGET 5: Explorador Visual del Repositorio SharePoint -->
+          <section class="portal-block view-pane" id="repositorio" aria-labelledby="repo-heading" data-accent="blue" hidden>
+            <div class="section-header">
+              <div class="section-header-left">
+                <span class="ineco-bars-marker" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <div class="section-title-group">
+                  <div class="section-title-row">
+                    <h2 class="section-title" id="repo-heading">Repositorio Documental</h2>
+                    <span class="section-count-badge" id="repo-folder-count">21 carpetas</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="block-card" id="repository-container"></div>
+          </section>
+
+          <!-- WIDGET 6: Contactos y Accesos de Resolución -->
+          <section class="portal-block view-pane" id="contactos" aria-labelledby="contacts-heading" data-accent="red" hidden>
+            <div class="section-header">
+              <div class="section-header-left">
+                <span class="ineco-bars-marker" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+                <div class="section-title-group">
+                  <div class="section-title-row">
+                    <h2 class="section-title" id="contacts-heading">Contactos y Resolución de Incidencias</h2>
+                    <span class="section-count-badge">Soporte 24h</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="contacts-grid" id="contacts-grid"></div>
+          </section>
+
+          <!-- Paginador compacto Anterior / Siguiente sección -->
+          <nav class="view-pager" id="view-pager" aria-label="Navegación entre secciones"></nav>
+        </div>
+      </main>
+
+      <!-- Pie de página institucional -->
+      <footer class="site-footer">
+        <div class="container footer-inner">
+          <div class="footer-logos" aria-hidden="true">
+            <span class="logo-plate"><img class="logo-img logo-img-ineco" src="assets/logos/ineco.svg" alt="" width="70" height="15" /></span>
+            <span class="logo-plate"><img class="logo-img logo-img-adif" src="assets/logos/adif.svg" alt="" width="44" height="16" /></span>
+          </div>
+          <div class="footer-meta">
+            <strong>Ineco · PORTAL MDC · Base de Mantenimiento Monforte del Cid</strong>
+            <span aria-hidden="true">·</span>
+            <span id="footer-version">v5.4</span>
+            <span aria-hidden="true">·</span>
+            <span id="footer-updated"></span>
+          </div>
+          <div class="footer-meta" id="footer-links"></div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Botón flotante Volver arriba -->
+  <button
+    type="button"
+    class="back-to-top-btn"
+    id="back-to-top-btn"
+    aria-label="Volver arriba"
+    title="Volver arriba"
+  >
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="18 15 12 9 6 15"></polyline>
+    </svg>
+  </button>
+
+  <!-- Modal 1: Paleta de Búsqueda Instantánea (Ctrl+K) -->
+  <div class="modal-backdrop" id="cmd-modal" role="dialog" aria-modal="true" aria-labelledby="cmd-modal-label" aria-hidden="true">
+    <div class="modal-dialog">
+      <span class="sr-only" id="cmd-modal-label">Búsqueda global del portal</span>
+      <div class="cmd-input-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input
+          type="text"
+          class="cmd-input"
+          id="cmd-input"
+          placeholder="Buscar enlaces, carpetas, compañeros, glosario..."
+          autocomplete="off"
+        />
+        <button type="button" class="modal-close" id="cmd-close-btn" aria-label="Cerrar búsqueda">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="cmd-results" id="cmd-results" role="listbox"></div>
+      <div class="cmd-footer">
+        <div class="cmd-hints">
+          <span><kbd class="kbd-badge">↑↓</kbd> navegar</span>
+          <span><kbd class="kbd-badge">Enter</kbd> abrir</span>
+          <span><kbd class="kbd-badge">Esc</kbd> cerrar</span>
+        </div>
+        <span id="cmd-count-info"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Ayuda, Accesibilidad, Preferencias y Novedades (?) -->
+  <div class="modal-backdrop" id="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-wide">
+      <div class="modal-header">
+        <h3 class="modal-title" id="help-modal-title">Ayuda, Accesibilidad y Preferencias · PORTAL MDC</h3>
+        <button type="button" class="modal-close" id="help-close-btn" aria-label="Cerrar ayuda">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="help-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Nota Personal en Recurso -->
+  <div class="modal-backdrop" id="note-modal" role="dialog" aria-modal="true" aria-labelledby="note-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h3 class="modal-title" id="note-modal-title">Nota personal</h3>
+        <button type="button" class="modal-close" id="note-close-btn" aria-label="Cerrar nota">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-sub-label" id="note-resource-name"></p>
+        <textarea
+          id="note-textarea"
+          class="modal-textarea"
+          rows="3"
+          placeholder="Ej.: Usuario ADIF E123456 · Extensión 4421 · Recordatorio de acceso..."
+          aria-label="Texto de la nota personal"
+        ></textarea>
+        <div class="modal-footer-actions">
+          <button type="button" class="contact-action-btn is-danger-text" id="note-delete-btn" hidden>Eliminar nota</button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" class="contact-action-btn" id="note-cancel-btn">Cancelar</button>
+            <button type="button" class="btn-primary-sm" id="note-save-btn">Guardar nota</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Añadir / Editar Enlace Personal -->
+  <div class="modal-backdrop" id="custom-link-modal" role="dialog" aria-modal="true" aria-labelledby="custom-link-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-sm">
+      <div class="modal-header">
+        <h3 class="modal-title" id="custom-link-modal-title">Añadir enlace personal</h3>
+        <button type="button" class="modal-close" id="custom-link-close-btn" aria-label="Cerrar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <form class="modal-body" id="custom-link-form">
+        <div class="form-field">
+          <label for="custom-link-title">Nombre del enlace</label>
+          <input type="text" id="custom-link-title" class="modal-input" required placeholder="Ej.: Mi carpeta de partes" />
+        </div>
+        <div class="form-field">
+          <label for="custom-link-url">URL completa (https://...)</label>
+          <input type="url" id="custom-link-url" class="modal-input" required placeholder="https://..." />
+        </div>
+        <div class="form-field">
+          <label for="custom-link-note">Descripción breve (opcional)</label>
+          <input type="text" id="custom-link-note" class="modal-input" placeholder="Ej.: Acceso rápido de guardia" />
+        </div>
+        <div class="modal-footer-actions">
+          <button type="button" class="contact-action-btn is-danger-text" id="custom-link-delete-btn" hidden>Eliminar</button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" class="contact-action-btn" id="custom-link-cancel-btn">Cancelar</button>
+            <button type="submit" class="btn-primary-sm" id="custom-link-save-btn">Guardar enlace</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 5: Instrucciones en caso de accidente (MC MUTUAL) -->
+  <div class="modal-backdrop" id="mutua-modal" role="dialog" aria-modal="true" aria-labelledby="mutua-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-wide">
+      <div class="modal-header">
+        <h3 class="modal-title" id="mutua-modal-title">Instrucciones en caso de accidente · MC MUTUAL</h3>
+        <button type="button" class="modal-close" id="mutua-close-btn" aria-label="Cerrar instrucciones de Mutua">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="mutua-modal-body"></div>
+      <div class="modal-footer-actions">
+        <a href="tel:900300144" class="btn-primary-sm" id="mutua-emergency-call">Llamar 900 300 144</a>
+        <a href="mailto:admonpersonal@ineco.com?subject=Comunicaci%C3%B3n%20accidente%20laboral%20-%20Base%20MDC" class="contact-action-btn" id="mutua-admin-email">admonpersonal@ineco.com</a>
+        <a href="https://inecospain.sharepoint.com/sites/MONMUR/SiteAssets/SitePages/Home/Mutua.png?web=1" target="_blank" rel="noopener noreferrer" class="contact-action-btn" id="mutua-ref-link">Ver cartel original</a>
+        <button type="button" class="contact-action-btn" id="mutua-modal-ok-btn" style="margin-left:auto;">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Menú Contextual Clic Derecho en Tarjetas -->
+  <div class="context-menu" id="card-context-menu" role="menu" aria-label="Acciones de recurso" hidden></div>
+
+  <!-- Input oculto para importar preferencias JSON -->
+  <input type="file" id="import-prefs-input" accept="application/json,.json" hidden />
+
+  <!-- Toast feedback accesible -->
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Scripts clásicos compatibles con file:// y http://localhost -->
+  <script src="data/portal-data.js?v=5.4j"></script>
+  <script src="js/app.js?v=5.4j"></script>
+  <script src="js/enhance.js?v=5.4j"></script>
+  <script src="js/quickaccess.js?v=5.4j"></script>
+</body>
+</html>
