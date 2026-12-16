@@ -9017,6 +9017,13 @@ html[data-density="comfortable"] .card-tag {
 @keyframes qa-menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .qa-menu { animation: none; } .qa-chevron { transition: none; } }
 
+/* ===== Títulos de tarjeta completos (sin recortar) ===== */
+.resource-card .card-title, .resource-card .card-title a {
+  white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+  overflow-wrap: anywhere; word-break: normal; display: block; -webkit-line-clamp: unset !important; line-clamp: unset !important;
+}
+.resource-card .card-title { line-height: 1.3; }
+
 [data-vcard]{display:none !important}
 .member-contact-row.is-empty{display:none !important}
 .member-contact-list:not(:has(.member-contact-row:not(.is-empty))){display:none !important}
