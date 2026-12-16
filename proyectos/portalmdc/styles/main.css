@@ -9001,10 +9001,7 @@ html[data-density="comfortable"] .card-tag {
 .sidebar-order-reset:hover, .sidebar-order-reset:focus-visible { color: var(--text-primary); border-color: #60A5FA; }
 .portal-sidebar.tier-rail .sidebar-order-reset { display: none; }
 
-/* Copia pública: sin datos de contacto personales */
 [data-vcard]{display:none !important}
-
-/* Copia pública: sin filas de contacto vacías */
-.member-contact-row.is-empty { display: none !important; }
-.member-contact-list:not(:has(.member-contact-row:not(.is-empty))) { display: none !important; }
-.member-card-divider { display: none !important; }
+.member-contact-row.is-empty{display:none !important}
+.member-contact-list:not(:has(.member-contact-row:not(.is-empty))){display:none !important}
+.member-card-divider{display:none !important}

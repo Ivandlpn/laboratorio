@@ -310,8 +310,7 @@
 
   /* Detección de enlaces internos (Intranet / VPN) */
   const INTERNAL_HOSTS = [
-    'impresora.local',
-    'escaner.local',
+    '10.112.175.19',
     'pidame.adif',
     'segurcir.adif.es',
     'tomcat.pro.sso.adif.es',

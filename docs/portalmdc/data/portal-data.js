@@ -22,7 +22,7 @@ window.PORTAL_DATA = {
     {
       "id": "qa-impresora",
       "title": "Impresora",
-      "url": "http://impresora.local/",
+      "url": "http://10.112.175.19/wcd/print.xml",
       "icon": "printer",
       "badge": "LAN",
       "external": true
@@ -30,7 +30,7 @@ window.PORTAL_DATA = {
     {
       "id": "qa-escaner",
       "title": "Escáner",
-      "url": "http://escaner.local/",
+      "url": "http://10.112.175.19/wcd/box_login.xml",
       "icon": "scanner",
       "badge": "LAN",
       "external": true
@@ -735,8 +735,8 @@ window.PORTAL_DATA = {
         {
           "id": "ofi-impresora",
           "title": "IMPRESORA (Base Monforte)",
-          "description": "Panel web directo de la impresora multifunción de la oficina (red local de la oficina).",
-          "url": "http://impresora.local/",
+          "description": "Panel web directo de la impresora multifunción de la oficina (red local 10.112.175.19).",
+          "url": "http://10.112.175.19/wcd/print.xml",
           "icon": "printer",
           "subgroup": "Oficina Base e IA",
           "badgeType": "Red Local",
@@ -751,8 +751,8 @@ window.PORTAL_DATA = {
         {
           "id": "ofi-escaner",
           "title": "ESCANER (Base Monforte)",
-          "description": "Acceso al buzón de documentos escaneados en la multifunción de la base (red local de la oficina).",
-          "url": "http://escaner.local/",
+          "description": "Acceso al buzón de documentos escaneados en la multifunción de la base (10.112.175.19).",
+          "url": "http://10.112.175.19/wcd/box_login.xml",
           "icon": "scan",
           "subgroup": "Oficina Base e IA",
           "badgeType": "Red Local",
