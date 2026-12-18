@@ -1,6 +1,27 @@
 {
-  "actualizado": "2026-12-18T11:56:11.780Z",
+  "actualizado": "2026-12-18T12:14:45.612Z",
   "noticias": [
+    {
+      "titulo": "El comité ferroviario propone 26 medidas de seguridad y el 80% ya está en marcha",
+      "medio": "Demócrata",
+      "enlace": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPejRzN0c5QWFVaDNkWmpsOFluNkhtcl9sWEp2YmlQdndaZWZBOU9WSnZ1XzVlWW5PaFFESnBGWkRCUlVhbzI2WU5tOXhPbU1DeUlUQ0gtUFY5by1xUnZMaFhaS29LQ0tYS3BFelpNVnlUQ2ZybVBYTGswOVRGS2dKdjlvTlduXy1jdHNJRFVYTEdwTVdsZ0czMkZYOWpNSTZ4Q19pMlNCRGhuamhzZkhuWXYzaG_SAboBQVVfeXFMT2o2RkdaNFlBVWlLcUxTdzRzeWV5R2QtWS13NTV4ZmlNRnBMNnJJVk11Y0cxWWFrN0Y4VkJtcXZKbVJQR085UE9oVjA5RlFjTWRESTFKTG5NeVRYTGZoXzdjNWFROGFmbnBMN1M1ZzREdE9JT29FZnpSbkN2VzZNb3c1UmIybEZMU2FHTDBqQW1BNzVoTXU0TVNRbmVhYnRpOVpWWDRySnowSFRJMHNSbmFudzZZeHlOa093?oc=5",
+      "fecha": "2026-12-18T12:07:02.000Z",
+      "tema": "zona"
+    },
+    {
+      "titulo": "El Comité de asesores lanza 26 medidas para mejorar el sistema ferroviario, con el 80% ya en proceso",
+      "medio": "PressDigital",
+      "enlace": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPSFpFbEVHVnJYV2ZpMWZxT3E0YzdwQ2M2dW1SZXJmOW9GSVpYUzJfN1ZzTW4wQ3JndE9BdU1vZTVBbmVFemZXc2lNMmp4STl6UWVSMDlmbFBla1A3V3Z5Z1VWazNPTWJsem9BbndtVzFDTWdOR2pxdTRwbURJOU9TejlqMVpSTTY0Z2Nkc0p6cF9abVNEQ2FneDJkWkZIeGZHMDljMEQ3YS1BMmtuVjRNbHlLd1hkVlFGbWhkNnJQVHJmd1R2TVJmMmVvcUtjMXFyc1E?oc=5",
+      "fecha": "2026-12-18T12:05:00.000Z",
+      "tema": "zona"
+    },
+    {
+      "titulo": "Adif segura que la línea Madrid-Sevilla ha abierto con \"todas las garantías de seguridad\"",
+      "medio": "Infobae",
+      "enlace": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxQai10bFF1Z2FZbjhkSDFHdDhWZHJMUk10ZE14djlUZjhFeXFZUERPX3ZtZ29hbEM1VXUyVVFxQW9ONTRpdmZkRDdCT1FySVNPZnpnZWY5ZUkzRHRETWRRZldmeGhxd1o5VXhIVzJMcGZLRlkwT3ZOX21aQzc2RW5MbG5XTjRERm1mQ1FwcElSLUtsTHBUNnBBSXRkb2d4a3lQUnh6Y203TU9vWGZ6cElnZTMwUjFFWjVUQTdnTXR2WFE5VzhZd182RUZwTThCd2xlUzBxdkZB0gHwAUFVX3lxTFBDNVJkdnBmNUtjdjZYOUV0NnpEcmNHX194eXI5NFNHdUNOWjVQRGpMMEh3azR6TnliOTNKbTEzWGVDQVdPOWRjYWNETXFpLVZfVkp3ZHF1RDhOSWtyMnhCaXVPZHJEX0VmX2NRdGZXd1BqN0FjNDdoUnZBQTFEVkExQlNDcjNtV1BKc3RvRWV1bzFBRnFjMm9ndWtFb1RscFV0R0JYaHBya3lfSERkdHBTMDYxYTA2bWRsWkN1d25HRXZhOTVOdzlJMi1kN2Fkb0dGUEVqRGM5SWZtbE0yQ2JhOUJ4R2U5MGxVNm95WDl5NQ?oc=5",
+      "fecha": "2026-12-18T12:03:00.000Z",
+      "tema": "adif"
+    },
     {
       "titulo": "Adif destina más de 37 millones al mantenimiento y la seguridad de varias líneas de alta velocidad, entre ellas la de Málaga",
       "medio": "Área Costa del Sol",
@@ -51,13 +72,6 @@
       "tema": "adif"
     },
     {
-      "titulo": "Adif limita la velocidad de los trenes en Cádiz en 16 tramos de la red ferroviaria de la provincia",
-      "medio": "Diario de Cádiz",
-      "enlace": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPdUIzTnhLbGxXQkpmV21nQUNNZXdpN01iVE5NT0ZqWXRDSFhQOXh0R3JRNENDYmdzRTNkY2x0T1hSVmpXc2Y2QzEzN3hjVWhZT0dRakhYRmM0XzhydFpIRDk1VkpYb3BHcmlCUzlIRlB5Mm9WWmF6OHphSUZ4UEduODdXMExRdjQtZUVqT081cGpUSmE2T0pUdEk2eTNoZ21MRmFud3RCc1dTX3ZLTzZtVVh6cUJad05CWnhkcm1ua1bSAcYBQVVfeXFMT1diSE1UYWlvSjhfS25XR1FPeUkzS013b005VEpQR3oyeDBxOWdOeWpRSTcxaFBLTjhpQm01NVVDTU1wcFNLZEg5MDJqWUdwZ2JRVkhGSzBPbEZGMy10WnRDM28yWEZLR3VrY0U2YkxJTW1DQ0tWMEszWEkwcFpzb2ZHT3h4cHotV0NvMnVIc25UUkRZVlVfOU5TYVRmd2dlNUwxZWtaT0NKNU1HTUNSYmtEMThTTTVCeUx0ZnQ3azFxa3BBYnlR?oc=5",
-      "fecha": "2026-12-18T06:00:22.000Z",
-      "tema": "adif"
-    },
-    {
       "titulo": "Vuelve el AVE entre Madrid y Sevilla: qué cambia para los viajeros",
       "medio": "Noticias Ciudadanas",
       "enlace": "https://news.google.com/rss/articles/CBMingFBVV95cUxOZ0N0dUZNVUpCSVI2enVqR0MxR1lBUU16elQ0UDFCNHhPSF94Z3dSei1vSXVRTEVKYVNKQ2NFdmtPamVjazBhQ05jeVVUV1kyZFVBaXBPRk00ZUZXd1dXaW16TU1MYS02MGtWc2t5bENpN0RxNEQ5NUY2NnNzVmFIR3UyLVdsQVZPM3Q0WDREaEphcFNEdm42MTBsd21udw?oc=5",
@@ -69,20 +83,6 @@
       "medio": "El Nacional.cat",
       "enlace": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxOYkJHUmxmZkpKWHB3Z2Z3bjNZYUVpbjFJdHVLSXNTT3NFRERtbklWWXBCenN4d1A1eUYwMFNKWXNLWXVxMUpYZERmMnpmMmp5QnhCUm5CVS10d1Rja21NM1dTQ2w3VVdYVk5tRW9JdC1XaTR0NkVIS19aTERILTJreVktQmF3RjQteVJFbXhHM1M0aHIzSGtaTnI5VWJjRDRaSDFNS2cwWmtHRF9tb2s4UndPaGYyVEgzeVBYTUpiSlIwYzdRU1ZhaWZRQ05ETExU?oc=5",
       "fecha": "2026-12-18T00:26:35.000Z",
-      "tema": "zona"
-    },
-    {
-      "titulo": "Transportes teme que el nuevo sistema de seguridad ERTMS en el AVE Madrid-Andalucía se retrase hasta 2028",
-      "medio": "Información",
-      "enlace": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPeEZ4UllvekJqcmFsQmxSNEVOZldMYkhyd2E1dTlPVmlXWFFkWWJPNnNZS0tPRkpDdlczR3YxazFadVY5MFctWmxDd2RpUmpZbUM1aG04MTBoaDZOdmpCWWV5Vk11MVh3TWdZcC16UmZGZE5ULTVBRGVhVU95bkRsVDh1cklidVBIUG5pNlVXZ2I1TjFMUEdRdDhfOF9oU1lJQjAwZU1vNXJid9IBqgFBVV95cUxPeEZ4UllvekJqcmFsQmxSNEVOZldMYkhyd2E1dTlPVmlXWFFkWWJPNnNZS0tPRkpDdlczR3YxazFadVY5MFctWmxDd2RpUmpZbUM1aG04MTBoaDZOdmpCWWV5Vk11MVh3TWdZcC16UmZGZE5ULTVBRGVhVU95bkRsVDh1cklidVBIUG5pNlVXZ2I1TjFMUEdRdDhfOF9oU1lJQjAwZU1vNXJidw?oc=5",
-      "fecha": "2026-12-17T19:54:22.000Z",
-      "tema": "zona"
-    },
-    {
-      "titulo": "La Junta alerta del retraso del cambio del sistema de seguridad del AVE Madrid-Sevilla",
-      "medio": "101tv Sevilla",
-      "enlace": "https://news.google.com/rss/articles/CBMisAFBVV95cUxOQk1kLUNpMEM3OWltZ3BqRFhpSnFxa0FEbDJHUmdDODhRQ2RoZlo4WFl6WkxXMUxBdWQtQWJ4Wi1NNWpaanFBMVpMRGx1YWpVN0llNUd1VWpZRUtKdWdUMXo4N2VUNjZfbnFDeVFhd1BXVW4yajd6alZzdTVQV2xWVnJYWUxYTThiNXZGYkVUaUdSY3ZaZEJfQnNaR2haOGQyZ2lzWjc5dXZmNGNLTEtsWA?oc=5",
-      "fecha": "2026-12-17T19:20:01.000Z",
       "tema": "zona"
     },
     {
