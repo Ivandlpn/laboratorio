@@ -1,0 +1,43 @@
+# Titulares ferroviarios de la portada del VISOR MDC (docs/visormdc/datos/noticias.json), renovados cada manana.
+# El script es una copia sin cambios de VisorMDC/scripts/noticias.mjs: no necesita dependencias ni claves.
+name: Noticias del VISOR MDC
+
+on:
+  schedule:
+    - cron: '15 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: noticias-visormdc
+  cancel-in-progress: false
+
+jobs:
+  noticias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Pedir los titulares
+        run: node .github/visormdc/noticias.mjs docs/visormdc/datos/noticias.json
+      - name: Publicar si han cambiado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- docs/visormdc/datos/noticias.json; then
+            echo "Sin titulares nuevos"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/visormdc/datos/noticias.json
+          git commit -m "visormdc: titulares del dia"
+          git pull --rebase
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || echo "Pages se construira con el push"
