@@ -8,12 +8,19 @@
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
-/** Ferrocarril en la zona de la base y del corredor, de la ultima semana. */
+/** Ferrocarril en la zona de la base y del corredor, de la ultima semana; y lo ultimo de Adif y de Ineco. */
 const BUSQUEDAS = [
   '(Adif OR Renfe OR "alta velocidad" OR ferroviario OR AVE OR Avlo OR Iryo OR Ouigo) (Alicante OR Elche OR Villena OR Monforte OR Albacete OR Murcia OR "Comunitat Valenciana") when:7d',
   '("corredor mediterráneo" OR "LAV Madrid-Levante" OR "línea de alta velocidad" Levante) when:7d',
+  'Adif when:3d',
+  'Ineco when:30d',
 ];
-const MAXIMO = 12;
+const MAXIMO = 15;
+/** Cuantos titulares, como mucho, de cada tema: asi ninguno se come la lista. */
+const CUPO = { ineco: 5, adif: 6, zona: 6 };
+
+/** El tema de un titular: Ineco y Adif si los nombra; si no, ferrocarril de la zona. */
+export const temaDe = (titulo) => (/\bineco\b/i.test(titulo) ? 'ineco' : /\badif\b/i.test(titulo) ? 'adif' : 'zona');
 const PLAZO_MS = 20_000;
 /** Lo que la guardia de publicacion no deja pasar: por si un titular trae una direccion o un correo. */
 const NO_PUBLICABLE = /https?:|@|intra[n]et|share[p]oint/i;
@@ -46,17 +53,20 @@ export function leerRss(xml) {
 
 const clave = (t) => t.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '').slice(0, 60);
 
-/** Las mas recientes primero, sin repetidas ni nada que la guardia no deje publicar. */
+/** Las mas recientes primero, con su tema, sin repetidas, con un cupo por tema y sin nada que la guardia no deje publicar. */
 export function seleccionar(listas, maximo = MAXIMO) {
   const vistas = new Set();
+  const cuenta = { ineco: 0, adif: 0, zona: 0 };
   return listas
     .flat()
-    .filter((n) => FERROVIARIO.test(n.titulo) && !NO_PUBLICABLE.test(`${n.titulo} ${n.medio}`))
+    .map((n) => ({ ...n, tema: temaDe(n.titulo) }))
+    .filter((n) => (n.tema !== 'zona' || FERROVIARIO.test(n.titulo)) && !NO_PUBLICABLE.test(`${n.titulo} ${n.medio}`))
     .sort((a, b) => b.fecha.localeCompare(a.fecha))
     .filter((n) => {
       const k = clave(n.titulo);
-      if (vistas.has(k)) return false;
+      if (vistas.has(k) || cuenta[n.tema] >= CUPO[n.tema]) return false;
       vistas.add(k);
+      cuenta[n.tema] += 1;
       return true;
     })
     .slice(0, maximo);
