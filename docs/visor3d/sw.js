@@ -36,7 +36,7 @@ self.addEventListener('fetch', (e) => {
   if (PESADO.test(url.pathname)) return;
   if (url.origin === self.location.origin) {
     e.respondWith(ESTABLE.test(url.pathname) ? viejoYRenueva(req) : primeroRed(req));
-  } else if (/cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(url.hostname)) {
+  } else if (url.protocol === 'https:' && /^(cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com)$/.test(url.hostname)) {
     e.respondWith(primeroCache(req));
   }
 });

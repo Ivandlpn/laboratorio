@@ -297,7 +297,7 @@ export function crearInspeccion({ escena, Eje3D, W, cotaTerrenoUTM }) {
   function desmontar() {
     sit?.motor?.parar();
     audio.viento(0);
-    for (const c of [...grupo.children]) { grupo.remove(c); c.traverse?.((o) => { if (o.isMesh) o.geometry?.dispose?.(); }); }
+    for (const c of [...grupo.children]) { grupo.remove(c); c.traverse?.((o) => { if (o.isMesh || o.isPoints) o.geometry?.dispose?.(); }); }
     sit = null;
     grupo.visible = false;
     estado.activo = false;

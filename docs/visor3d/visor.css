@@ -58,13 +58,13 @@
   .sin-etiquetas .etq { display: none; }
   .sin-nombres-edif .etq-edif { display: none !important; }
   body.limpio #panel, body.limpio #abrir, body.limpio #barraPerfil, body.limpio #brujula, body.limpio #badgePkLinea,
-  body.limpio #ficha, body.limpio #cab, body.limpio #marcoCabina, body.limpio #btnCarrusel, body.limpio #islaRapida, body.limpio #inspector3D,
+  body.limpio #ficha, body.limpio #cab, body.limpio #marcoCabina, body.limpio #islaRapida,
   body.limpio .etq, body.limpio .etq-edif { display: none !important; }
 
   /* UI 4: Modo Cine (H para ocultar/mostrar toda la interfaz) */
   body.modo-cine #panel, body.modo-cine #abrir, body.modo-cine #barraPerfil, body.modo-cine #brujula,
-  body.modo-cine #badgePkLinea, body.modo-cine #ficha, body.modo-cine #cab, body.modo-cine #btnCarrusel, body.modo-cine #islaRapida,
-  body.modo-cine #inspector3D, body.modo-cine #cruceta,
+  body.modo-cine #badgePkLinea, body.modo-cine #ficha, body.modo-cine #cab, body.modo-cine #islaRapida,
+
   body.modo-cine .etq, body.modo-cine .etq-edif { opacity: 0 !important; pointer-events: none !important; transition: opacity .25s ease; }
   #cineHint {
     position: fixed; z-index: 9; bottom: 16px; left: 50%; transform: translateX(-50%);
@@ -217,7 +217,7 @@
     border-radius: 5px; padding: 7px 9px; min-height: 32px; cursor: pointer;
   }
   button:hover { border-color: var(--muted); }
-  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button:focus-visible, input:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   button[aria-pressed="true"] { background: var(--accent-fuerte); border-color: var(--accent-fuerte); color: #fff; }
   .ayuda { color: var(--muted); font-size: 12px; margin: 0; }
   .etq-emp { border-style: dashed; }
@@ -655,7 +655,7 @@
     #btnCarrusel { top: calc(62px + env(safe-area-inset-top, 0px)) !important; }
     #panel.cerrado { display: none; }
     #abrir { display: inline-flex; align-items: center; }
-    #panel { top: calc(52px + env(safe-area-inset-top, 0px)); max-height: calc(100% - 148px); }
+    #panel { z-index: 12; top: calc(52px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 140px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
     #cab { bottom: calc(82px + env(safe-area-inset-bottom, 0px)); top: auto; max-width: calc(100vw - 24px); padding: 6px 10px; font-size: 11px; }
     #islaRapida { top: calc(52px + env(safe-area-inset-top, 0px)); max-width: calc(100vw - 24px); overflow-x: auto; }
     #avisoNube { top: calc(138px + env(safe-area-inset-top, 0px)); font-size: 11px; }
@@ -669,12 +669,12 @@
     #dockMovil {
       position: fixed; z-index: 9; left: 50%; transform: translateX(-50%);
       bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-      display: flex; gap: 2px; padding: 4px; max-width: calc(100vw - 24px);
+      display: flex; gap: 2px; padding: 4px; max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none;
       background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
       backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 8px 24px rgba(0,0,0,.28);
     }
     #dockMovil button {
-      display: grid; justify-items: center; gap: 2px; min-width: 58px; min-height: 46px; padding: 5px 4px;
+      display: grid; flex: 0 0 auto; justify-items: center; gap: 2px; min-width: 58px; min-height: 46px; padding: 5px 4px;
       border: 0; border-radius: 10px; background: transparent; color: var(--muted);
       font: 600 11px/1 var(--mono); letter-spacing: .02em;
     }
@@ -695,7 +695,7 @@
     }
     #islaRapida { justify-content: center; flex-wrap: wrap; }
     #panelEmplazamientos { max-height: 46vh; overflow: auto; }
-    #panel { max-height: calc(100% - 150px); }
+    #panel { max-height: calc(100vh - 140px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
   }
   @media (min-width: 761px) { #dockMovil { display: none; } }
 
@@ -726,7 +726,7 @@
      Columna izquierda: panel lateral · arriba al centro: isla rápida · columna derecha: cartel de PK y radar ·
      abajo: perfil y brújula · encima del perfil, centrados en el hueco libre: mandos de cabina y dron */
   @media (min-width: 761px) {
-    #panel { max-height: calc(100vh - var(--reserva-inf) - 12px - env(safe-area-inset-top, 0px)) !important; }
+    #panel { max-height: calc(100vh - var(--reserva-inf) - 24px - env(safe-area-inset-top, 0px)) !important; }
     #islaRapida {
       left: var(--izq-libre) !important; right: var(--der-top) !important; transform: none !important;
       margin-inline: auto; width: max-content; max-width: calc(100vw - var(--izq-libre) - var(--der-top));
@@ -1027,6 +1027,7 @@
       bottom: calc(76px + env(safe-area-inset-bottom, 0px)); max-height: 56vh;
     }
     body.m-sold #panelSold.plegado > :not(.tr-cab) { display: none !important; }
+    body.m-sold #panelSold.plegado .tr-cab::after { content: '▴'; color: var(--muted); }
     body.m-sold #panelSold .tr-cab { cursor: pointer; }
     body.m-insp #panelInsp.plegado > :not(.tr-cab), body.m-ener #panelEner.plegado > :not(.tr-cab) { display: none !important; }
     body.m-insp #panelInsp.plegado .tr-cab::after, body.m-ener #panelEner.plegado .tr-cab::after { content: '▴'; color: var(--muted); }
@@ -1141,6 +1142,7 @@
   #medidor .m-pts li { display: grid; grid-template-columns: 18px 1fr; gap: 4px; }
   #medidor .m-pts b { color: #0e7490; }
   :root[data-theme="dark"] #medidor .m-pts b { color: #22d3ee; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #medidor .m-pts b { color: #22d3ee; } }
   #medidor .m-aviso { color: var(--muted); font-size: 11.5px; }
   #medidor .m-aviso.m-dudosa { color: var(--fg); border-left: 3px solid #d97706; padding-left: 8px; }
   #medidor .acciones { display: flex; gap: 6px; margin-top: 8px; }
@@ -1297,3 +1299,12 @@
     box-shadow: var(--hud-sombra, 0 10px 28px rgba(0, 0, 0, .3)); font: 600 13px/1.35 var(--sans); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   }
   #toastCampo[hidden] { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .emp-sep-radar-pulse,
+    #limpiaCabina.activo,
+    #btnEntrarTunel,
+    #guiaCamara,
+    #guiaCamara .g-caja,
+    .tr-punto { animation: none !important; }
+  }

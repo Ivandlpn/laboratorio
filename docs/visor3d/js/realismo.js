@@ -96,7 +96,7 @@ export function crearGestorVuelo({ camara, controles, Eje3D, origen, W, recentra
     const p1 = W(posE, posN, posZ);
     const t1 = W(objE, objN, objZ);
     const dist = p0.distanceTo(p1);
-    const dur = duracion ?? Math.max(480, Math.min(1550, 420 + dist * 0.25));
+    const dur = Math.max(1, duracion ?? Math.max(480, Math.min(1550, 420 + dist * 0.25)));
     const arco = dist > 220 ? Math.min(420, dist * 0.14) : 0;
 
     vuelo = { tIni: performance.now(), dur, p0, t0, p1, t1, arco, pk };
@@ -104,7 +104,7 @@ export function crearGestorVuelo({ camara, controles, Eje3D, origen, W, recentra
 
   function actualizar(ahora) {
     if (!vuelo) return false;
-    const k = Math.min(1, (ahora - vuelo.tIni) / vuelo.dur);
+    const k = Math.min(1, (ahora - vuelo.tIni) / Math.max(1, vuelo.dur));
     const s = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
     camara.position.lerpVectors(vuelo.p0, vuelo.p1, s);
     camara.position.y += Math.sin(k * Math.PI) * vuelo.arco;
@@ -131,9 +131,11 @@ export function crearGestorVuelo({ camara, controles, Eje3D, origen, W, recentra
 export function crearEfectoCabina() {
   let fase = 0;
   let rollSuave = 0;
-  let pitchSuave = 0;
   let expActual = null;
   let sacudidaCruce = 0;
+  let _dir = null;
+  let _right = null;
+  const _upY = { x: 0, y: 1, z: 0 };
 
   function actualizar({ camara, Eje3D, pk, sentido, multVel, dt, reducido, pausado, enTunel, render, expBase }) {
     // Transición suave de exposición al entrar o salir de túnel
@@ -149,14 +151,13 @@ export function crearEfectoCabina() {
     const rollObj = reducido ? 0 : Math.max(-0.038, Math.min(0.038, cross * 2.4));
     rollSuave += (rollObj - rollSuave) * Math.min(1, dt * 4.5);
 
-    // Cabeceo por rasante (pendientes y aceleración)
-    const pendiente = (pB.Z - pA.Z) / 48.0;
-    const pitchObj = reducido ? 0 : Math.max(-0.024, Math.min(0.024, pendiente * 0.8));
-    pitchSuave += (pitchObj - pitchSuave) * Math.min(1, dt * 3.2);
-
-    const dir = camara.getWorldDirection(new camara.position.constructor());
-    const right = new camara.position.constructor().crossVectors(dir, { x: 0, y: 1, z: 0 }).normalize();
-    camara.up.set(0, 1, 0).addScaledVector(right, rollSuave).normalize();
+    if (!_dir) {
+      _dir = new camara.position.constructor();
+      _right = new camara.position.constructor();
+    }
+    camara.getWorldDirection(_dir);
+    _right.crossVectors(_dir, _upY).normalize();
+    camara.up.set(0, 1, 0).addScaledVector(_right, rollSuave).normalize();
 
     // Micro-vibración sutil proporcional a la velocidad y amortiguación de onda de presión en cruce
     if (!reducido && !pausado) {
@@ -176,7 +177,6 @@ export function crearEfectoCabina() {
 
   function reiniciar(camara) {
     rollSuave = 0;
-    pitchSuave = 0;
     sacudidaCruce = 0;
     expActual = null;
     camara.up.set(0, 1, 0);
@@ -186,12 +186,13 @@ export function crearEfectoCabina() {
 }
 
 // UI 5: Actualiza brújula (Norte real), altitud de cámara y barra de escala dinámica
+let _dirCamBrujula = null;
 export function actualizarBrujulaYEscala({ THREE, camara, controles, UTMdeMundo, flecha, elAlt, elEscalaBarra, elEscalaTxt }) {
-  const dirCam = new THREE.Vector3();
-  camara.getWorldDirection(dirCam);
+  if (!_dirCamBrujula) _dirCamBrujula = new THREE.Vector3();
+  camara.getWorldDirection(_dirCamBrujula);
   // En nuestro sistema de mundo: +X = Este, -Z = Norte (por tanto +Z = Sur).
-  // El ángulo hacia el Norte (-Z) respecto a la vista actual es atan2(dirCam.x, -dirCam.z)
-  const azimutNorteDeg = (Math.atan2(dirCam.x, -dirCam.z) * 180) / Math.PI;
+  // El ángulo hacia el Norte (-Z) respecto a la vista actual es atan2(_dirCamBrujula.x, -_dirCamBrujula.z)
+  const azimutNorteDeg = (Math.atan2(_dirCamBrujula.x, -_dirCamBrujula.z) * 180) / Math.PI;
   if (flecha) flecha.style.transform = `rotate(${-azimutNorteDeg.toFixed(1)}deg)`;
 
   if (elAlt) {

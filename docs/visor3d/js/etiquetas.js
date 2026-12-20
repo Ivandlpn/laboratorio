@@ -5,7 +5,7 @@
  * No toca la posición ni el contenido de las etiquetas: solo la clase `etq-oculta` y el atributo `data-mas`.
  */
 const PRIORIDAD = { estacion: 0, energia: 1, bts: 2, et: 2, base: 3, civil: 3 };
-const OBSTACULOS = ['panel', 'ficha', 'cab', 'barraPerfil', 'islaRapida', 'panelEmplazamientos', 'badgePkLinea', 'medidor', 'seccion', 'leyendaConfianza', 'panelTrenesReales', 'mandosCamara', 'brujula'];
+const OBSTACULOS = ['panel', 'ficha', 'cab', 'barraPerfil', 'islaRapida', 'panelEmplazamientos', 'badgePkLinea', 'medidor', 'seccion', 'leyendaConfianza', 'panelTrenesReales', 'mandosCamara', 'brujula', 'incidencias', 'panelMant', 'panelInsp', 'panelEner', 'panelSold', 'dockMovil', 'menuAmbiente', 'menuTrabajos'];
 
 export function crearOrdenEtiquetas(raiz) {
   let t = 0;
@@ -36,6 +36,6 @@ export function crearOrdenEtiquetas(raiz) {
       for (const p of puestas) { if (p.mas) p.el.setAttribute('data-mas', String(p.mas)); else p.el.removeAttribute('data-mas'); }
     },
     /** Deja todas visibles (por ejemplo al desactivar las etiquetas). */
-    limpiar() { for (const el of raiz.querySelectorAll('.etq-oculta')) el.classList.remove('etq-oculta'); },
+    limpiar() { for (const el of raiz.querySelectorAll('.etq-oculta, [data-mas]')) { el.classList.remove('etq-oculta'); el.removeAttribute('data-mas'); } },
   };
 }

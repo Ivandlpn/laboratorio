@@ -10,7 +10,9 @@
 const ANCHO_VIA = 1.435, CABEZA = 0.0, ALTO_HILO = 5.3, SEMI = 32;   // semiancho de la sección (m)
 const COLOR = { adif: '#2563eb', fuente: '#0d9488', deducido: '#7c3aed', supuesto: '#d97706' };
 
-export function crearSeccion({ Eje3D, cotaTerrenoUTM, Catenaria, fmtPk, viaductoReal, origen }) {
+const GUIA_LECTURA = 'Pasa el cursor por el dibujo para leer distancia al eje y altura sobre el carril.';
+
+export function crearSeccion({ Eje3D, cotaTerrenoUTM, Catenaria, fmtPk, viaductoReal, origen, alCambiar = null }) {
   let activa = false, fijo = false, pkFijo = 0, pkDibujado = -1, tUltimo = 0;
   const tarjeta = document.createElement('aside');
   tarjeta.id = 'seccion';
@@ -34,7 +36,8 @@ export function crearSeccion({ Eje3D, cotaTerrenoUTM, Catenaria, fmtPk, viaducto
     const suelo = [];
     for (let o = -SEMI; o <= SEMI + 1e-6; o += 0.5) {
       const E = m.E - m.ty * o, N = m.N + m.tx * o;
-      suelo.push([o, cotaTerrenoUTM(E, N) - m.Z]);   // altura del terreno sobre la cabeza de carril del eje
+      const zS = cotaTerrenoUTM(E, N);
+      suelo.push([o, Number.isFinite(zS) ? zS - m.Z : 0]);   // altura del terreno sobre la cabeza de carril del eje
     }
     return { m, suelo };
   }
@@ -96,10 +99,14 @@ export function crearSeccion({ Eje3D, cotaTerrenoUTM, Catenaria, fmtPk, viaducto
 
   cv.addEventListener('pointermove', (e) => {
     if (!geo) return;
-    const r = cv.getBoundingClientRect(), sc = cv.width / r.width;
+    const r = cv.getBoundingClientRect();
+    if (r.width <= 0) return;
+    const sc = cv.width / r.width;
     const o = ((e.clientX - r.left) * sc - geo.x0) / geo.k, z = (geo.y0 - (e.clientY - r.top) * sc) / geo.k;
-    lectura.textContent = `${Math.abs(o).toFixed(1).replace('.', ',')} m a la ${o >= 0 ? 'izquierda' : 'derecha'} del eje · ${z >= 0 ? '+' : '−'}${Math.abs(z).toFixed(1).replace('.', ',')} m sobre el carril`;
+    if (!Number.isFinite(o) || !Number.isFinite(z)) return;
+    lectura.textContent = `${Math.abs(o).toFixed(1).replace('.', ',')} m a la ${o < 0 ? 'izquierda' : 'derecha'} del eje · ${z >= 0 ? '+' : '−'}${Math.abs(z).toFixed(1).replace('.', ',')} m sobre el carril`;
   });
+  cv.addEventListener('pointerleave', () => { lectura.textContent = GUIA_LECTURA; });
   tarjeta.addEventListener('change', (e) => {
     if (e.target.dataset.s !== 'fijar') return;
     fijo = e.target.checked;
@@ -121,6 +128,7 @@ export function crearSeccion({ Eje3D, cotaTerrenoUTM, Catenaria, fmtPk, viaducto
     tarjeta.hidden = !activa;
     document.body.classList.toggle('con-seccion', activa);
     if (activa && pk != null) dibujar(pk);
+    if (alCambiar) alCambiar(activa);
     return activa;
   }
   return {

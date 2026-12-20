@@ -16,6 +16,9 @@ export function crearGestorTeselas(ctx) {
   // Pilas de viaductos y pasos superiores: mismo hormigón visto pero en gris (el del tablero tira a beige)
   const matHormigonPila = matHormigonViad.clone();
   matHormigonPila.color.set('#a3abb4');
+  const cacheMatHilos = new Map();
+  const matConoCamara = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false });
+  matConoCamara.userData.compartida = true;
 
   const teselasDisponibles = new Set();
   for (let k = Math.floor(Eje3D.pkIni / 1000); k <= Math.floor(Eje3D.pkFin / 1000); k++) teselasDisponibles.add(k);
@@ -111,7 +114,7 @@ export function crearGestorTeselas(ctx) {
     teselasEnVuelo.add(km);
     try {
       const [rGeo, rTer, rEnt] = await Promise.all([
-        fetch(`${RUTA}/km/${km}.geojson`).then((r) => (r.ok ? r.json() : { features: [] })),
+        fetch(`${RUTA}/km/${km}.geojson`).then((r) => (r.ok ? r.json() : { features: [] })).catch(() => ({ features: [] })),
         fetch(`${RUTA}/km/${km}-terreno.geojson`).then((r) => (r.ok ? r.json() : { features: [] })).catch(() => ({ features: [] })),
         entornoKms.has(km) ? fetch(`${RUTA}/entorno/${km}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null,
       ]);
@@ -2536,7 +2539,13 @@ export function crearGestorTeselas(ctx) {
         if (!arrSeg.length || !grupos[idGrupo]) return;
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(arrSeg, 3));
-        const ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: colorHex }));
+        let matHilo = cacheMatHilos.get(colorHex);
+        if (!matHilo) {
+          matHilo = new THREE.LineBasicMaterial({ color: colorHex });
+          matHilo.userData.compartida = true;
+          cacheMatHilos.set(colorHex, matHilo);
+        }
+        const ln = new THREE.LineSegments(g, matHilo);
         ln.userData = { capa: 'Catenaria y señalización', nombre, info, origen: nombre.startsWith('Línea eléctrica') ? declarar('adif', 'Cartografía 3D de Adif · capa 040230') : declarar('deducido', 'Generado entre los apoyos de la catenaria de la cartografía', 'tipo de cable y flecha') };
         grupos[idGrupo].add(ln);
       };
@@ -2682,10 +2691,7 @@ export function crearGestorTeselas(ctx) {
 
       let meshConosCamara = null;
       if (!mConoCamara.vacia) {
-        meshConosCamara = new THREE.Mesh(
-          mConoCamara.construir(false),
-          new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false })
-        );
+        meshConosCamara = new THREE.Mesh(mConoCamara.construir(false), matConoCamara);
         meshConosCamara.visible = Boolean(ctx.getConosCamara?.());
         meshConosCamara.renderOrder = 5;
         raiz.add(meshConosCamara);

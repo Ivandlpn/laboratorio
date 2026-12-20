@@ -48,13 +48,21 @@ function mapearClimaWmo(code, cloudCover, precip) {
 }
 
 export async function consultarMeteoReal(lat, lon) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) throw new Error('Coordenadas no válidas');
   const clave = `${lat.toFixed(1)},${lon.toFixed(1)}`;
   const ahora = Date.now();
   const prev = cacheMeteo.get(clave);
   if (prev && ahora - prev.ts < 300000) return prev.datos;
 
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&current=temperature_2m,cloud_cover,precipitation,wind_speed_10m,wind_direction_10m,weather_code,is_day&timezone=auto`;
-  const r = await fetch(url);
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), 12000);
+  let r;
+  try {
+    r = await fetch(url, { signal: ctrl.signal });
+  } finally {
+    clearTimeout(tid);
+  }
   if (!r.ok) throw new Error(`Open-Meteo HTTP ${r.status}`);
   const j = await r.json();
   const c = j.current || {};

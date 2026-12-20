@@ -272,7 +272,8 @@ export function crearEnergia({ escena, Eje3D, W, Catenaria, matHilo }) {
   function prepararParada(desde) {
     const aps = Catenaria.apoyosEntre(desde - 10, desde + 160, sit.s).map((a) => a.pk);
     const iA = aps.findIndex((p) => p > desde + 1);
-    const a = aps[Math.max(0, iA)], b = aps[Math.max(0, iA) + 1] ?? a + 55;
+    const a = aps.length ? aps[Math.max(0, iA)] : desde;
+    const b = (aps.length ? aps[Math.max(0, iA) + 1] : null) ?? a + 55;
     sit.pkParada = a + (b - a) / Math.max(2, Math.round((b - a) / 4.6));
     sit.vano = [a, b];
     construirVano(a, b);
@@ -292,20 +293,26 @@ export function crearEnergia({ escena, Eje3D, W, Catenaria, matHilo }) {
     _x.copy(_a).sub(_b).normalize(); _z.crossVectors(_x, _up).normalize(); _y.crossVectors(_z, _x);
     raiz.quaternion.setFromRotationMatrix(_bx.makeBasis(_x, _y, _z));
   }
+  const _ikS = new THREE.Vector3(), _ikDir = new THREE.Vector3(), _ikPerp = new THREE.Vector3();
+  const _ikE = new THREE.Vector3(), _ikH = new THREE.Vector3(), _ikV = new THREE.Vector3();
   // Brazo por IK de dos huesos (hombro → codo → mano) con el codo hacia «polo»
   function brazoIK(segs, hombro, objetivo, polo) {
     const L1 = 0.31, L2 = 0.3;
-    const S = hombro.getWorldPosition(new THREE.Vector3()); grupo.worldToLocal(S);
-    const d0 = objetivo.clone().sub(S), d = Math.min(L1 + L2 - 1e-3, Math.max(0.1, d0.length()));
-    const dir = d0.normalize();
+    hombro.getWorldPosition(_ikS); grupo.worldToLocal(_ikS);
+    _ikDir.copy(objetivo).sub(_ikS);
+    const d = Math.min(L1 + L2 - 1e-3, Math.max(0.1, _ikDir.length()));
+    _ikDir.normalize();
     const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-    const perp = polo.clone().sub(dir.clone().multiplyScalar(polo.dot(dir))).normalize();
-    const E = S.clone().addScaledVector(dir, a).addScaledVector(perp, h), H = S.clone().addScaledVector(dir, d);
-    for (const [m, p, q] of [[segs[0], S, E], [segs[1], E, H]]) {
-      const v = q.clone().sub(p); m.position.copy(p).addScaledVector(v, 0.5); m.scale.set(1, v.length(), 1);
-      m.quaternion.setFromUnitVectors(_up, v.normalize());
+    _ikPerp.copy(polo).addScaledVector(_ikDir, -polo.dot(_ikDir)).normalize();
+    _ikE.copy(_ikS).addScaledVector(_ikDir, a).addScaledVector(_ikPerp, h);
+    _ikH.copy(_ikS).addScaledVector(_ikDir, d);
+    for (const [m, p, q] of [[segs[0], _ikS, _ikE], [segs[1], _ikE, _ikH]]) {
+      _ikV.copy(q).sub(p);
+      m.position.copy(p).addScaledVector(_ikV, 0.5);
+      m.scale.set(1, _ikV.length(), 1);
+      m.quaternion.setFromUnitVectors(_up, _ikV.normalize());
     }
-    return H;
+    return _ikH;
   }
 
   function actualizar(dt, { noche = true } = {}) {

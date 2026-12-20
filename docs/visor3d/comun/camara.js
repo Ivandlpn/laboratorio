@@ -36,7 +36,9 @@
         v2.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
         rayo.setFromCamera(v2, camara); rayo.camera = camara;
         const hit = rayo.intersectObjects(escena.children, true).find((h) => {
-          if (!h.object.isMesh || h.object.material.side === THREE.BackSide || h.distance > orbita.maxDistance * 3) return false;
+          const mat = h.object.material;
+          const esBackSide = Array.isArray(mat) ? mat.every((m) => m && m.side === THREE.BackSide) : mat?.side === THREE.BackSide;
+          if (!h.object.isMesh || !mat || esBackSide || h.distance > orbita.maxDistance * 3) return false;
           for (let p = h.object; p; p = p.parent) if (!p.visible) return false;
           return true;
         });

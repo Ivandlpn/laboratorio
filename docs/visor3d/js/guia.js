@@ -37,6 +37,7 @@ export function mostrarGuiaCamara({ forzar = false, retraso = 900 } = {}) {
   const el = document.createElement('div');
   el.id = 'guiaCamara';
   el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-label', 'Cómo mover la cámara');
   el.innerHTML = `
     <div class="g-caja">
@@ -52,13 +53,32 @@ export function mostrarGuiaCamara({ forzar = false, retraso = 900 } = {}) {
       <p class="g-nota">El dron graba el tren solo. Al tocar la escena tomas el mando; <b>🎥 Auto</b> lo devuelve al vuelo de cine.</p>
       <button type="button" class="g-ok">Entendido</button>
     </div>`;
-  const cerrar = () => {
-    try { localStorage.setItem(CLAVE, '1'); } catch { /* sin almacenamiento */ }
-    el.classList.add('g-fuera');
-    setTimeout(() => el.remove(), 350);
+  let cerrada = false, previo = null, tid = null;
+  const btnOk = el.querySelector('.g-ok');
+  const onKey = (e) => {
+    if (e.key === 'Escape') { e.stopPropagation(); cerrar(); return; }
+    if (e.key === 'Tab' && el.isConnected) { e.preventDefault(); btnOk.focus({ preventScroll: true }); }
   };
-  el.querySelector('.g-ok').addEventListener('click', cerrar);
+  function cerrar() {
+    if (cerrada) return;
+    cerrada = true;
+    clearTimeout(tid);
+    removeEventListener('keydown', onKey);
+    try { localStorage.setItem(CLAVE, '1'); } catch { /* sin almacenamiento */ }
+    if (el.isConnected) {
+      el.classList.add('g-fuera');
+      setTimeout(() => el.remove(), 350);
+    }
+    if (previo?.isConnected && typeof previo.focus === 'function') previo.focus({ preventScroll: true });
+    previo = null;
+  }
+  btnOk.addEventListener('click', cerrar);
   el.addEventListener('click', (e) => { if (e.target === el) cerrar(); });
-  addEventListener('keydown', function esc(e) { if (e.key === 'Escape') { cerrar(); removeEventListener('keydown', esc); } });
-  setTimeout(() => { document.body.appendChild(el); el.querySelector('.g-ok').focus({ preventScroll: true }); }, retraso);
+  addEventListener('keydown', onKey);
+  tid = setTimeout(() => {
+    if (cerrada) return;
+    previo = document.activeElement;
+    document.body.appendChild(el);
+    btnOk.focus({ preventScroll: true });
+  }, retraso);
 }

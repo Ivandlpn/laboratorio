@@ -74,6 +74,7 @@ export function crearOrtofoto3D({ maxAnisotropy, getFondoTerreno, getEje3D }) {
       return descargarImg(URL_ESRI(z, x, y));
     })();
     cacheImg.set(k, p);
+    p.then((im) => { if (!im && cacheImg.get(k) === p) cacheImg.delete(k); });
     if (cacheImg.size > 320) cacheImg.delete(cacheImg.keys().next().value);
     return p;
   }

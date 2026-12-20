@@ -398,7 +398,9 @@ export function crearVidaEscena({ escena, Eje3D, W, cotaTerrenoUTM, caminosPorKm
       nombre: 'Vehículo de servicio Adif',
       info: 'Vehículo todo terreno de mantenimiento e inspección circulando por los caminos de servicio paralelos a la plataforma.',
     };
+    const geosViejas = new Set();
     for (const c of coches) {
+      c.mesh.traverse((o) => { if (o.isMesh && o.geometry && !o.geometry.userData?.compartida) geosViejas.add(o.geometry); });
       const modeloBl = gltf.scene.clone(true);
       modeloBl.traverse((n) => {
         if (n.isMesh) {
@@ -415,6 +417,7 @@ export function crearVidaEscena({ escena, Eje3D, W, cotaTerrenoUTM, caminosPorKm
       c.mesh.userData.ruedas = null;
       c.mesh.userData.baliza = balizaGlb;
     }
+    for (const g of geosViejas) g.dispose();
   }, undefined, () => {});
 
   function muestrearCamino(camino, sDist) {

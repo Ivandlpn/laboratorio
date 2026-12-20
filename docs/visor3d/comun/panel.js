@@ -39,7 +39,8 @@
 
   function contar() {
     const cont = document.getElementById('capas'); if (!cont) return;
-    const c = cont.closest('section').querySelector('.cuenta'); if (!c) return;
+    const sec = cont.closest('section'); if (!sec) return;
+    const c = sec.querySelector('.cuenta'); if (!c) return;
     const todas = cont.querySelectorAll('input[type=checkbox]');
     c.textContent = [...todas].filter((i) => i.checked).length + '/' + todas.length;
     // Contador por grupo («3/5») en su cabecera
@@ -76,7 +77,7 @@
   function activarCapas() {
     const cont = document.getElementById('capas');
     if (!cont || !cont.children.length) return;
-    const sec = cont.closest('section');
+    const sec = cont.closest('section'); if (!sec) return;
     const h2 = sec.querySelector(':scope > h2');
     if (h2 && !h2.querySelector('.cuenta')) { const c = document.createElement('span'); c.className = 'cuenta'; h2.appendChild(c); }
     if (!sec.querySelector('.acciones-capas')) {

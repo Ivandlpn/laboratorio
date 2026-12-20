@@ -19,6 +19,8 @@ export async function cargarEdificiosOsmKm({
   }
 
   colaActiva++;
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), 15000);
   try {
     const [lonC, latC] = utmALonlat(anclaE, anclaN);
     const dLat = 0.0042, dLon = 0.0055;
@@ -28,6 +30,7 @@ export async function cargarEdificiosOsmKm({
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
       body: 'data=' + encodeURIComponent(q),
+      signal: ctrl.signal,
     });
     if (!r.ok) { cacheKmOsm.set(km, null); return; }
     const data = await r.json();
@@ -59,6 +62,7 @@ export async function cargarEdificiosOsmKm({
   } catch {
     cacheKmOsm.set(km, null);
   } finally {
+    clearTimeout(tid);
     colaActiva--;
   }
 

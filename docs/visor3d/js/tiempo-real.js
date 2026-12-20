@@ -29,18 +29,19 @@ const TIPOS = { 'AVE': 'ave', 'AVLO': 'avlo', 'AVE Euromed': 'ave', 'Euromed': '
 
 // Siempre por el proxy: Renfe no manda cabeceras CORS (pedirlo directo solo llena la consola de errores)
 async function pedir(url) {
-  const plazo = () => { const c = new AbortController(); setTimeout(() => c.abort(), PLAZO_MS); return c.signal; };
   // El Apps Script falla de vez en cuando (arranque en frío, cuota por segundo): un reintento antes de rendirse
   let ultimo = null;
   for (let intento = 0; intento < 2; intento++) {
     if (intento) await new Promise((res) => setTimeout(res, 2000));
+    const c = new AbortController();
+    const tid = setTimeout(() => c.abort(), PLAZO_MS);
     try {
-      const r = await fetch(`${PROXY}?action=proxy&url=${encodeURIComponent(url)}`, { signal: plazo() });
+      const r = await fetch(`${PROXY}?action=proxy&url=${encodeURIComponent(url)}`, { signal: c.signal });
       if (!r.ok) throw new Error(`El proxy respondió ${r.status}`);
       const j = await r.json();
       if (!j || !Array.isArray(j.entity)) throw new Error(j?.error || 'Respuesta sin datos');
       return j;
-    } catch (err) { ultimo = err; }
+    } catch (err) { ultimo = err; } finally { clearTimeout(tid); }
   }
   throw ultimo;
 }
@@ -52,7 +53,7 @@ function ahoraMadrid() {
   }).formatToParts(new Date()).map((x) => [x.type, x.value]));
   return { min: Number(p.hour) * 60 + Number(p.minute) + Number(p.second) / 60, fecha: `${p.year}-${p.month}-${p.day}` };
 }
-const hhmm = (m) => { const x = Math.round(m) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+const hhmm = (m) => { if (!Number.isFinite(m)) return '--:--'; const x = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
 
 export function crearTrenesReales({ Eje3D, flota, crearTrenReal, quitarTren, posicionarTren, alCambiar = () => {} }) {
   const estado = { trenes: new Map(), ok: false, error: null, actualizado: null, cargando: true };
@@ -85,7 +86,7 @@ export function crearTrenesReales({ Eje3D, flota, crearTrenReal, quitarTren, pos
     const ret = t.retraso || 0, retMin = ret / 60;
     const ahora = ahoraMadrid().min;
     const out = { tipo: h?.tipo || '', retraso: ret, origen: null, destino: null, anterior: null, proxima: null };
-    if (!h) return out;
+    if (!h?.p?.length) return out;
     const P = h.p;
     out.origen = { nombre: nombreParada(P[0][0]), salida: hhmm(P[0][2]) };
     out.destino = { nombre: nombreParada(P[P.length - 1][0]), llegada: hhmm(P[P.length - 1][1]), llegadaReal: hhmm(P[P.length - 1][1] + retMin) };
@@ -108,7 +109,7 @@ export function crearTrenesReales({ Eje3D, flota, crearTrenReal, quitarTren, pos
   function sentidoDe(t) {
     if (Math.abs(t.v) > 2) return Math.sign(t.v);
     const h = horarioDe(t.tripId);
-    if (h) {
+    if (h?.p?.length) {
       // La siguiente estación de la línea por la que va a pasar, o si no queda ninguna, la última que ha dejado atrás
       const P = h.p, iP = infoViaje(t).iProx ?? 0;
       for (let k = iP; k < P.length; k++) {
@@ -120,7 +121,7 @@ export function crearTrenesReales({ Eje3D, flota, crearTrenReal, quitarTren, pos
         if (pk != null && Math.abs(pk - t.pkObs) > 300) return Math.sign(t.pkObs - pk);
       }
       // Destino fuera de la línea: Madrid queda al lado de Albacete; Murcia, Elche y Alicante, al de Alicante
-      const d = horarios.paradas[h.p[h.p.length - 1][0]];
+      const d = horarios?.paradas?.[h.p[h.p.length - 1][0]];
       if (d) return d.lat > 39.05 || d.lon < -1.85 ? -1 : 1;
     }
     return t.sentido || 1;
@@ -156,7 +157,10 @@ export function crearTrenesReales({ Eje3D, flota, crearTrenReal, quitarTren, pos
     } catch { /* opcional: sin retrasos se muestra solo el horario */ }
   }
 
+  let leyendoPos = false;
   async function leerPosiciones() {
+    if (leyendoPos) return;
+    leyendoPos = true;
     try {
       const j = await pedir(URL_POS);
       const ahora = performance.now() / 1000;
@@ -217,6 +221,8 @@ export function crearTrenesReales({ Eje3D, flota, crearTrenReal, quitarTren, pos
     } catch (err) {
       const msg = err?.name === 'AbortError' ? 'Tiempo de espera agotado al consultar Renfe' : 'Servicio GTFS-RT de Renfe no disponible temporalmente';
       estado.error = msg;
+    } finally {
+      leyendoPos = false;
     }
     estado.cargando = false;
     for (const t of estado.trenes.values()) actualizarFicha(t);
@@ -262,7 +268,7 @@ export function crearTrenesReales({ Eje3D, flota, crearTrenReal, quitarTren, pos
     const g = ++gen;
     const pos = async () => { if (!document.hidden) await leerPosiciones(); if (g === gen) tPos = setTimeout(pos, CADA_POS_MS); };
     const ret = async () => { if (!document.hidden) await leerRetrasos(); if (g === gen) tRet = setTimeout(ret, CADA_RET_MS); };
-    pos(); setTimeout(ret, 3000);   // escalonadas: el proxy lleva mal dos peticiones a la vez
+    pos(); tRet = setTimeout(ret, 3000);   // escalonadas: el proxy lleva mal dos peticiones a la vez
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sondear(); });
   sondear();

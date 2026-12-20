@@ -38,14 +38,22 @@ const T = {
 
 export function icono(nombre, clase = 'ico') {
   const d = T[nombre];
-  return d ? `<svg class="${clase}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>` : '';
+  const cls = String(clase ?? 'ico').replace(/["<>]/g, '');
+  return d ? `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${d}</svg>` : '';
 }
 
 /** Pone icono + rótulo en un botón sin tocar sus atributos; con `soloIcono` el rótulo va solo en aria-label. */
 export function botonIcono(el, nombre, rotulo, { soloIcono = false } = {}) {
   if (!el) return;
-  el.innerHTML = soloIcono ? icono(nombre) : `${icono(nombre)}<span>${rotulo}</span>`;
-  if (soloIcono) el.setAttribute('aria-label', rotulo);
+  const texto = String(rotulo ?? '');
+  el.innerHTML = icono(nombre);
+  if (soloIcono) {
+    el.setAttribute('aria-label', texto);
+  } else {
+    const span = document.createElement('span');
+    span.textContent = texto;
+    el.appendChild(span);
+  }
 }
 
 export const NOMBRES_ICONO = Object.keys(T);

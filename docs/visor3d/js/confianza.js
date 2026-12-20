@@ -7,7 +7,7 @@ import * as THREE from 'three';
  *
  * Los elementos nuevos que llegan al avanzar por la línea se pintan en el barrido que se repite mientras está encendida.
  */
-const CLASES_TRAMA = { adif: 0, fuente: 1, deducido: 2, supuesto: 3, simulado: 4, sin: 0 };
+const CLASES_TRAMA = { adif: 0, fuente: 1, deducido: 2, supuesto: 3, simulado: 4, sin: 5 };
 const COLORES = { adif: '#2563eb', fuente: '#0d9488', deducido: '#7c3aed', supuesto: '#d97706', simulado: '#be185d', sin: '#64748b' };
 // Muestra de cada trama para la leyenda (misma idea que el shader)
 const MUESTRA = {
@@ -16,7 +16,7 @@ const MUESTRA = {
   deducido: (c) => `radial-gradient(circle, rgba(0,0,0,.5) 0 1.6px, ${c} 1.8px)  0 0 / 6px 6px`,
   supuesto: (c) => `repeating-linear-gradient(45deg, ${c} 0 3px, rgba(0,0,0,.45) 3px 4px), repeating-linear-gradient(-45deg, transparent 0 3px, rgba(0,0,0,.45) 3px 4px)`,
   simulado: (c) => `conic-gradient(${c} 25%, rgba(0,0,0,.45) 0 50%, ${c} 0 75%, rgba(0,0,0,.45) 0) 0 0 / 8px 8px`,
-  sin: (c) => c,
+  sin: (c) => `repeating-linear-gradient(0deg, ${c} 0 3px, rgba(0,0,0,.45) 3px 6px)`,
 };
 
 const VERT = `
@@ -49,6 +49,7 @@ void main() {
   else if (uTrama == 2) m = step(0.22, length(fract(vec2(u, v) * 2.0) - 0.5));
   else if (uTrama == 3) m = min(step(0.28, fract((u + v) * 2.0)), step(0.28, fract((u - v) * 2.0)));
   else if (uTrama == 4) m = mod(floor(u * 2.0) + floor(v * 2.0), 2.0);
+  else if (uTrama == 5) m = step(0.5, fract(v * 2.2));
   vec3 c = mix(uColor * 0.32, uColor, m) * luz;
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>

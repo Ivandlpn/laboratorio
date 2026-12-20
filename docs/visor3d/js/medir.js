@@ -12,7 +12,7 @@ const COLOR = 0x22d3ee;
 const fmtM = (v, d = 2) => `${v.toFixed(d).replace('.', ',')} m`;
 const FIABLES = new Set(['adif', 'fuente']);
 
-export function crearMedidor({ camara, escena, W, UTMdeMundo, Eje3D, fmtPk, origenDe, CLASES, panelAnuncios }) {
+export function crearMedidor({ camara, escena, W, UTMdeMundo, Eje3D, fmtPk, origenDe, CLASES, panelAnuncios, alCambiar = null }) {
   const puntos = [];            // { E, N, Z, pk, cota, clase, fuente }
   let activa = false;
   const grupo = new THREE.Group();
@@ -108,7 +108,7 @@ export function crearMedidor({ camara, escena, W, UTMdeMundo, Eje3D, fmtPk, orig
       if (p) {
         bolas[i].position.copy(W(p.E, p.N, p.Z));
         // Tamaño constante en pantalla: se escala con la distancia a la cámara
-        bolas[i].scale.setScalar(THREE.MathUtils.clamp(bolas[i].position.distanceTo(camara.position) * 0.012, 0.2, 8) / 0.25 * 0.25);
+        bolas[i].scale.setScalar(THREE.MathUtils.clamp(bolas[i].position.distanceTo(camara.position) * 0.012, 0.2, 8));
       }
     }
     const hay = puntos.length === 2;
@@ -139,6 +139,7 @@ export function crearMedidor({ camara, escena, W, UTMdeMundo, Eje3D, fmtPk, orig
     grupo.visible = activa;
     document.body.classList.toggle('midiendo', activa);
     if (activa) { puntos.length = 0; pintar(); colocar(); anunciar('Medición activada: pulsa dos puntos de la escena.'); } else anunciar('Medición desactivada.');
+    if (alCambiar) alCambiar(activa);
     return activa;
   }
 

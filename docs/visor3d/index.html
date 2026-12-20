@@ -41,7 +41,7 @@
 <script src="./comun/panel.js" defer></script>
 </head>
 <body class="cargando-visor">
-<div id="lienzo"></div>
+<div id="lienzo" role="main" aria-label="Escena 3D del corredor Albacete–Alicante"></div>
 <div id="anunciosSr" class="sr-only" aria-live="polite"></div>
 <!-- Pantalla de carga: viaje por un túnel que acelera con la carga real y sale a la luz al terminar.
      Solo transformaciones 2D de escala desde el punto de fuga (perspectiva 1/z en los fotogramas clave): las mueve la
@@ -86,13 +86,13 @@
 <!-- Cuadro de mandos y decisor CCO (hudGemelo) retirado el 2026-11-11 a petición del usuario: sus valores eran simulados.
      La lógica que mueve el haz GSM-R tren-torre sigue en actualizarGemeloDigital(). -->
 
-<aside id="panel">
+<aside id="panel" aria-labelledby="titulo">
   <header>
     <h1 id="titulo">Corredor Albacete – Alicante</h1>
     <div class="sub" id="subtitulo">L042 · PK 322+000 a 486+200 · 164,2 km</div>
     <div class="buscador">
       <form class="ir-pk" id="formPk" autocomplete="off">
-        <input id="inpPk" type="text" inputmode="text" placeholder="PK, lugar u orden · Ctrl K" aria-label="Buscar: punto kilométrico, lugar, coordenada, arqueta, tren u orden (Ctrl K)"
+        <input id="inpPk" type="text" inputmode="text" maxlength="120" placeholder="PK, lugar u orden · Ctrl K" aria-label="Buscar: punto kilométrico, lugar, coordenada, arqueta, tren u orden (Ctrl K)"
           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias">
         <button type="submit">Ir</button>
       </form>
@@ -195,17 +195,17 @@
   <span id="cabCota">— m</span>
   <span id="cabPend">— ‰</span>
   <div class="controles-cab">
-    <button type="button" id="btnPausaRecorrido" aria-pressed="false" title="Pausar o seguir el recorrido (Espacio)">⏸</button>
-    <button type="button" id="btnCentrarRecorrido" title="Volver a centrar la cámara en el recorrido (R)">↺</button>
+    <button type="button" id="btnPausaRecorrido" aria-pressed="false" aria-label="Pausar o seguir el recorrido" title="Pausar o seguir el recorrido (Espacio)">⏸</button>
+    <button type="button" id="btnCentrarRecorrido" aria-label="Volver a centrar la cámara en el recorrido" title="Volver a centrar la cámara en el recorrido (R)">↺</button>
     <button type="button" id="btnSentido" title="Invertir sentido de marcha">→ Alicante</button>
-    <button type="button" id="btnVelMenos" title="Reducir velocidad (-)">−</button>
+    <button type="button" id="btnVelMenos" aria-label="Reducir velocidad" title="Reducir velocidad (-)">−</button>
     <span id="cabVelMult" title="Multiplicador de velocidad y velocidad actual">1× · 250 km/h</span>
-    <button type="button" id="btnVelMas" title="Aumentar velocidad (+)">+</button>
+    <button type="button" id="btnVelMas" aria-label="Aumentar velocidad" title="Aumentar velocidad (+)">+</button>
     <button type="button" data-vel="1" aria-pressed="true">1×</button>
     <button type="button" data-vel="3">3×</button>
     <button type="button" data-vel="8">8×</button>
     <button type="button" id="btnFaros" aria-pressed="true" title="Faros del tren: Cortas / Largas / Off (L)">💡 Cortas</button>
-    <button type="button" id="btnBocina" title="Tocar bocina bitono AVE (B)">🔊</button>
+    <button type="button" id="btnBocina" aria-label="Tocar bocina bitono AVE" title="Tocar bocina bitono AVE (B)">🔊</button>
     <button type="button" id="btnModoNoche" title="Alternar modo noche y día (N)">🌙 Noche</button>
     <button type="button" id="btnMarcoCab" aria-pressed="true" title="Mostrar u ocultar pupitre DMI">DMI</button>
     <button type="button" id="btnMinimapa" aria-pressed="false" title="Mostrar u ocultar minimapa orbital (M)">🗺️ Radar</button>
@@ -317,8 +317,8 @@
 </div>
 
 <div id="islaRapida" role="toolbar" aria-label="Controles rápidos de realismo">
-  <button type="button" id="btnTrenesReales" aria-expanded="false" title="Trenes de Renfe circulando ahora entre Albacete y Alicante (tiempo real)"><span class="tr-punto" aria-hidden="true"></span>Trenes en directo <b id="nTrenesReales">…</b> ▾</button>
-  <button type="button" id="btnTrabajos" aria-haspopup="menu" aria-expanded="false" aria-controls="menuTrabajos" title="Trabajos de mantenimiento nocturnos: tren de trabajo, inspección de superestructura y energía">🚧 Trabajos Mantenimiento ▾</button>
+  <button type="button" id="btnTrenesReales" aria-expanded="false" aria-controls="panelTrenesReales" title="Trenes de Renfe circulando ahora entre Albacete y Alicante (tiempo real)"><span class="tr-punto" aria-hidden="true"></span>Trenes en directo <b id="nTrenesReales">…</b> ▾</button>
+  <button type="button" id="btnTrabajos" aria-haspopup="menu" aria-expanded="false" aria-controls="menuTrabajos" title="Trabajos de mantenimiento nocturnos: tren de trabajo, inspección de superestructura y energía">🚧 Trabajos de mantenimiento ▾</button>
   <span class="sep"></span>
   <button type="button" id="btnIslaSol" title="Cambiar hora solar">☀️ Día</button>
   <button type="button" id="btnIslaClima" title="Cambiar atmósfera / visibilidad">🌤 Despejado</button>
@@ -414,8 +414,8 @@
 </nav>
 
 <div id="brujula">
-  <button type="button" id="btnBrujula" title="Pulsar para orientar al Norte real">
-    <svg id="flecha" viewBox="-17 -17 34 34">
+  <button type="button" id="btnBrujula" aria-label="Orientar la vista al Norte real" title="Pulsar para orientar al Norte real">
+    <svg id="flecha" viewBox="-17 -17 34 34" aria-hidden="true">
       <circle r="15"></circle>
       <path class="norte" d="M0 -12 L4.5 1 L0 -1 L-4.5 1 Z"></path>
       <path class="sur" d="M0 12 L4.5 -1 L0 1 L-4.5 -1 Z"></path>
@@ -433,7 +433,33 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script type="module">
+<script>
+(function () {
+  var listo = false;
+  function mostrarErrorArranque(msg) {
+    var c = document.getElementById('cargando');
+    var f = document.getElementById('cargandoFase');
+    if (!c || !f) return;
+    c.classList.add('error');
+    f.textContent = 'No se pudo iniciar el corredor 3D · ' + msg;
+    if (!c.querySelector('.carga-reintentar')) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'carga-reintentar';
+      b.textContent = 'Reintentar';
+      b.style.cssText = 'margin-top:12px;padding:8px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font:600 13px/1 system-ui,sans-serif;cursor:pointer';
+      b.addEventListener('click', function () { location.reload(); });
+      f.insertAdjacentElement('afterend', b);
+    }
+  }
+  var tid = setTimeout(function () {
+    if (!listo) mostrarErrorArranque('Sin conexión o no se pudo cargar el motor 3D (Three.js).');
+  }, 12000);
+  window.__visorArranqueOk = function () { listo = true; clearTimeout(tid); };
+  window.__visorErrorArranque = function (msg) { listo = true; clearTimeout(tid); mostrarErrorArranque(msg); };
+})();
+</script>
+<script type="module" onerror="window.__visorErrorArranque && window.__visorErrorArranque('No se pudo cargar el motor 3D (Three.js). Comprueba tu conexión.')">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -484,6 +510,7 @@ import { calcularSolAstronomico, consultarMeteoReal } from './js/meteo.js';
 import { activarVentanaFlotante } from './js/ventanas.js';
 import { crearGestorNubes } from './js/nubes.js';
 import { crearVidaEscena } from './js/vida.js';
+if (window.__visorArranqueOk) window.__visorArranqueOk();
 if (window.Rend3D) window.Rend3D.init(THREE, mergeGeometries);
 if (window.Trenes3D) window.Trenes3D.init(THREE);
 
@@ -535,8 +562,11 @@ const Carga = (() => {
     // Envuelve una promesa (o un valor) para que sume `d` al terminar
     contar(p, d) { return Promise.resolve(p).then((v) => { avance(objetivo + d); return v; }); },
     error(msg) {
-      cargando.classList.add('error');
-      elFase.textContent = 'No se pudo iniciar el corredor 3D · ' + msg;
+      if (window.__visorErrorArranque) window.__visorErrorArranque(msg);
+      else {
+        cargando.classList.add('error');
+        elFase.textContent = 'No se pudo iniciar el corredor 3D · ' + msg;
+      }
     },
     // 300 km/h, la boca se abre hasta llenar la pantalla y el visor aparece debajo
     cerrar() {
@@ -697,16 +727,17 @@ function guardarPrefsVisor() {
     }));
   } catch { /* sin almacenamiento */ }
 }
-let horaSol = params.get('sol') || prefsVisor.horaSol || 'dia';
-let climaActual = params.get('clima') || prefsVisor.climaActual || 'despejado';
-let modoVivo = false;
-let solVivoDesvio = null;
-let solManual = false;      // hora elegida con el control continuo: la dirección del sol es la astronómica de esa hora
-let horaManualMin = 780;     // minutos desde medianoche (hora de la península)
 const HORAS_TIPICAS = { amanecer: 450, dia: 780, atardecer: 1140, noche: 1380 };
 const ROTULO_SOL = { amanecer: 'Amanecer', dia: 'Día', atardecer: 'Tarde', noche: 'Noche' };
 const ICONO_SOL = { amanecer: 'amanecer', dia: 'sol', atardecer: 'atardecer', noche: 'luna' };
 const ROTULO_CLIMA = { despejado: 'Despejado', bruma: 'Calima', nublado: 'Nublado', lluvia: 'Lluvia', nieve: 'Nieve', tormenta: 'Tormenta' };
+const elegirClave = (obj, val, def) => (val && Object.hasOwn(obj, val) ? val : def);
+let horaSol = elegirClave(ROTULO_SOL, params.get('sol'), elegirClave(ROTULO_SOL, prefsVisor.horaSol, 'dia'));
+let climaActual = elegirClave(ROTULO_CLIMA, params.get('clima'), elegirClave(ROTULO_CLIMA, prefsVisor.climaActual, 'despejado'));
+let modoVivo = false;
+let solVivoDesvio = null;
+let solManual = false;      // hora elegida con el control continuo: la dirección del sol es la astronómica de esa hora
+let horaManualMin = 780;     // minutos desde medianoche (hora de la península)
 const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 let meteoViva = null;
 let rayosXActivo = false;
@@ -1796,6 +1827,7 @@ function pintarSugerencias() {
   sugeridos = cerca ? cercanosBuscador() : buscarTodo(q);
   listaSug.replaceChildren(...sugeridos.map((r, i) => {
     const li = document.createElement('li');
+    li.setAttribute('role', 'none');
     const b = document.createElement('button');
     b.type = 'button'; b.setAttribute('role', 'option'); b.id = 'sug' + i;
     b.innerHTML = '<span></span><span class="pk"></span><small></small>';
@@ -1809,6 +1841,7 @@ function pintarSugerencias() {
   }));
   if (!sugeridos.length) {
     const li = document.createElement('li');
+    li.setAttribute('role', 'none');
     li.innerHTML = '<small style="display:block;padding:6px 7px">Nada coincide. Prueba un PK (437+020), un lugar, una coordenada o una orden como «noche».</small>';
     listaSug.appendChild(li);
   }
@@ -1850,10 +1883,15 @@ inpPk.addEventListener('input', pintarSugerencias);
 inpPk.addEventListener('focus', () => pintarSugerencias());
 inpPk.addEventListener('blur', () => setTimeout(cerrarSugerencias, 120));
 inpPk.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') {
+    ev.stopPropagation();
+    cerrarSugerencias();
+    inpPk.blur();
+    return;
+  }
   if (listaSug.hidden) return;
   if (ev.key === 'ArrowDown') { ev.preventDefault(); marcarSugerencia(selSug + 1); }
   else if (ev.key === 'ArrowUp') { ev.preventDefault(); marcarSugerencia(selSug - 1); }
-  else if (ev.key === 'Escape') { ev.stopPropagation(); cerrarSugerencias(); }
 });
 
 document.getElementById('formPk').addEventListener('submit', (e) => {
@@ -1971,7 +2009,7 @@ function pintarTrenesReales() {
   elCuerpoTR.innerHTML = lista.map((x) => {
     const i = x.info || {}, r = textoRetraso(x.retraso);
     const ruta = i.origen ? `${escHtml(i.origen.nombre)} → ${escHtml(i.destino.nombre)}` : 'Sin horario publicado';
-    const prox = i.proxima ? (i.proxima.enEstacion ? `En ${escHtml(i.proxima.nombre)}` : `Próxima: ${escHtml(i.proxima.nombre)} ${i.proxima.llegadaReal}`) : '';
+    const prox = i.proxima ? (i.proxima.enEstacion ? `En ${escHtml(i.proxima.nombre)}` : `Próxima: ${escHtml(i.proxima.nombre)} ${escHtml(i.proxima.llegadaReal)}`) : '';
     return `<button type="button" class="tr-item${seguido === x ? ' sel' : ''}" data-tr="${escHtml(x.num)}">
       <span class="tr-l1"><span class="tr-tipo">${escHtml(i.tipo || 'Tren')}</span><b>${escHtml(x.num)}</b><span class="tr-sent">${x.sentido > 0 ? '→ Alicante' : '← Albacete'}</span><span class="tr-ret ${r.c}">${r.t}</span></span>
       <span class="tr-l2">${ruta}</span>
@@ -1982,21 +2020,21 @@ function pintarTrenesReales() {
 function pintarDetalleTR(t) {
   const i = t.info || {}, r = textoRetraso(t.retraso);
   const fila = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
-  const hora = (prog, real) => (prog === real ? prog : `<s>${prog}</s> <b>${real}</b>`);
+  const hora = (prog, real) => { const p = escHtml(prog), rl = escHtml(real); return p === rl ? p : `<s>${p}</s> <b>${rl}</b>`; };
   const sigue = flota[idxTrenDron]?.tiempoReal === t && vistaActiva === 'dron';
   const prox = i.proxima;
   elCuerpoTR.innerHTML = `
     <div class="tr-det">
       <div class="tr-l1"><span class="tr-tipo">${escHtml(i.tipo || 'Tren')}</span><b>${escHtml(t.num)}</b><span class="tr-sent">${t.sentido > 0 ? '→ Alicante' : '← Albacete'}</span><span class="tr-ret ${r.c}">${r.t}</span></div>
       <dl>
-        ${i.origen ? fila('Origen', `${escHtml(i.origen.nombre)} · sale ${i.origen.salida}`) : ''}
+        ${i.origen ? fila('Origen', `${escHtml(i.origen.nombre)} · sale ${escHtml(i.origen.salida)}`) : ''}
         ${i.destino ? fila('Destino', `${escHtml(i.destino.nombre)} · llega ${hora(i.destino.llegada, i.destino.llegadaReal)}`) : ''}
         ${i.anterior ? fila('Parada anterior', `${escHtml(i.anterior.nombre)} · salida ${hora(i.anterior.salida, i.anterior.salidaReal)}`) : ''}
         ${prox ? fila(prox.enEstacion ? 'Detenido en' : 'Próxima parada', `${escHtml(prox.nombre)} · ${prox.enEstacion ? `sale ${hora(prox.salida, prox.salidaReal)}` : `llega ${hora(prox.llegada, prox.llegadaReal)}`}`) : ''}
         ${fila('Retraso', r.t === 'En hora' ? 'Ninguno: circula en hora' : `${r.t} sobre el horario`)}
         ${fila('Posición', `PK ${fmtPk(t.pkVis)} · ${t.detenido ? 'detenido' : `${Math.round(Math.abs(t.v) * 3.6)} km/h (estimada)`}`)}
       </dl>
-      ${i.paradas ? `<ol class="tr-paradas">${i.paradas.map((p) => `<li class="${p.pasada ? 'pasada' : ''}${p.actual ? ' actual' : ''}"><span>${escHtml(p.nombre)}</span><small>${p.llegada === p.salida ? p.salida : `${p.llegada} – ${p.salida}`}</small></li>`).join('')}</ol>` : '<p class="tr-vacio">Renfe no publica el horario de este tren en el GTFS.</p>'}
+      ${i.paradas ? `<ol class="tr-paradas">${i.paradas.map((p) => { const ll = escHtml(p.llegada), sa = escHtml(p.salida); return `<li class="${p.pasada ? 'pasada' : ''}${p.actual ? ' actual' : ''}"><span>${escHtml(p.nombre)}</span><small>${ll === sa ? sa : `${ll} – ${sa}`}</small></li>`; }).join('')}</ol>` : '<p class="tr-vacio">Renfe no publica el horario de este tren en el GTFS.</p>'}
       <button type="button" class="tr-seguir" data-tr-seguir="${escHtml(t.num)}"${sigue ? ' aria-pressed="true"' : ''}>${sigue ? '🎥 Siguiendo con el dron' : '🎥 Seguir con el dron'}</button>
     </div>`;
 }
@@ -2150,7 +2188,7 @@ function activarMantenimiento(on = !mantenimiento.estado.activo) {
     encuadrarMaquina('bateadora');
     if (!matchMedia('(max-width: 760px)').matches) abrirPanelMant(true);
   } else {
-    camMant = null;
+    fijarCamMant(null);
     mantenimiento.desmontar();
     if (antesMant) {
       horaSol = antesMant.hora;
@@ -2290,7 +2328,7 @@ function pintarInsp() {
     ${inc.slice(0, matchMedia('(max-width: 760px)').matches ? 3 : 8).map((x) => `<div class="tr-l3 insp-inc">${x.foto ? '📷' : '📝'} PK ${fmtPk(x.pk)} · ${escHtml(x.tipo)} · ${escHtml(x.quien)} ${x.hora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</div>`).join('') || '<p class="tr-vacio">Aún sin incidencias.</p>'}`;
 }
 function activarInspeccion(on = !inspeccion.estado.activo) {
-  if (on === inspeccion.estado.activo) { if (on) elPanelInsp.hidden = false; return; }
+  if (on === inspeccion.estado.activo) { if (on && !matchMedia('(max-width: 760px)').matches) elPanelInsp.hidden = false; return; }
   if (on) {
     salirOtrosModos('insp');
     antesInsp = entrarNoche();
@@ -2325,7 +2363,7 @@ function pintarEner() {
     <div class="tr-l3 insp-inc">Dresina de catenaria con castillete de tijera, grúa-cesta plegada y pantógrafo de auscultación. Antes de tocar el hilo se pone a tierra con la pértiga; las péndolas se ajustan con la catenaria descargada.</div>`;
 }
 function activarEnergia(on = !energia.estado.activo) {
-  if (on === energia.estado.activo) { if (on) elPanelEner.hidden = false; return; }
+  if (on === energia.estado.activo) { if (on && !matchMedia('(max-width: 760px)').matches) elPanelEner.hidden = false; return; }
   if (on) {
     salirOtrosModos('ener');
     antesEner = entrarNoche();
@@ -2614,8 +2652,14 @@ function tocarBocinaTren() {
 }
 document.getElementById('btnBocina')?.addEventListener('click', tocarBocinaTren);
 
+const modalAbierto = () => {
+  const aa = document.getElementById('ayudaAtajos');
+  const gc = document.getElementById('guiaCamara');
+  return Boolean((aa && !aa.hidden) || (gc && !gc.classList.contains('g-fuera')));
+};
 addEventListener('keydown', (ev) => {
   if (ev.target instanceof HTMLElement && ev.target.closest('input, textarea, select')) return;
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || modalAbierto()) return;
   if (ev.key === '+' || ev.key === '=' || ev.code === 'NumpadAdd') {
     ev.preventDefault();
     if (enRuta(vistaActiva)) document.getElementById('btnVelMas')?.click();
@@ -2915,7 +2959,7 @@ for (const [id, ico, txt] of [['btnIslaVivo', 'vivo', 'En vivo'], ['btnIslaRayos
   ['btnCaptura', 'captura', 'Captura PNG (P)'], ['btnCopiarEnlace', 'enlace', 'Copiar enlace'], ['btnModoNoche', 'luna', 'Noche']]) botonIcono(document.getElementById(id), ico, txt);
 {
   const t = document.getElementById('btnTrabajos');
-  if (t) t.innerHTML = `${icono('obras')}<span>Trabajos Mantenimiento ▾</span>`;
+  if (t) t.innerHTML = `${icono('obras')}<span>Trabajos de mantenimiento ▾</span>`;
   const ICO_DOCK = { mandos: 'mandos', perfil: 'perfil', hitos: 'hitos', trenes: 'tren', ambiente: 'ambiente', mant: 'obras', insp: 'obras', ener: 'obras', sold: 'obras' };
   for (const b of document.querySelectorAll('#dockMovil button')) {
     const ico = b.id === 'dockTrabajos' ? 'obras' : ICO_DOCK[b.dataset.hoja];
@@ -2972,14 +3016,17 @@ function alternarModoCine(forzar) {
 document.getElementById('btnIslaCine')?.addEventListener('click', () => alternarModoCine());
 addEventListener('keydown', (e) => {
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
-  if (e.code === 'KeyH') { e.preventDefault(); alternarModoCine(); }
-  else if (e.code === 'KeyD' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); alternarMedicion(); }
-  else if (e.code === 'KeyI' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); alternarIncidencias(); }
-  else if (e.code === 'KeyS' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); alternarSeccion(); }
-  else if (e.code === 'KeyC' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); alternarConfianza(); }
+  if (modalAbierto()) return;
+  const sinMod = !e.ctrlKey && !e.metaKey && !e.altKey;
+  if (e.code === 'KeyH' && sinMod) { e.preventDefault(); alternarModoCine(); }
+  else if (e.code === 'KeyD' && sinMod) { e.preventDefault(); alternarMedicion(); }
+  else if (e.code === 'KeyI' && sinMod) { e.preventDefault(); alternarIncidencias(); }
+  else if (e.code === 'KeyS' && sinMod) { e.preventDefault(); alternarSeccion(); }
+  else if (e.code === 'KeyC' && sinMod) { e.preventDefault(); alternarConfianza(); }
   else if (e.code === 'Escape') {
     if (incidencias.activa) { alternarIncidencias(false); return; }
     if (medidor.activa) { alternarMedicion(false); return; }
+    if (seccion.activa) { alternarSeccion(false); return; }
     if (cerrarFicha()) return;
     if (!elPanelTR.hidden) { abrirPanelTR(false); return; }
     if (document.body.classList.contains('modo-cine')) { alternarModoCine(false); }
@@ -3490,13 +3537,19 @@ function capturarPNG() {
 document.getElementById('btnCaptura')?.addEventListener('click', capturarPNG);
 document.getElementById('btnCopiarEnlace')?.addEventListener('click', async (ev) => {
   const btn = ev.currentTarget;
+  const sr = document.getElementById('anunciosSr');
+  let msg = '';
   try {
     await navigator.clipboard.writeText(construirEnlace());
     btn.textContent = '✓ Enlace copiado';
+    msg = 'Enlace copiado al portapapeles.';
   } catch {
     btn.textContent = 'No se pudo copiar';
+    msg = 'No se pudo copiar el enlace.';
   }
-  setTimeout(() => botonIcono(btn, 'enlace', 'Copiar enlace'), 1600);
+  if (sr) sr.textContent = msg;
+  clearTimeout(btn._tCopiar);
+  btn._tCopiar = setTimeout(() => botonIcono(btn, 'enlace', 'Copiar enlace'), 1600);
 });
 if (typeof prefsVisor.perfil === 'boolean') {
   const chkP = document.getElementById('chkPerfil');
@@ -3511,7 +3564,7 @@ for (const b of document.querySelectorAll('#ctrlCalidad button')) {
   b.addEventListener('click', guardarPrefsVisor);
 }
 addEventListener('keydown', (e) => {
-  if (e.code === 'KeyP' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) {
+  if (e.code === 'KeyP' && !e.ctrlKey && !e.metaKey && !e.altKey && !modalAbierto() && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) {
     capturarPNG();
   }
 });
@@ -3524,10 +3577,14 @@ btnFichaCctv?.addEventListener('click', () => { if (baculoFicha) irACctv(baculoF
 
 const raycaster = new THREE.Raycaster();
 const ptr = new THREE.Vector2();
-const medidor = crearMedidor({ camara, escena, W, UTMdeMundo, Eje3D, fmtPk, origenDe, CLASES: CLASES_ORIGEN, panelAnuncios: document.getElementById('anunciosSr') });
+const medidor = crearMedidor({
+  camara, escena, W, UTMdeMundo, Eje3D, fmtPk, origenDe, CLASES: CLASES_ORIGEN,
+  panelAnuncios: document.getElementById('anunciosSr'),
+  alCambiar: (on) => document.getElementById('btnMedir')?.setAttribute('aria-pressed', String(on)),
+});
 function alternarMedicion(on) {
   const activa = medidor.activar(on);
-  if (activa) cerrarFicha();
+  if (activa) { cerrarFicha(); if (incidencias.activa) alternarIncidencias(false); }
   document.getElementById('btnMedir')?.setAttribute('aria-pressed', String(activa));
 }
 document.getElementById('btnMedir')?.addEventListener('click', () => alternarMedicion());
@@ -3535,6 +3592,7 @@ const seccion = crearSeccion({
   Eje3D, cotaTerrenoUTM, Catenaria, fmtPk,
   viaductoReal: (vi) => { const vr = VIADUCTOS_REALES.get(vi.pkIni); return vr ? { ancho: vr.tablero.ancho } : null; },
   origen: { terreno: 'Adif + LiDAR PNOA' },
+  alCambiar: (on) => document.getElementById('btnSeccion')?.setAttribute('aria-pressed', String(on)),
 });
 function alternarSeccion(on) {
   const activa = seccion.activar(on, pkActualUI);
@@ -3550,6 +3608,7 @@ const incidencias = crearIncidencias({
   camara, controles, render, escena, W, UTMdeMundo, Eje3D, fmtPk, panelAnuncios: document.getElementById('anunciosSr'),
   enlaceActual: () => construirEnlace(),
   irAVista: (it) => { if (enRuta(vistaActiva)) setModoVista('viaducto'); gestorVuelo.volarAPose({ posE: it.cam.pos[0], posN: it.cam.pos[1], posZ: it.cam.pos[2], objE: it.cam.obj[0], objN: it.cam.obj[1], objZ: it.cam.obj[2], pk: it.pk, duracion: 700 }); },
+  alCambiar: (on) => document.getElementById('btnIncidencias')?.setAttribute('aria-pressed', String(on)),
 });
 function alternarIncidencias(on) {
   const activa = incidencias.activar(on);
@@ -3654,7 +3713,14 @@ function construirEnlace() {
 }
 /** Cámara y selección de un enlace: se aplican en cuanto las teselas de la zona están montadas. */
 function restaurarDesdeEnlace() {
-  const num = (k, n) => { const v = (params.get(k) || '').split(',').map(Number); return v.length === n && v.every(Number.isFinite) ? v : null; };
+  const num = (k, n) => {
+    const raw = params.get(k);
+    if (!raw) return null;
+    const partes = raw.split(',');
+    if (partes.length !== n || partes.some((s) => !s.trim())) return null;
+    const v = partes.map(Number);
+    return v.every(Number.isFinite) ? v : null;
+  };
   const cam = num('cam', 6), sel = num('sel', 3);
   if (cam && !enRuta(vistaActiva)) {
     gestorVuelo.volarAPose({ posE: cam[0], posN: cam[1], posZ: cam[2], objE: cam[3], objN: cam[4], objZ: cam[5], pk: pkArranque, inmediato: true });
@@ -3667,6 +3733,7 @@ function restaurarDesdeEnlace() {
     camara.getWorldPosition(_cam);
     _dir.copy(w).sub(_cam);
     const dist = _dir.length();
+    if (dist < 1e-4) return;
     _dir.normalize();
     raycaster.set(_cam, _dir);
     raycaster.far = dist + 3;
@@ -3795,12 +3862,17 @@ function actualizarUI(pk) {
 // ---- Arranque sincronizado: MDT LiDAR + teselas iniciales + bloques de terreno + ortofoto opcional ----
 const kmIni = Math.floor(pkArranque / 1000);
 Carga.avance(0.5, 'Cargando modelos 3D (postes, aisladores, casetas)…');
-await pModelos; // los modelos de Blender, antes de construir la primera tesela
-Carga.avance(0.6, `Montando el corredor en torno al km ${kmIni} y su relieve LiDAR…`);
-await Promise.all([
-  MdtCorredor.asegurarEntorno(pIni.E, pIni.N),
-  cargarTeselaKm(kmIni),
-].map((p) => Carga.contar(p, 0.16)));
+try {
+  await pModelos; // los modelos de Blender, antes de construir la primera tesela
+  Carga.avance(0.6, `Montando el corredor en torno al km ${kmIni} y su relieve LiDAR…`);
+  await Promise.all([
+    MdtCorredor.asegurarEntorno(pIni.E, pIni.N),
+    cargarTeselaKm(kmIni),
+  ].map((p) => Carga.contar(p, 0.16)));
+} catch (err) {
+  Carga.error(String(err?.message || err));
+  throw err;
+}
 cargarTeselaKm(kmIni - 1);
 cargarTeselaKm(kmIni + 1);
 Carga.avance(0.94, 'Preparando terreno, ortofoto y cámara…');
@@ -3923,7 +3995,8 @@ addEventListener('resize', () => {
 // ---- Bucle principal en tiempo real ----
 let tPrev = performance.now(), acumUi = 0;
 const pausaTrenes = params.has('quieto');
-const avanceInicial = Number(params.get('avanza') || 0);
+const avanceRaw = Number(params.get('avanza') || 0);
+const avanceInicial = Number.isFinite(avanceRaw) ? Math.max(0, Math.min(3600, avanceRaw)) : 0;
 if (avanceInicial > 0) {
   for (const tr of flota) {
     tr.pk += tr.sentido * tr.velBase * avanceInicial;

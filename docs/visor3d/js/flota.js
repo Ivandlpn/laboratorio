@@ -830,6 +830,7 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
         for (const m of mats) {
           if (m && !matsCompartidos.has(m) && !m.userData?.compartida) {
             m.map?.dispose();
+            if (m.emissiveMap && m.emissiveMap !== m.map) m.emissiveMap.dispose();
             m.dispose();
           }
         }

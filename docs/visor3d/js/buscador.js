@@ -46,7 +46,7 @@ function puntosToken(token, it) {
     const enTitulo = it.tituloN.includes(token);
     return 2 + (empieza ? 2 : 0) + (enTitulo ? 1 : 0);
   }
-  if (token.length < 4) return 0;
+  if (token.length < 4 || token.length > 32) return 0;
   const tol = token.length >= 8 ? 2 : 1;
   for (const p of it.palabras) {
     if (p.length >= 3 && distancia(token, p.slice(0, token.length + tol), tol) <= tol) return 1;   // la errata también vale en el comienzo de una palabra
@@ -66,7 +66,7 @@ export function crearIndice({ dinamicos = () => [] } = {}) {
     vaciar() { fijos.length = 0; },
     get tamano() { return fijos.length; },
     buscar(q, max = 14) {
-      const tokens = normalizar(q).split(/\s+/).filter(Boolean);
+      const tokens = normalizar(String(q ?? '').slice(0, 120)).split(/\s+/).filter(Boolean).slice(0, 8);
       if (!tokens.length) return [];
       const salida = [];
       for (const it of [...fijos, ...dinamicos().map(preparar)]) {
@@ -89,16 +89,16 @@ export function crearIndice({ dinamicos = () => [] } = {}) {
  * Devuelve { tipo: 'pk' | 'coordenada', pk, titulo, sub } o null si no es un número.
  */
 export function interpretarNumero(q, { parsearPk, lonlatAUTM, proyUTM, pkIni, pkFin, fmtPk }) {
-  let s = String(q).trim().replace(/^(?:p\.?\s*k\.?|km|punto kilom[eé]trico)\s*/i, '');
+  let s = String(q ?? '').slice(0, 120).trim().replace(/^(?:p\.?\s*k\.?|km|punto kilom[eé]trico)\s*/i, '');
   if (!s) return null;
   // Dos números: latitud, longitud (decimales) o X, Y (UTM 30N)
   const dos = /^(-?\d+(?:[.,]\d+)?)\s*[;,\s]\s*(-?\d+(?:[.,]\d+)?)$/.exec(s);
   if (dos && !/^\d{3}\s*\+/.test(s)) {
     const a = Number(dos[1].replace(',', '.')), b = Number(dos[2].replace(',', '.'));
     let E = null, N = null;
-    if (Math.abs(a) <= 90 && Math.abs(b) <= 180 && /[.,]/.test(`${dos[1]}${dos[2]}`)) [E, N] = lonlatAUTM(b, a);   // lat, lon → UTM
+    if (Math.abs(a) <= 84 && Math.abs(b) <= 180 && /[.,]/.test(`${dos[1]}${dos[2]}`)) [E, N] = lonlatAUTM(b, a);   // lat, lon → UTM
     else if (a > 1e5 && a < 1e6 && b > 3e6 && b < 5e6) [E, N] = [a, b];
-    if (E !== null) {
+    if (E !== null && Number.isFinite(E) && Number.isFinite(N)) {
       const p = proyUTM(E, N);
       const lejos = p.d > 1500;
       return {

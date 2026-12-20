@@ -61,7 +61,8 @@ export function crearEje3D(ejeDatos, ramalesReales) {
   };
 
   function enPk(pk) {
-    const f = Math.max(0, Math.min(n - 1.0001, (pk - pkIni) / paso));
+    const pkVal = Number.isFinite(pk) ? pk : pkIni;
+    const f = Math.max(0, Math.min(n - 1.0001, (pkVal - pkIni) / paso));
     const i = Math.floor(f), t = f - i, u = 1 - t, tt = t * t, uu = u * u;
     const h00 = (1 + 2 * t) * uu, h10 = t * uu, h01 = tt * (3 - 2 * t), h11 = tt * (t - 1);
     const dh00 = 6 * t * (t - 1), dh10 = (3 * t - 1) * (t - 1), dh01 = -dh00, dh11 = t * (3 * t - 2);
@@ -72,7 +73,7 @@ export function crearEje3D(ejeDatos, ramalesReales) {
     const curv = CURV[i] * u + CURV[i + 1] * t;
     const peralte = Math.max(-0.093, Math.min(0.093, curv * 110));
     return {
-      pk,
+      pk: pkVal,
       E: h00 * E[i] + h10 * DE[i] + h01 * E[i + 1] + h11 * DE[i + 1],
       N: h00 * N[i] + h10 * DN[i] + h01 * N[i + 1] + h11 * DN[i + 1],
       Z: h00 * Z[i] + h10 * DZ[i] + h01 * Z[i + 1] + h11 * DZ[i + 1],
@@ -82,9 +83,9 @@ export function crearEje3D(ejeDatos, ramalesReales) {
       pend: (dz / ds) * 1000,
       curv,
       peralte,
-      enTunel: buscarTunel(pk),
-      enViaducto: buscarViaducto(pk),
-      viaductoInfo: buscarViaductoInfo(pk),
+      enTunel: buscarTunel(pkVal),
+      enViaducto: buscarViaducto(pkVal),
+      viaductoInfo: buscarViaductoInfo(pkVal),
     };
   }
 
@@ -160,7 +161,8 @@ export function crearEje3D(ejeDatos, ramalesReales) {
   else saltos.push(hitoAti);
 
   function velocidadLimite(pk) {
-    const i0 = Math.max(0, Math.min(n - 1, Math.round((pk - pkIni) / paso)));
+    const pkVal = Number.isFinite(pk) ? pk : pkIni;
+    const i0 = Math.max(0, Math.min(n - 1, Math.round((pkVal - pkIni) / paso)));
     let maxCurv = 0;
     for (let k = Math.max(0, i0 - 2); k <= Math.min(n - 1, i0 + 2); k++) {
       maxCurv = Math.max(maxCurv, Math.abs(CURV[k]));
@@ -171,16 +173,16 @@ export function crearEje3D(ejeDatos, ramalesReales) {
       vMax = Math.min(vMax, Math.sqrt(r * 1.35) * 3.6);
     }
     // Aproximación a Albacete-Los Llanos
-    if (pk <= 322200) vMax = Math.min(vMax, 30);
-    else if (pk <= 322600) vMax = Math.min(vMax, 80);
-    else if (pk <= 323400) vMax = Math.min(vMax, 160);
+    if (pkVal <= 322200) vMax = Math.min(vMax, 30);
+    else if (pkVal <= 322600) vMax = Math.min(vMax, 80);
+    else if (pkVal <= 323400) vMax = Math.min(vMax, 160);
     // Villena AV (PAET) y Bifurcación Monforte del Cid
-    if (pk >= 435100 && pk <= 436300) vMax = Math.min(vMax, 220);
-    if (pk >= 462000 && pk <= 464500) vMax = Math.min(vMax, 220);
+    if (pkVal >= 435100 && pkVal <= 436300) vMax = Math.min(vMax, 220);
+    if (pkVal >= 462000 && pkVal <= 464500) vMax = Math.min(vMax, 220);
     // Túnel de acceso y playa de vías de Alicante-Terminal
-    if (pk >= 485820) vMax = Math.min(vMax, 30);
-    else if (pk >= 485400) vMax = Math.min(vMax, 80);
-    else if (pk >= 484200) vMax = Math.min(vMax, 140);
+    if (pkVal >= 485820) vMax = Math.min(vMax, 30);
+    else if (pkVal >= 485400) vMax = Math.min(vMax, 80);
+    else if (pkVal >= 484200) vMax = Math.min(vMax, 140);
     return Math.max(30, Math.round(vMax / 5) * 5);
   }
 
@@ -195,9 +197,10 @@ export function crearEje3D(ejeDatos, ramalesReales) {
       pkIni: pk0,
       // Fuera de los extremos se prolonga en recta
       enPk(pk) {
-        const f = (pk - pk0) / ps, i = Math.max(0, Math.min(m - 2, Math.floor(f)));
+        const pkVal = Number.isFinite(pk) ? pk : pk0;
+        const f = (pkVal - pk0) / ps, i = Math.max(0, Math.min(m - 2, Math.floor(f)));
         const [tx, ty, l] = tramo(i), s = (f - i) * l;
-        return { pk, E: e[i] + tx * s, N: nn[i] + ty * s, tx, ty };
+        return { pk: pkVal, E: e[i] + tx * s, N: nn[i] + ty * s, tx, ty };
       },
       proyUTM(px, py) {
         let mejor = null;

@@ -64,8 +64,9 @@ export function crearPerfil({ cvPerfil, Eje3D, MdtCorredor, token, onSaltarPk, t
     const carriles = conCarriles() && h >= 80;
     const izq = 30, der = 4, arriba = 13, abajo = carriles ? 33 : 15;
     const L = v1 - v0;
-    const xDePk = (pk) => izq + ((pk - v0) / L) * (w - izq - der);
-    const pkDeX = (x) => v0 + ((x - izq) / (w - izq - der)) * L;
+    const ancho = Math.max(1, w - izq - der);
+    const xDePk = (pk) => izq + ((pk - v0) / L) * ancho;
+    const pkDeX = (x) => v0 + ((x - izq) / ancho) * L;
     const base = h - abajo;
     const yDeZ = (z) => base - ((Math.min(zMaxP, Math.max(zMinP, z)) - zMinP) / (zMaxP - zMinP)) * (base - arriba);
     return { izq, der, arriba, abajo, base, xDePk, pkDeX, yDeZ, carriles };
@@ -223,7 +224,8 @@ export function crearPerfil({ cvPerfil, Eje3D, MdtCorredor, token, onSaltarPk, t
       cvPerfil.width = Math.round(w * dpr); cvPerfil.height = Math.round(h * dpr);
     }
     const ahora = performance.now();
-    const clave = `${Math.round(v0)}-${Math.round(v1)}|${conCarriles() ? 'c' : ''}|${w}x${h}@${dpr}|${document.documentElement.dataset.theme || ''}|${document.documentElement.dataset.noche || ''}`;
+    const claveDe = () => `${Math.round(v0)}-${Math.round(v1)}|${conCarriles() ? 'c' : ''}|${w}x${h}@${dpr}|${document.documentElement.dataset.theme || ''}|${document.documentElement.dataset.noche || ''}`;
+    const clave = claveDe();
     if (clave !== claveFondo || ahora - tFondo > 3000) {
       dibujarFondo(w, h, dpr);
       claveFondo = clave; tFondo = ahora;
@@ -236,7 +238,7 @@ export function crearPerfil({ cvPerfil, Eje3D, MdtCorredor, token, onSaltarPk, t
     // Con zoom, el tramo visible acompaña a la posición actual
     if (v1 - v0 < Eje3D.pkFin - Eje3D.pkIni - 1 && (pkActual < v0 + (v1 - v0) * 0.08 || pkActual > v1 - (v1 - v0) * 0.08)) {
       const L = v1 - v0, n0 = Math.max(Eje3D.pkIni, Math.min(Eje3D.pkFin - L, pkActual - L / 2));
-      if (Math.abs(n0 - v0) > 1) { v0 = n0; v1 = n0 + L; dibujarFondo(w, h, dpr); claveFondo = clave; tFondo = ahora; ctxP.setTransform(1, 0, 0, 1, 0, 0); ctxP.drawImage(fondo, 0, 0); ctxP.setTransform(dpr, 0, 0, dpr, 0, 0); }
+      if (Math.abs(n0 - v0) > 1) { v0 = n0; v1 = n0 + L; dibujarFondo(w, h, dpr); claveFondo = claveDe(); tFondo = ahora; ctxP.setTransform(1, 0, 0, 1, 0, 0); ctxP.drawImage(fondo, 0, 0); ctxP.setTransform(dpr, 0, 0, dpr, 0, 0); }
     }
     const { izq, der, arriba, base, xDePk, yDeZ, carriles } = marco(w, h);
     ctxP.save(); ctxP.beginPath(); ctxP.rect(izq, 0, w - izq - der, h); ctxP.clip();
@@ -297,6 +299,7 @@ export function crearPerfil({ cvPerfil, Eje3D, MdtCorredor, token, onSaltarPk, t
   cvPerfil.addEventListener('pointerdown', (e) => { arrastrandoPerfil = true; cvPerfil.setPointerCapture(e.pointerId); saltarDesdeEventoPerfil(e); actualizarTooltip(e); });
   cvPerfil.addEventListener('pointermove', (e) => { actualizarTooltip(e); if (arrastrandoPerfil) saltarDesdeEventoPerfil(e); });
   cvPerfil.addEventListener('pointerup', () => { arrastrandoPerfil = false; });
+  cvPerfil.addEventListener('pointercancel', () => { arrastrandoPerfil = false; });
   cvPerfil.addEventListener('wheel', (e) => {
     e.preventDefault();
     const { pk } = pkDesdeEvento(e);

@@ -99,7 +99,7 @@ export function crearAudioAmbiental() {
     if (siguiente) {
       iniciarNodos();
       if (!ctx) return false;
-      if (ctx.state === 'suspended') ctx.resume();
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     }
     activo = siguiente && Boolean(ctx);
     if (master && ctx) {
@@ -111,17 +111,20 @@ export function crearAudioAmbiental() {
   function actualizar({ alturaSobreSuelo = 25, distEje = 50, velocidadKmh = 0, enCabina = false, enTunel = false } = {}) {
     if (!activo || !ctx || !master) return;
     const t = ctx.currentTime;
+    const alt = Number.isFinite(alturaSobreSuelo) ? alturaSobreSuelo : 25;
+    const dEje = Number.isFinite(distEje) ? distEje : 50;
+    const vel = Number.isFinite(velocidadKmh) ? Math.max(0, velocidadKmh) : 0;
     // Viento aumenta con la altura o velocidad de cabina
-    const kAltura = Math.min(1, Math.max(0, alturaSobreSuelo / 180));
-    const kVel = Math.min(1, velocidadKmh / 300);
+    const kAltura = Math.min(1, Math.max(0, alt / 180));
+    const kVel = Math.min(1, vel / 300);
     const windG = (enCabina ? 0.08 + kVel * 0.28 : 0.06 + kAltura * 0.22);
     const windF = enTunel ? 210 : (260 + kAltura * 480 + kVel * 340);
     windGain.gain.setTargetAtTime(windG, t, 0.22);
     windFilter.frequency.setTargetAtTime(windF, t, 0.22);
 
     // Rodadura: audible en cabina o cuando la cámara se acerca a menos de 65 m de la vía (silenciada si el tren está detenido)
-    const proxVia = Math.max(0, 1 - distEje / 65);
-    const railG = velocidadKmh < 2 ? 0 : (enCabina ? (0.09 + kVel * 0.38) : proxVia * 0.24);
+    const proxVia = Math.max(0, 1 - dEje / 65);
+    const railG = vel < 2 ? 0 : (enCabina ? (0.09 + kVel * 0.38) : proxVia * 0.24);
     const railF = enTunel ? 150 : (enCabina ? 250 + kVel * 210 : 190);
     railGain.gain.setTargetAtTime(railG, t, 0.18);
     railFilter.frequency.setTargetAtTime(railF, t, 0.18);
@@ -130,19 +133,19 @@ export function crearAudioAmbiental() {
     if (tunnelGain) {
       tunnelGain.gain.setTargetAtTime(enTunel ? 0.26 : 0, t, 0.35);
     }
-    if (lfoOsc) lfoOsc.frequency.setTargetAtTime(Math.max(2, Math.min(26, (velocidadKmh || 90) / 15)), t, 0.25);
+    if (lfoOsc) lfoOsc.frequency.setTargetAtTime(Math.max(2, Math.min(26, (vel || 90) / 15)), t, 0.25);
   }
 
   function asegurarContexto() {
     iniciarNodos();
     if (!ctx) return false;
-    if (ctx.state === 'suspended') ctx.resume();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     return true;
   }
 
   // Clack-clack metálico de juntas de dilatación en estribos de viaductos o agujas de desvío
   function reproducirJunta() {
-    if (!asegurarContexto()) return;
+    if (!activo || !asegurarContexto() || !master) return;
     const t0 = ctx.currentTime;
     for (const dt of [0, 0.11]) {
       const osc = ctx.createOscillator();
@@ -153,7 +156,7 @@ export function crearAudioAmbiental() {
       g.gain.setValueAtTime(0.24, t0 + dt);
       g.gain.exponentialRampToValueAtTime(0.001, t0 + dt + 0.08);
       osc.connect(g);
-      g.connect(ctx.destination);
+      g.connect(master);
       osc.start(t0 + dt);
       osc.stop(t0 + dt + 0.09);
     }
@@ -161,7 +164,7 @@ export function crearAudioAmbiental() {
 
   // Estruendo aerodinámico con efecto Doppler al cruzarse con un tren en vía contraria a 300 km/h
   function reproducirCruceTren() {
-    if (!asegurarContexto() || !noiseBuf) return;
+    if (!activo || !asegurarContexto() || !noiseBuf || !master) return;
     const t0 = ctx.currentTime;
     const dur = 1.35;
     const src = ctx.createBufferSource();
@@ -177,7 +180,7 @@ export function crearAudioAmbiental() {
     g.gain.exponentialRampToValueAtTime(0.005, t0 + dur);
     src.connect(filt);
     filt.connect(g);
-    g.connect(ctx.destination);
+    g.connect(master);
     src.start(t0);
     src.stop(t0 + dur);
   }
@@ -211,8 +214,8 @@ export function crearAudioAmbiental() {
 
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
-    if (document.hidden && ctx.state === 'running') ctx.suspend();
-    else if (!document.hidden && activo && ctx.state === 'suspended') ctx.resume();
+    if (document.hidden && ctx.state === 'running') ctx.suspend().catch(() => {});
+    else if (!document.hidden && activo && ctx.state === 'suspended') ctx.resume().catch(() => {});
   });
 
   return {

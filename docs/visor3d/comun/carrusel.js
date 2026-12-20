@@ -6,7 +6,9 @@
   window.Carrusel3D = {
     activo: false,
     iniciar(o) {
-      const ids = o.ids.slice(), intervalo = Math.max(5000, o.intervalo || 5000), duracion = o.duracion || 2600;
+      const ids = Array.isArray(o?.ids) ? o.ids.slice() : [];
+      if (!ids.length) return;
+      const intervalo = Math.max(5000, o.intervalo || 5000), duracion = o.duracion || 2600;
       let i = Math.max(0, ids.indexOf(o.inicio || ids[0])), timer = null, vivo = false;
       const boton = document.createElement('button');
       boton.id = 'btnCarrusel'; boton.type = 'button';

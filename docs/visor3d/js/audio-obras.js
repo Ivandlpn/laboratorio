@@ -24,7 +24,7 @@ export function crearAudioObras() {
   const fuentes = new Set();
 
   function asegurar() {
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return true; }
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume().catch(() => {}); return true; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return false;
     ctx = new AC();
@@ -221,7 +221,7 @@ export function crearAudioObras() {
       activo = on;
       if (on) { for (const f of fuentes) f._crear(); crearViento(); }
       aplicarVolumen();
-      if (!on && ctx) setTimeout(() => { if (!activo) ctx.suspend(); }, 600);
+      if (!on && ctx) setTimeout(() => { if (!activo) ctx.suspend().catch(() => {}); }, 600);
       return activo;
     },
     alternarSilencio(forzar) { silencio = typeof forzar === 'boolean' ? forzar : !silencio; aplicarVolumen(); return silencio; },
@@ -232,8 +232,8 @@ export function crearAudioObras() {
   };
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
-    if (document.hidden && ctx.state === 'running') ctx.suspend();
-    else if (!document.hidden && activo && !silencio && ctx.state === 'suspended') ctx.resume();
+    if (document.hidden && ctx.state === 'running') ctx.suspend().catch(() => {});
+    else if (!document.hidden && activo && !silencio && ctx.state === 'suspended') ctx.resume().catch(() => {});
   });
 
   return instancia;

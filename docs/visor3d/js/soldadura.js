@@ -341,7 +341,7 @@ export function crearSoldadura({ escena, Eje3D, W, matsVia, GEO }) {
     if (tramo) tramo.desmontar();
     if (sons) { for (const f of Object.values(sons)) f.parar(); sons = null; }
     for (const c of [...grupo.children]) grupo.remove(c);
-    for (const t of trozos.splice(0)) { t.m.geometry.dispose(); }
+    for (const t of trozos.splice(0)) { efectos.remove(t.m); t.m.geometry.dispose(); }
     grupo.visible = false;
     estado.activo = false;
     sitio = null;

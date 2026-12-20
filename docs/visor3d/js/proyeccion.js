@@ -1,13 +1,15 @@
 // Utilidades de PK y proyección exacta bidireccional WGS84/ETRS89 (lon, lat) <-> UTM 30N (precisión < 0,1 mm)
 
 export function fmtPk(pk) {
+  if (!Number.isFinite(pk)) return '—';
   const m = Math.round(pk), km = Math.floor(m / 1000);
   return km + '+' + String(((m % 1000) + 1000) % 1000).padStart(3, '0');
 }
 
 export function parsearPk(txt, ini, fin) {
-  if (!txt) return null;
+  if (txt === null || txt === undefined) return null;
   const s = String(txt).trim().replace(',', '.');
+  if (!s) return null;
   const m = /^(\d{3})\s*\+\s*(\d{1,3}(?:\.\d+)?)$/.exec(s);
   let v = m ? Number(m[1]) * 1000 + Number(m[2]) : Number(s);
   if (!Number.isFinite(v)) return null;
