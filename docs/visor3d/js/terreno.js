@@ -61,6 +61,32 @@ export function crearTerreno({
   let bxObsActual = 0, byObsActual = 0;
   let genOrto = 0; // generación de la fuente de ortofoto; sube en cada reiniciarOrtofoto()
 
+  // Semiancho de la explanada a cada lado del eje (cada 10 m de PK): 7,4 m en vía general, más donde hay apartados
+  let explanada = null;
+  function setPlataforma(lista) {
+    if (!lista?.length) return;
+    const n = Math.ceil((Eje3D.pkFin - Eje3D.pkIni) / 10) + 2;
+    const crudo = [new Float32Array(n), new Float32Array(n)];
+    for (const [pk, izq, der] of lista) {
+      const i = Math.round((pk - Eje3D.pkIni) / 10);
+      if (i < 0 || i >= n) continue;
+      if (izq < 0) crudo[0][i] = 2.6 - izq;
+      if (der > 0) crudo[1][i] = 2.6 + der;
+    }
+    // Transición suave de unos 30 m al empezar y acabar cada zona ancha
+    explanada = crudo.map((c) => c.map((_, i) => {
+      let v = 7.4;
+      for (let k = -4; k <= 4; k++) { const w = c[i + k]; if (w > 7.4) v = Math.max(v, 7.4 + (w - 7.4) * Math.min(1, (5 - Math.abs(k)) / 4)); }
+      return v;
+    }));
+  }
+  function semianchoExplanada(q) {
+    if (!explanada) return 7.4;
+    const f = (q.pk - Eje3D.pkIni) / 10, i = Math.floor(f), a = explanada[q.of < 0 ? 0 : 1];
+    if (i < 0 || i + 1 >= a.length) return 7.4;
+    return a[i] + (a[i + 1] - a[i]) * (f - i);
+  }
+
   function setPasosInfTerreno(pasos) { pasosInfTerreno = pasos; }
   // Pasos superiores: el MDT y los puntos de la cartografía toman la calzada del puente como suelo, y bajo el tablero
   // el terreno subía hasta él. Se guarda para cada paso su caja y el alcance de sus estribos.
@@ -183,9 +209,10 @@ export function crearTerreno({
         return zNat;
       }
     }
-    if (q.d <= 7.4) return q.Z - 0.56;
-    if (q.d < 24.4) {
-      const u = (q.d - 7.4) / 17.0, s = u * u * (3 - 2 * u);
+    const sa = semianchoExplanada(q);
+    if (q.d <= sa) return q.Z - 0.56;
+    if (q.d < sa + 17) {
+      const u = (q.d - sa) / 17.0, s = u * u * (3 - 2 * u);
       return (q.Z - 0.56) * (1 - s) + zNat * s;
     }
     return zNat;
@@ -509,7 +536,7 @@ export function crearTerreno({
     setPasosInfTerreno,
     setPasosSupTerreno,
     registrarHuecos,
-    cotaTerrenoUTM,
+    cotaTerrenoUTM, setPlataforma,
     actualizarVentanaTerreno,
     invalidarTerrenoEnCaja,
     actualizarHuecos,

@@ -153,7 +153,7 @@ export function crearMateriales({ conHuecos }) {
   const matBalizaRoja = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#dc2626', emissiveIntensity: 1.35, roughness: 0.25 });
   const matLumTunel = new THREE.MeshStandardMaterial({ color: '#eef7ff', emissive: '#bae6fd', emissiveIntensity: 1.85, roughness: 0.2 });
   const matSalidaEmerg = new THREE.MeshStandardMaterial({ color: '#22c55e', emissive: '#16a34a', emissiveIntensity: 1.35, roughness: 0.3 });
-  const matCobreContacto = new THREE.MeshStandardMaterial({ color: '#b87344', metalness: 0.85, roughness: 0.24, side: THREE.DoubleSide });
+  const matCobreContacto = new THREE.MeshStandardMaterial({ color: '#6b4a2e', metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide });
 
   const texBalasto = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');

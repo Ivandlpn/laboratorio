@@ -10,13 +10,21 @@ import { origen as declarar } from './origen.js';
 
 export function crearGestorTeselas(ctx) {
   const {
-    RUTA, meta, capasMeta, gruposVisibles, entornoKms, escena, Eje3D, Catenaria, MdtCorredor, HashCotas, W, cotaTerrenoUTM, actualizarVentanaTerreno, invalidarTerrenoEnCaja, MODELOS, ARB, matTejaArabe, PK_TERMINAL, VIADUCTOS_REALES, viaductoReal, PERFIL_VIADUCTO, PERFIL_CAJON_VIAD, ESTACION_VILLENA, enZonaEstacion, PASOS_INF, PASOS_SUP, enPasoSuperior, RAMALES, CENTROS_TRACCION_CORREDOR, edificiosPorKm, COLOR_CAT_EDIF, fichaElemento, datosDePunto, mostrarFicha, ALTO_VALLA, mat, MAT_ALI, GEO_ROTULO, MAT_EST, valla, vallaRecinto, MAT_MALLA_VALLA, MAT_PUERTA_VALLA, matFoco, matBalizaRoja, matLumTunel, matSalidaEmerg, matCobreContacto, matBalasto, matSubbalasto, matCanaleta, matHormigonViad, matTunelBoveda, matEdifCivil, matEdifTecnico, matCubiertaPlana, matAndenGranito, matCarrilAlma, matCarrilCabeza, MAT_GRAPA, MAT_PLACA_GUIA, MAT_TIRAFONDO, carrilUIC60, matTraviesa, GEO,
+    RUTA, meta, capasMeta, gruposVisibles, entornoKms, escena, Eje3D, Catenaria, MdtCorredor, HashCotas, W, cotaTerrenoUTM, actualizarVentanaTerreno, invalidarTerrenoEnCaja, MODELOS, ARB, matTejaArabe, PK_TERMINAL, viasCartografia, VIADUCTOS_REALES, viaductoReal, PERFIL_VIADUCTO, PERFIL_CAJON_VIAD, ESTACION_VILLENA, enZonaEstacion, PASOS_INF, PASOS_SUP, enPasoSuperior, RAMALES, CENTROS_TRACCION_CORREDOR, edificiosPorKm, COLOR_CAT_EDIF, fichaElemento, datosDePunto, mostrarFicha, ALTO_VALLA, mat, MAT_ALI, GEO_ROTULO, MAT_EST, valla, vallaRecinto, MAT_MALLA_VALLA, MAT_PUERTA_VALLA, matFoco, matBalizaRoja, matLumTunel, matSalidaEmerg, matCobreContacto, matBalasto, matSubbalasto, matCanaleta, matHormigonViad, matTunelBoveda, matEdifCivil, matEdifTecnico, matCubiertaPlana, matAndenGranito, matCarrilAlma, matCarrilCabeza, MAT_GRAPA, MAT_PLACA_GUIA, MAT_TIRAFONDO, carrilUIC60, matTraviesa, GEO,
   } = ctx;
 
   // Pilas de viaductos y pasos superiores: mismo hormigón visto pero en gris (el del tablero tira a beige)
   const matHormigonPila = matHormigonViad.clone();
   matHormigonPila.color.set('#a3abb4');
   const cacheMatHilos = new Map();
+  // Eje de vía más alejado a cada lado (cada 10 m de PK) donde hay apartados: scripts/derivar-ejes-via.mjs
+  const distASegmento = (E, N, a, b) => {
+    const vx = b[0] - a[0], vy = b[1] - a[1], t = Math.max(0, Math.min(1, ((E - a[0]) * vx + (N - a[1]) * vy) / (vx * vx + vy * vy || 1)));
+    return Math.hypot(E - a[0] - t * vx, N - a[1] - t * vy);
+  };
+  const anchoPlataforma = new Map((viasCartografia?.plataforma || []).map(([pk, izq, der]) => [pk, [izq, der]]));
+  const GEO_TRAVIESA_LEJOS = new THREE.BoxGeometry(0.25, 0.2, 2.6).translate(0, -0.1, 0);
+  GEO_TRAVIESA_LEJOS.userData.compartida = true;
   const matConoCamara = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false });
   matConoCamara.userData.compartida = true;
 
@@ -247,7 +255,7 @@ export function crearGestorTeselas(ctx) {
       const linSeg = (arr, a, b) => { arr.push(a[0], a[1], a[2], b[0], b[1], b[2]); };
 
       const inst = {
-        traviesa: [], placaAsiento: [], poste: [], cimientoPoste: [], placaPoste: [], contrapeso: [], mensula: [], aislador: [],
+        traviesa: [], traviesaLejos: [], placaAsiento: [], poste: [], cimientoPoste: [], placaPoste: [], contrapeso: [], mensula: [], aislador: [],
         senalPoste: [], senalFoco: [], baculoCamara: [], casetaVia: [], baliza: [], armario: [], arqueta: [], hitoPk: [],
         tronco: [], copa: [], copaOlivo: [], farola: [], foco: [], posteValla: [], lumTunel: [], cartelTunel: [],
         torreElectrica: [], sujecion: new Map(),
@@ -272,18 +280,18 @@ export function crearGestorTeselas(ctx) {
         // 2a. Subbalasto de coronación (13,8 m), canaletas longitudinales ADIF (±5,92 m), balasto y carriles UIC 60
         let trSub = [], trCanI = [], trCanD = [];
         const flushSub = () => { if (trSub.length >= 2) cinta(mSubbal, trSub, 13.8, -0.56, -0.43, 0.75, 0.14); trSub = []; };
-        const flushCan = () => {
-          if (trCanI.length >= 2) cinta(mCanaleta, trCanI, 0.52, -0.54, -0.25, 0.02, 2.0);
-          if (trCanD.length >= 2) cinta(mCanaleta, trCanD, 0.52, -0.54, -0.25, 0.02, 2.0);
-          trCanI = []; trCanD = [];
-        };
+        const flushCanI = () => { if (trCanI.length >= 2) cinta(mCanaleta, trCanI, 0.52, -0.54, -0.25, 0.02, 2.0); trCanI = []; };
+        const flushCanD = () => { if (trCanD.length >= 2) cinta(mCanaleta, trCanD, 0.52, -0.54, -0.25, 0.02, 2.0); trCanD = []; };
+        const flushCan = () => { flushCanI(); flushCanD(); };
         for (const m of muestrasVia) {
           if (!m.enViaducto && !m.enTunel) trSub.push(L(m.E, m.N, m.Z));
           else flushSub();
           if (!m.enTunel) {
             const nx = -m.ty, ny = m.tx, offC = m.sep * 0.5 + 3.57, zC = m.enViaducto ? m.Z + 0.12 : m.Z;
-            trCanI.push(L(m.E - nx * offC, m.N - ny * offC, zC));
-            trCanD.push(L(m.E + nx * offC, m.N + ny * offC, zC));
+            // Donde hay una vía de apartado, la canaleta tipo caería bajo su balasto: ahí va por fuera (capa 050150)
+            const anc = anchoPlataforma.get(Math.round(m.pk / 10) * 10);
+            if (anc && anc[0] < -5) flushCanI(); else trCanI.push(L(m.E - nx * offC, m.N - ny * offC, zC));
+            if (anc && anc[1] > 5) flushCanD(); else trCanD.push(L(m.E + nx * offC, m.N + ny * offC, zC));
           } else flushCan();
         }
         flushSub();
@@ -1410,12 +1418,14 @@ export function crearGestorTeselas(ctx) {
         const [E, N] = lonlatAUTM(c[0], c[1]);
         let z = c.length > 2 && Number.isFinite(c[2]) && c[2] > 5 ? c[2] : null;
         // Vías de ramal sobre su viaducto: a la cota del tablero, no a la de la vía principal
-        if (z === null && modoZ === 'via' && RAMALES.lista.length) {
+        if (z === null && (modoZ === 'via' || modoZ === 'carril') && RAMALES.lista.length) {
           const zR = RAMALES.cotaCarril(E, N);
           if (zR !== null && (zMaxProp === null || zMaxProp > zR - 2.5)) z = zR;
         }
         // Vía lejos del eje y fuera de todo tablero: a la cota del terreno (no a la de la vía principal, que puede ir
         // en trinchera 10 m más abajo, como a la salida de Alicante)
+        // «carril»: además, 0,42 m por encima del terreno para que quepan el balasto y la traviesa
+        if (z === null && modoZ === 'carril') { const q = Eje3D.proyUTM(E, N); z = q.d > 16 ? Math.min(cotaTerrenoUTM(E, N) + 0.42, Math.max(q.Z, cotaTerrenoUTM(E, N) + 0.3)) : q.Z; }
         if (z === null && modoZ === 'via') { const q = Eje3D.proyUTM(E, N); z = q.d > 16 ? cotaTerrenoUTM(E, N) : q.Z; }
         if (z === null) z = cotaTerrenoUTM(E, N);
         return L(E, N, z + zExtra);
@@ -1649,10 +1659,151 @@ export function crearGestorTeselas(ctx) {
           }
         }
       }
+      // Vías de la cartografía aparte de las dos generales: apartados, escapes, desvíos y línea convencional paralela.
+      // Cada eje lleva balasto y traviesas, y sus carriles van en su planta real a la cota de ese eje. (La terminal de
+      // Alicante, km 485 en adelante, sigue su propio camino más abajo.)
+      if (km >= 485) {
+        for (const v of viasCartografia?.ejes?.[km] || []) {
+          featuresGeo.push({ type: 'Feature', properties: { c: '050147', z: v.z }, geometry: { type: 'LineString', coordinates: v.p.map(([E, N]) => utmALonlat(E, N)) } });
+        }
+      }
+      const viasPropias = km * 1000 + 1000 <= PK_TERMINAL && km < 485;
+      if (viasPropias) {
+        const PASO_EJE = 2.5, CEL = 2;
+        const utmDe = (f) => f.geometry.coordinates.map((c) => lonlatAUTM(c[0], c[1]));
+        const densificar = (pts, paso) => {
+          const o = [pts[0]];
+          for (let i = 1; i < pts.length; i++) {
+            const a = pts[i - 1], b = pts[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / paso));
+            for (let k = 1; k <= n; k++) o.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+          }
+          return o;
+        };
+        const rejilla = () => {
+          const m = new Map();
+          return {
+            meter(p) { const k = `${Math.floor(p[0] / CEL)},${Math.floor(p[1] / CEL)}`; const a = m.get(k); if (a) a.push(p); else m.set(k, [p]); },
+            cerca(E, N, r) {
+              const gx = Math.floor(E / CEL), gy = Math.floor(N / CEL); let mej = null, d2 = r * r;
+              for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of m.get(`${gx + i},${gy + j}`) || []) {
+                const d = (p[0] - E) ** 2 + (p[1] - N) ** 2; if (d < d2) { d2 = d; mej = p; }
+              }
+              return mej;
+            },
+          };
+        };
+        const deCapa = (c) => featuresGeo.filter((f) => f.properties?.c === c && f.geometry?.type === 'LineString' && f.geometry.coordinates.length > 1);
+        const rango = (z) => { const a = [].concat(z ?? []).filter(Number.isFinite); return a.length ? [Math.min(...a), Math.max(...a)] : null; };
+        /** Cota de carril a lo largo de una vía: la de la línea si va por su explanada, la del tablero en un ramal y, lejos, el relieve alisado. */
+        const cotasDeVia = (pts, z) => {
+          const zr = rango(z), n = pts.length, zt = new Float32Array(n), w = new Float32Array(n), zv = new Float32Array(n), ram = [];
+          for (let i = 0; i < n; i++) {
+            const [E, N] = pts[i], q = Eje3D.proyUTM(E, N);
+            const zR = RAMALES.lista.length ? RAMALES.cotaCarril(E, N) : null;
+            if (zR !== null && (!zr || zr[1] > zR - 2.5)) { ram[i] = zR; }
+            zv[i] = q.Z;
+            w[i] = zr && (q.Z < zr[0] - 1.5 || q.Z > zr[1] + 1.5) ? 0 : Math.max(0, Math.min(1, (20 - q.d) / 5));
+            zt[i] = w[i] < 1 ? cotaTerrenoUTM(E, N) + 0.42 : q.Z;
+          }
+          const VENT = Math.round(20 / PASO_EJE);
+          return pts.map((p, i) => {
+            if (ram[i] !== undefined) return ram[i];
+            if (w[i] >= 1) return zv[i];
+            let s = 0, c = 0;
+            for (let k = Math.max(0, i - VENT); k <= Math.min(n - 1, i + VENT); k++) { s += zt[k]; c++; }
+            const zl = s / c;
+            return zl + (zv[i] - zl) * w[i];
+          });
+        };
+        const carriles = deCapa('050177').map((f) => ({ z: f.properties.z, pts: densificar(utmDe(f), PASO_EJE) }));
+        const rejCarril = rejilla(), rejEje = rejilla();
+        for (const c of carriles) for (const p of c.pts) rejCarril.meter(p);
+        const ejesVia = [
+          ...['050117', '050147', '050207'].flatMap((c) => deCapa(c).map((f) => ({ c, z: f.properties.z, pts: utmDe(f) }))),
+          ...(viasCartografia?.ejes?.[km] || []).map((v) => ({ c: '050177', z: v.z, pts: v.p })),
+        ];
+        for (const via of ejesVia) {
+          const pts = densificar(via.pts, PASO_EJE), zs = cotasDeVia(pts, via.z);
+          const nueva = pts.map(([E, N]) => {
+            const q = Eje3D.proyUTM(E, N), sep = Eje3D.enPk(q.pk).sep * 0.5;
+            if (Math.min(Math.abs(q.of - sep), Math.abs(q.of + sep)) <= 0.85) return false;   // vía general
+            return !rejEje.cerca(E, N, 1.6);                                                  // ya puesta desde otra capa
+          });
+          const tramo = (i0, i1) => {
+            const idx = []; for (let i = i0; i <= i1; i += 4) idx.push(i); if (idx[idx.length - 1] !== i1) idx.push(i1);
+            const p3 = idx.map((i) => L(pts[i][0], pts[i][1], zs[i]));
+            const [Em, Nm] = pts[(i0 + i1) >> 1], qm = Eje3D.proyUTM(Em, Nm), lejos = qm.d > 20;
+            const enTablero = Boolean(qm.enViaducto) || (RAMALES.lista.length && RAMALES.cotaCarril(Em, Nm) !== null);
+            cinta(mBal, p3, 3.45, enTablero ? -0.44 : lejos ? -0.95 : -0.6, -0.23, lejos ? 1.3 : 0.85, 0.25);
+            if (!lejos && !enTablero && !qm.enTunel) cinta(mSubbal, p3, 5.6, -0.62, -0.445, 0.6, 0.14);
+            let resto = 0;
+            for (let i = i0; i < i1; i++) {
+              const a = L(pts[i][0], pts[i][1], zs[i]), b = L(pts[i + 1][0], pts[i + 1][1], zs[i + 1]);
+              const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz); if (l < 0.01) continue;
+              const yaw = Math.atan2(-dz, dx); let d = resto;
+              for (; d < l; d += 0.6) {
+                const t = d / l, pT = [a[0] + dx * t, a[1] + (b[1] - a[1]) * t - 0.16, a[2] + dz * t], mt = matInst(pT, yaw);
+                (lejos ? inst.traviesaLejos : inst.traviesa).push(mt);
+                if (via.c === '050117') {
+                  const clave = `T${Math.round(a[0] / 100)}|${Math.round(a[2] / 100)}`;
+                  if (!inst.sujecion.has(clave)) inst.sujecion.set(clave, { mats: [], p: pT });
+                  inst.sujecion.get(clave).mats.push(mt);
+                }
+              }
+              resto = d - l;
+            }
+            // Eje sin carriles dibujados en la cartografía: se ponen a su ancho
+            const semi = via.c === '050207' && lejos ? 0.87 : 0.7525;
+            let j0 = -1;
+            for (let i = i0; i <= i1 + 1; i++) {
+              const falta = i <= i1 && !rejCarril.cerca(pts[i][0], pts[i][1], 1.9);
+              if (falta && j0 < 0) j0 = i;
+              if (!falta && j0 >= 0) {
+                if (i - j0 >= 4) for (const s of [-1, 1]) carrilUIC60(mCarAlma, mCarCab, pts.slice(j0, i).map((p, k) => {
+                  const a = pts[Math.max(0, j0 + k - 1)], b = pts[Math.min(pts.length - 1, j0 + k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+                  return L(p[0] - (b[1] - a[1]) / l * semi * s, p[1] + (b[0] - a[0]) / l * semi * s, zs[j0 + k]);
+                }));
+                j0 = -1;
+              }
+            }
+          };
+          let ini = -1;
+          for (let i = 0; i <= pts.length; i++) {
+            if (i < pts.length && nueva[i]) { if (ini < 0) ini = Math.max(0, i - 1); } else if (ini >= 0) { const fin = Math.min(pts.length - 1, i); if (fin - ini >= 2) tramo(ini, fin); ini = -1; }
+          }
+          for (let i = 0; i < pts.length; i++) if (nueva[i]) rejEje.meter([pts[i][0], pts[i][1], zs[i]]);
+        }
+        for (const c of carriles) {
+          // Umbral ajustado (0,22 m) para conservar íntegras las agujas y ramas divergentes de los desvíos.
+          let maxDev = 0;
+          const dup = c.pts.map(([E, N]) => {
+            const q = Eje3D.proyUTM(E, N);
+            if (q.d > 7) { maxDev = Infinity; return false; }
+            const sep = Eje3D.enPk(q.pk).sep * 0.5;
+            const dMin = Math.min(...[sep - 0.7175, sep + 0.7175, -sep - 0.7175, -sep + 0.7175].map((o) => Math.abs(q.of - o)));
+            if (dMin > maxDev) maxDev = dMin;
+            return dMin < 0.22;
+          });
+          if (maxDev < 0.30) continue;
+          const zs = cotasDeVia(c.pts, c.z);
+          const p3 = c.pts.map(([E, N], i) => { const e = rejEje.cerca(E, N, 1.9); return L(E, N, e ? e[2] : zs[i]); });
+          let ini = -1;
+          for (let i = 0; i <= p3.length; i++) {
+            if (i < p3.length && !dup[i]) { if (ini < 0) ini = Math.max(0, i - 1); } else if (ini >= 0) {
+              const fin = Math.min(p3.length - 1, i), tr = [];
+              for (let k = ini; k < fin; k += 2) tr.push(p3[k]);
+              tr.push(p3[fin]);
+              if (tr.length >= 2) carrilUIC60(mCarAlma, mCarCab, tr);
+              ini = -1;
+            }
+          }
+        }
+      }
       for (const f of featuresGeo) {
         const id = f.properties?.c;
         let g = f.geometry;
         if (!id || !g) continue;
+        if (viasPropias && g.type === 'LineString' && (id === '050117' || id === '050147' || id === '050177' || id === '050207')) continue;
         // En las bocas de túnel la cartografía dibuja la boquilla como contorno de edificio: la boquilla ya tiene su modelo
         if ((id === '030001' || id === '030051') && ESTACION_VILLENA.cubre(g)) {
           const pkF = f.properties?.pk ?? 0;
@@ -1740,7 +1891,7 @@ export function crearGestorTeselas(ctx) {
           const cs = g.coordinates; if (cs.length < 2) continue;
           if ((id === '050147' || id === '050117') && PK_TERMINAL < Infinity) {
             // Balasto y traviesas para ejes de vía reales en terminal (pk > PK_TERMINAL) y en desvíos / vías de apartado de PAET y PB
-            const ptsRaw = aLoc(cs, 'via', 0, f.properties?.z);
+            const ptsRaw = aLoc(cs, 'carril', 0, f.properties?.z);
             const esExtra = cs.map((c) => {
               const [E, N] = lonlatAUTM(c[0], c[1]);
               const q = Eje3D.proyUTM(E, N);
@@ -1784,7 +1935,7 @@ export function crearGestorTeselas(ctx) {
           } else if (id === '050177') {
             // Hilos de carril reales del DXF (desvíos, escapes y vías de apartado en PAET y estaciones).
             // Umbral ajustado (0,22 m) para conservar íntegras las agujas y ramas divergentes de los desvíos.
-            const ptsH = aLoc(cs, 'via', 0, f.properties?.z);
+            const ptsH = aLoc(cs, 'carril', 0, f.properties?.z);
             let maxDev = 0;
             const dup = cs.map((c) => {
               const [E, N] = lonlatAUTM(c[0], c[1]);
@@ -2348,6 +2499,21 @@ export function crearGestorTeselas(ctx) {
         return c;
       };
       let nEdifReal = 0;
+      const pisaVia = (pts, plantas) => {
+        const q0 = Eje3D.proyUTM(pts[0][0], pts[0][1]);
+        if (q0.d > 60 || q0.enTunel) return false;
+        const lim = plantas ? 0 : 7.4;
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i], b = pts[(i + 1) % pts.length], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
+          for (let k = 0; k < n; k++) {
+            const E = a[0] + (b[0] - a[0]) * k / n, N = a[1] + (b[1] - a[1]) * k / n;
+            if (lim && Eje3D.proyUTM(E, N).d < lim) return true;
+            // En la terminal las vías no siguen el eje: se mira cada vía de la cartografía
+            if (viasTerminal.some(({ pts: pv }) => { for (let j = 1; j < pv.length; j++) if (distASegmento(E, N, pv[j - 1], pv[j]) < 2.3) return true; return false; })) return true;
+          }
+        }
+        return false;
+      };
       for (const ed of (entornoReal && rEnt.edificios) || []) {
         const a = ed.a; if (!a || a.length < 6) continue;
         const ptsUtm = [];
@@ -2360,6 +2526,8 @@ export function crearGestorTeselas(ctx) {
         // Las instalaciones de Adif ya salen, con su forma propia, de la cartografía de la línea
         if (centrosPoligEdif.some(([e, n]) => (e - cE) ** 2 + (n - cN) ** 2 < 225)) continue;
         if (enZonaEstacion(cE, cN)) continue;
+        // Restos de Catastro que pisan la vía general: no son edificios (el tablero de un viaducto, p. ej., sin plantas)
+        if (pisaVia(ptsUtm, ed.pl)) continue;
         let zMin = Infinity;
         for (const [E, N] of ptsUtm) zMin = Math.min(zMin, cotaTerrenoUTM(E, N));
         const anillo = ptsUtm.map(([E, N]) => { const p = L(E, N, 0); return [p[0], p[2]]; });
@@ -2566,7 +2734,7 @@ export function crearGestorTeselas(ctx) {
       addMalla(mBarandillaTunel, mat('#eab308', 1, { metalness: 0.35, roughness: 0.4 }), 'estructuras', '050020');
       addMalla(mHormigonObra, matHormigonViad, 'estructuras', '030203', true, true);
 
-      addHilos(segContacto, '#9a5833', 'catenaria', 'Hilo de contacto EAC-350 (Cu-Ag)', `Altura constante de 5,30 m sobre el carril. Descentramiento de ±20 cm: en cada ménsula el brazo de atirantado lleva el hilo a un lado y otro del eje de la vía, alternando, y entre postes va recto. Así barre las bandas de carbón del pantógrafo de lado a lado (desgaste uniforme) y gana rigidez frente al viento. Apoyos en los postes de la cartografía de Adif.`);
+      addHilos(segContacto, '#5f4632', 'catenaria', 'Hilo de contacto EAC-350 (Cu-Ag)', `Altura constante de 5,30 m sobre el carril. Descentramiento de ±20 cm: en cada ménsula el brazo de atirantado lleva el hilo a un lado y otro del eje de la vía, alternando, y entre postes va recto. Así barre las bandas de carbón del pantógrafo de lado a lado (desgaste uniforme) y gana rigidez frente al viento. Apoyos en los postes de la cartografía de Adif.`);
       addHilos(segSustent, '#475569', 'catenaria', 'Cable sustentador y celosía EAC-350', `Sustentador de bronce compensado mecánicamente y arriostramientos.`);
       addHilos(segPendolas, '#64748b', 'catenaria', 'Péndolas equipotenciales EAC-350', `Péndolas verticales de bronce cada 4,6 m entre sustentador e hilo de contacto.`);
       addHilos(segFeeder, '#334155', 'catenaria', 'Feeder negativo 2×25 kV', `Conductor de retorno/alimentación suspendido en cabeza de poste.`);
@@ -2621,6 +2789,7 @@ export function crearGestorTeselas(ctx) {
       };
 
       addInst(inst.traviesa, GEO.traviesa, matTraviesa, 'via', '050117');
+      addInst(inst.traviesaLejos, GEO_TRAVIESA_LEJOS, matTraviesa, 'via', '050207');
       // Sujeciones: un InstancedMesh por tramo de 100 m y pieza; se encienden solo a menos de DIST_SUJECION de la cámara
       const sujeciones = [];
       if (grupos.via) {

@@ -586,9 +586,9 @@ const Carga = (() => {
 })();
 Carga.avance(0.03, 'Leyendo eje 3D y cartografía de Adif…');
 
-let meta, ejeDatos, mdtIndex, mdt5Index, entornoIndex, estructurasReales, ramalesReales, pasosSupReales, pasosInfReales, centrosTraccionDatos, apoyosCatenaria;
+let meta, ejeDatos, mdtIndex, mdt5Index, entornoIndex, estructurasReales, ramalesReales, pasosSupReales, pasosInfReales, centrosTraccionDatos, apoyosCatenaria, viasCartografia;
 try {
-  [meta, ejeDatos, mdtIndex, mdt5Index, entornoIndex, estructurasReales, ramalesReales, pasosSupReales, pasosInfReales, centrosTraccionDatos, apoyosCatenaria] = await Promise.all([
+  [meta, ejeDatos, mdtIndex, mdt5Index, entornoIndex, estructurasReales, ramalesReales, pasosSupReales, pasosInfReales, centrosTraccionDatos, apoyosCatenaria, viasCartografia] = await Promise.all([
     fetch(`${RUTA}/meta.json`).then((r) => { if (!r.ok) throw new Error('meta ' + r.status); return r.json(); }),
     fetch(`${RUTA}/eje-3d.json`).then((r) => { if (!r.ok) throw new Error('eje-3d ' + r.status); return r.json(); }),
     fetch(`${RUTA}/mdt/index.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
@@ -609,6 +609,8 @@ try {
     fetch(`${RUTA}/centros-traccion.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     // Apoyos de la catenaria de cada vía, para el descentramiento del hilo (scripts/generar-apoyos-catenaria.py)
     fetch(`${RUTA}/catenaria.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    // Apartados y vías paralelas: ejes que faltan en la cartografía y ancho de la explanada (scripts/derivar-ejes-via.mjs)
+    fetch(`${RUTA}/vias-cartografia.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
   ].map((p) => Carga.contar(p, 0.035)));
 } catch (err) {
   Carga.error(String(err.message || err));
@@ -629,6 +631,7 @@ const Catenaria = crearCatenaria(Eje3D, apoyosCatenaria);
 // Terminal de Alicante: al salir del falso túnel las vías reales se abren en abanico. El eje sigue las dos vías de alta
 // velocidad (R4 y R5) hasta los topes; el resto de la playa de vías no lo sigue.
 // Desde aquí no se genera la doble vía desde el eje: las vías salen de la cartografía (ejes 050147/050117 y carriles 050177).
+const PK_TOPES = 485977;   // topes de las vías de alta velocidad: más allá el eje no es vía
 const PK_TERMINAL = (() => {
   const t = Eje3D.tuneles[Eje3D.tuneles.length - 1];
   return t && t.pkFin > Eje3D.pkFin - 1500 ? t.pkFin + 10 : Infinity;
@@ -1168,7 +1171,7 @@ const VIADUCTOS_REALES = (() => {
 const viaductoReal = (enViaducto) => (enViaducto ? VIADUCTOS_REALES.get(enViaducto[0]) || null : null);
 
 const {
-  grupoTerrenoMalla, bloquesTerreno, cotaTerrenoUTM,
+  grupoTerrenoMalla, bloquesTerreno, cotaTerrenoUTM, setPlataforma,
   actualizarVentanaTerreno, invalidarTerrenoEnCaja, actualizarHuecos,
   procesarColaTerreno, procesarUnBloque, reubicarTerreno,
   setRayosX, reiniciarOrtofoto, setPasosInfTerreno, setPasosSupTerreno, registrarHuecos,
@@ -1225,6 +1228,7 @@ const PASOS_INF = (pasosInfReales?.pasos || []).map((p) => {
   return { ...p, ancho, galibo, zCarril: m.Z, E: m.E, N: m.N, ax: -m.ty, ay: m.tx, tx: m.tx, ty: m.ty };
 }).filter(Boolean);
 setPasosInfTerreno(PASOS_INF);
+setPlataforma(viasCartografia?.plataforma);
 const huecosReg = [];
 for (const pi of PASOS_INF) {
   const hueco = (s0, s1, z0, z1) => {
@@ -1304,7 +1308,7 @@ const { teselasCargadas, caminosPorKm, grupoTeselas, cargarTeselaKm, gestionarSt
   escena, Eje3D, Catenaria, MdtCorredor, HashCotas, W,
   cotaTerrenoUTM, actualizarVentanaTerreno, invalidarTerrenoEnCaja,
   MODELOS, ARB, matTejaArabe,
-  PK_TERMINAL, VIADUCTOS_REALES, viaductoReal, PERFIL_VIADUCTO, PERFIL_CAJON_VIAD,
+  PK_TERMINAL, viasCartografia, VIADUCTOS_REALES, viaductoReal, PERFIL_VIADUCTO, PERFIL_CAJON_VIAD,
   ESTACION_VILLENA, enZonaEstacion, PASOS_INF, PASOS_SUP, enPasoSuperior, RAMALES,
   CENTROS_TRACCION_CORREDOR, edificiosPorKm, COLOR_CAT_EDIF, fichaElemento,
   datosDePunto: (...a) => datosDePunto(...a),
@@ -1453,7 +1457,7 @@ function irACctv(baculo) {
 }
 
 function irAPk(pkDestino, modoVista = vistaActiva, opciones = {}) {
-  const pk = Math.max(Eje3D.pkIni, Math.min(Eje3D.pkFin, pkDestino));
+  const pk = Math.max(Eje3D.pkIni, Math.min(Eje3D.pkFin, PK_TOPES, pkDestino));
   pkRecorrido = pk;
 
   if (enRuta(modoVista)) {
@@ -3331,7 +3335,7 @@ cvPerfil?.addEventListener('keydown', (ev) => {
   else if (ev.key === 'End') dest = Eje3D.pkFin;
   if (dest === null) return;
   ev.preventDefault();
-  const pkDest = Math.max(Eje3D.pkIni, Math.min(Eje3D.pkFin, dest));
+  const pkDest = Math.max(Eje3D.pkIni, Math.min(Eje3D.pkFin, PK_TOPES, dest));
   if (enRuta(vistaActiva)) {
     pkRecorrido = pkDest;
     const p = Eje3D.enPk(pkDest);

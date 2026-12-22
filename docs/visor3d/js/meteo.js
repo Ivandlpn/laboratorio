@@ -27,10 +27,11 @@ export function calcularSolAstronomico(latDeg, lonDeg, fecha = new Date()) {
   const altDeg = alt / rad;
   // Sistema de mundo Three.js: +X = Este, +Y = Arriba, -Z = Norte (por tanto +Z = Sur)
   const r = 210;
-  const cAlt = Math.max(0.08, Math.cos(alt));
+  const altLuz = Math.max(1.2 * rad, alt);   // por debajo, el mapa de sombras degenera
+  const cAlt = Math.max(0.08, Math.cos(altLuz));
   const x = r * cAlt * Math.sin(az);
   const z = -r * cAlt * Math.cos(az);
-  const y = Math.max(18, r * Math.sin(Math.max(0.06, alt)));
+  const y = r * Math.sin(altLuz);
 
   let horaSol = 'dia';
   if (altDeg < -2) horaSol = 'noche';

@@ -663,7 +663,8 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
       tren.add(c);
       coches.push(c);
     }
-    return { grupo: tren, coches, interior };
+    const semilargo = Math.max(...offsetsX.map(Math.abs)) + 13;
+    return { grupo: tren, coches, interior, semilargo };
   }
 
   const faroCabina = new THREE.SpotLight(0xfff5d6, 0, 260, 0.44, 0.45, 1.1);
@@ -671,8 +672,12 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
 
   const PARADAS_CORREDOR = [
     { pk: 435650, nombre: 'Villena AV', espera: 14 },
-    { pk: 485905, nombre: 'Alicante-Terminal', espera: 16 },
+    { pk: 485905, nombre: 'Alicante-Terminal', espera: 16, enTopes: true },
   ];
+  // Topes de las vías de alta velocidad de Alicante. El PK del tren es el de su centro: para a 12 m de los topes según su largo
+  const PK_TOPES = 485977;
+  const pkCentroMax = (tr) => PK_TOPES - 4 - (tr.modelo.semilargo || 100);
+  const pkParada = (par, tr) => (par.enTopes ? pkCentroMax(tr) - 8 : par.pk);
 
   const flota = [
     { pk: pkArranque - 420, sentido: 1, velBase: 83.3, velActual: 69.4, viaSigno: -1, paradaTimer: 0, ultimaParada: null, estadoTxt: 'En marcha', modelo: crearModeloTren('ave') },
@@ -687,9 +692,9 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
   // modelo de Blender (modelos/tren_*.glb), que nunca se publicó: era blanco (librea antigua) y de largo fijo.
 
   function actualizarFlota(dt, pkTerminal, trenSeguido = null) {
-    const pkTope = Math.min(Eje3D.pkFin - 200, pkTerminal + 580);
     for (const tr of flota) {
       if (tr === trenSeguido || tr.real) continue;
+      const pkTope = pkCentroMax(tr) - 6;
       if (tr.paradaTimer > 0) {
         tr.paradaTimer = Math.max(0, tr.paradaTimer - dt);
         tr.velActual = 0;
@@ -713,7 +718,7 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
       }
 
       for (const par of PARADAS_CORREDOR) {
-        const d = (par.pk - tr.pk) * tr.sentido;
+        const d = (pkParada(par, tr) - tr.pk) * tr.sentido;
         if (d >= -10 && d < 1200 && tr.ultimaParada !== par) {
           proxParada = par;
           if (d <= 12) {
@@ -757,11 +762,11 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
     return base + (8.7 - base) * u;
   };
   function posicionarTren(tr) {
-    const nC = tr.modelo.coches.length;
+    const nC = tr.modelo.coches.length, pkTren = Math.min(tr.pk, pkCentroMax(tr));
     for (let i = 0; i < nC; i++) {
       const coche = tr.modelo.coches[i];
       const dBogie = coche.userData.distBogie || DIST_BOGIE_STD;
-      const pkC = Math.max(Eje3D.pkIni + dBogie + 1, Math.min(Eje3D.pkFin - dBogie - 1, tr.pk + tr.sentido * (coche.userData.offsetX || 0)));
+      const pkC = Math.max(Eje3D.pkIni + dBogie + 1, Math.min(Eje3D.pkFin - dBogie - 1, pkTren + tr.sentido * (coche.userData.offsetX || 0)));
       const pkDel = pkC + tr.sentido * dBogie;
       const pkTras = pkC - tr.sentido * dBogie;
       const pD = Eje3D.enPk(pkDel);
