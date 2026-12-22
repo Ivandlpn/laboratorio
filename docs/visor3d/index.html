@@ -499,7 +499,7 @@ import { crearArboles } from './js/arboles.js';
 import { crearMatTejaArabe, rectMinimo } from './js/geometria.js';
 import { crearMdtCorredor, crearHashCotas } from './js/mdt.js';
 import { crearOrtofoto3D } from './js/ortofoto.js';
-import { COLOR_ORTO, conHuecos, crearTerreno } from './js/terreno.js';
+import { COLOR_ORTO, conHuecos, crearTerreno, setDetalleSuelo } from './js/terreno.js';
 import { crearMateriales } from './js/materiales.js';
 import { crearGestorTeselas } from './js/tesela.js';
 import { fmtPk, parsearPk, lonlatAUTM, utmALonlat } from './js/proyeccion.js';
@@ -749,6 +749,8 @@ let _matCarrilCabezaRef = null;
 let conosCamaraActivos = false;
 let fpsSuave = 60;
 let calidadGrafica = prefsVisor.calidadGrafica || 'alta';
+const ajustarDetalleSuelo = () => setDetalleSuelo(esGpuSoftware || calidadGrafica === 'baja' || params.has('sinDetalle') ? 0 : 1);
+ajustarDetalleSuelo();
 let controlesListos = false;
 sol.castShadow = true;
 Object.assign(sol.shadow.camera, { left: -175, right: 175, top: 175, bottom: -175, near: 8, far: 620 });
@@ -3061,6 +3063,7 @@ document.getElementById('btnBrujula')?.addEventListener('click', () => {
 for (const b of document.querySelectorAll('#ctrlCalidad button')) {
   b.addEventListener('click', () => {
     calidadGrafica = b.dataset.cal || 'alta';
+    ajustarDetalleSuelo();
     for (const x of document.querySelectorAll('#ctrlCalidad button')) {
       x.classList.toggle('activo', x === b);
       x.setAttribute('aria-pressed', String(x === b));

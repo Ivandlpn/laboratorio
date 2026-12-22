@@ -4,22 +4,101 @@ const MAX_HUECOS = 24;
 const U_HUECOS = { value: Array.from({ length: MAX_HUECOS }, () => new THREE.Matrix4()) };
 const U_N_HUECOS = { value: 0 };
 
+// ---- Detalle del suelo de cerca ----
+// La ortofoto da un píxel de 25 cm o más: a pie de vía el suelo salía borroso. Se le superpone un grano (guijarros y tierra
+// donde la foto es parda, briznas donde es verde, casi nada en asfalto y hormigón) que solo aclara y oscurece: el color
+// sigue siendo el de la foto. Es una textura supuesta, no cartografía, y se desvanece a los 130 m.
+const LADO_DET = 512;
+/** Textura repetible: R = tierra y guijarros, G = hierba, B = manchas suaves. Cada canal con media 0,5. */
+function crearTexDetalle() {
+  const n = LADO_DET, R = new Float32Array(n * n), G = new Float32Array(n * n), B = new Float32Array(n * n);
+  let s = 4711; const az = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const ruido = (dst, celdas, amp) => {
+    const v = Float32Array.from({ length: celdas * celdas }, az), paso = celdas / n;
+    for (let y = 0; y < n; y++) {
+      const fy = y * paso, y0 = Math.floor(fy), ty = fy - y0, sy = ty * ty * (3 - 2 * ty), a = y0 * celdas, b = ((y0 + 1) % celdas) * celdas;
+      for (let x = 0; x < n; x++) {
+        const fx = x * paso, x0 = Math.floor(fx), tx = fx - x0, sx = tx * tx * (3 - 2 * tx), x1 = (x0 + 1) % celdas;
+        const p = v[a + x0] + (v[a + x1] - v[a + x0]) * sx, q = v[b + x0] + (v[b + x1] - v[b + x0]) * sx;
+        dst[y * n + x] += (p + (q - p) * sy - 0.5) * amp;
+      }
+    }
+  };
+  for (const [c, a] of [[8, 0.25], [32, 0.3], [128, 0.35], [256, 0.35]]) ruido(R, c, a);
+  for (const [c, a] of [[8, 0.35], [24, 0.4], [96, 0.25]]) ruido(G, c, a);
+  for (const [c, a] of [[4, 0.6], [9, 0.5], [21, 0.35], [64, 0.2]]) ruido(B, c, a);
+  const en = (x, y) => ((y % n + n) % n) * n + ((x % n + n) % n);
+  // Guijarros: cara al sol clara, contraria oscura y sombra al pie
+  for (let i = 0; i < 900; i++) {
+    const cx = az() * n, cy = az() * n, r = 1.2 + az() ** 4 * 7, ap = 0.65 + az() * 0.35, tono = (az() - 0.4) * 0.35;
+    for (let dy = -Math.ceil(r + 2); dy <= r + 2; dy++) for (let dx = -Math.ceil(r + 2); dx <= r + 2; dx++) {
+      const k = en(Math.floor(cx) + dx, Math.floor(cy) + dy), d = Math.hypot(dx, dy / ap) / r;
+      if (d < 1) R[k] = tono - (dx + dy) / r * 0.22;
+      else if (Math.hypot(dx - 1.2, (dy - 1.2) / ap) / r < 1) R[k] -= 0.3;
+    }
+  }
+  // Briznas en matas: trazos cortos, claros en la punta y oscuros en el pie
+  for (let m = 0; m < 420; m++) {
+    const mx = az() * n, my = az() * n, vig = 0.5 + az() * 0.5;
+    for (let b = 0; b < 16; b++) {
+      const a = az() * 6.283, l = (5 + az() * 13) * vig, ox = mx + (az() - 0.5) * 12, oy = my + (az() - 0.5) * 12, cl = 0.12 + az() * 0.4;
+      for (let t = 0; t < l; t++) G[en(Math.floor(ox + Math.cos(a) * t), Math.floor(oy + Math.sin(a) * t))] = -0.32 + (cl + 0.32) * t / l;
+    }
+  }
+  const datos = new Uint8Array(n * n * 4);
+  [R, G, B].forEach((c, i) => {
+    let suma = 0; for (const v of c) suma += v;
+    const med = suma / c.length;
+    for (let k = 0; k < c.length; k++) datos[k * 4 + i] = Math.max(0, Math.min(255, 127.5 + (c[k] - med) * 200));
+  });
+  for (let k = 3; k < datos.length; k += 4) datos[k] = 255;
+  const t = new THREE.DataTexture(datos, n, n, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+  return t;
+}
+const U_DETALLE = { value: null }, U_FUERZA_DETALLE = { value: 1 };
+/** 0 apaga el detalle del suelo (calidad baja, GPU por software o ?sinDetalle). */
+export function setDetalleSuelo(fuerza) { U_FUERZA_DETALLE.value = fuerza; }
+
 /**
- * Inyecta recorte de cajas de hueco en el shader de un material de terreno
+ * Inyecta el detalle del suelo de cerca y el recorte de cajas de hueco en el shader de un material de terreno
  * (necesario para pasos inferiores y bocas de túnel).
  */
 export function conHuecos(material) {
   material.onBeforeCompile = (sh) => {
+    U_DETALLE.value ??= crearTexDetalle();
+    sh.uniforms.uDetalle = U_DETALLE;
+    sh.uniforms.uFuerzaDetalle = U_FUERZA_DETALLE;
     sh.uniforms.uHuecos = U_HUECOS;
     sh.uniforms.uNHuecos = U_N_HUECOS;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vPosHueco;')
-      .replace('#include <project_vertex>', '#include <project_vertex>\nvPosHueco = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPosHueco;\nvarying vec2 vMetros;')
+      .replace('#include <project_vertex>', `#include <project_vertex>\nvPosHueco = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvMetros = uv * ${TAM_BLOQUE}.0;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 varying vec3 vPosHueco;
+varying vec2 vMetros;
+uniform sampler2D uDetalle;
+uniform float uFuerzaDetalle;
 uniform mat4 uHuecos[${MAX_HUECOS}];
 uniform int uNHuecos;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  // Los periodos (4, 15 y 48 m) dividen los 480 m del bloque: no hay costuras entre bloques
+  vec3 d1 = texture2D(uDetalle, vMetros / 4.0).rgb - 0.5;
+  vec3 d2 = texture2D(uDetalle, vMetros.yx / 15.0).rgb - 0.5;
+  float d3 = texture2D(uDetalle, vMetros / 48.0).b - 0.5;
+  float dCam = distance(cameraPosition, vPosHueco);
+  float k1 = 1.0 - smoothstep(10.0, 60.0, dCam), k2 = 1.0 - smoothstep(35.0, 130.0, dCam);
+  vec3 c = diffuseColor.rgb;
+  float cMax = max(c.r, max(c.g, c.b)), cMin = min(c.r, min(c.g, c.b));
+  float hierba = smoothstep(-0.04, 0.05, (c.g - c.r) / (c.r + c.g + c.b + 0.01));
+  float natural = mix(0.3, 1.0, smoothstep(0.08, 0.28, (cMax - cMin) / (cMax + 0.01)));
+  float grano = mix(d1.r, d1.g, hierba) * 2.0 * k1 + mix(d2.r, d2.g, hierba) * 1.6 * k2 + d3 * 0.8 * k2;
+  diffuseColor.rgb *= clamp(1.0 + grano * natural * uFuerzaDetalle, 0.3, 1.9);
+}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 for (int i = 0; i < ${MAX_HUECOS}; i++) {
   if (i >= uNHuecos) break;
