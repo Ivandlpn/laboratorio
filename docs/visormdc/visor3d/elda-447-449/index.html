@@ -107,6 +107,7 @@
 <script src="../comun/camara.js"></script>
 <script src="../comun/trenes.js"></script>
 <script src="../comun/carrusel.js"></script>
+<script src="../comun/etiquetas.js"></script>
 <script src="../comun/panel.js" defer></script>
 </head>
 <body>
@@ -1334,6 +1335,7 @@ render.setAnimationLoop(() => {
   if (demanda && !demanda.toca(activo)) return;
   render.render(escena, camara);
   renderEtq.render(escena, camara);
+  window.Etiquetas3D?.despejar(renderEtq.domElement);
 });
 addEventListener('resize', () => { camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); render.setSize(innerWidth, innerHeight); renderEtq.setSize(innerWidth, innerHeight); });
 </script>

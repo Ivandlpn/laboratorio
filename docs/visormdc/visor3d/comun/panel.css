@@ -42,6 +42,7 @@
 /* Selector de vistas: rejilla de fichas */
 #panel .vistas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 #panel .vistas button {
+  position: relative;
   padding: 9px 10px; border-radius: 10px; text-align: left; font-size: 12.5px; font-weight: 500; line-height: 1.15;
   border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 4%, transparent);
   transition: background .15s, border-color .15s, transform .08s;
@@ -185,7 +186,7 @@
 #panel button, #panel .vistas button, #panel .acciones-capas button { transition: background .15s, border-color .15s, color .15s, transform .08s, box-shadow .15s; }
 #panel button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #panel button:disabled { opacity: .45; cursor: not-allowed; }
-#panel .vistas button[aria-pressed="true"]::after { content: "●"; float: right; font-size: 8px; line-height: 1.6; opacity: .9; }
+#panel .vistas button[aria-pressed="true"]::after { content: ""; position: absolute; right: 8px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 #panel .vistas button { min-height: 36px; display: flex; align-items: center; }
 #panel .acciones-capas button { border: 1px solid var(--line); background: color-mix(in srgb, var(--fg) 4%, transparent); font-weight: 500; }
 #panel .acciones-capas button:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: color-mix(in srgb, var(--accent) 9%, transparent); }
