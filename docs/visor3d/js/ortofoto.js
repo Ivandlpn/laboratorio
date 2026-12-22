@@ -15,10 +15,12 @@ export function crearOrtofoto3D({ maxAnisotropy, getFondoTerreno, getEje3D, getP
         p = Promise.all([
           fetch('./datos/ortofotos/042.DES.V1.447_670/teselas.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
           fetch('./datos/ortofotos/albali-orto/teselas.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
-        ]).then(([r042, rAlb]) => {
+          fetch('./datos/albali/mascara-orto/index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        ]).then(([r042, rAlb, masc]) => {
           catalogoOrtoLocal = {
             pkg042: r042?.niveles || {},
             pkgAlbali: rAlb?.niveles || {},
+            mascara: masc ? { z: masc.z, parciales: masc.parciales, vacias: new Set(masc.vacias) } : null,
           };
           return catalogoOrtoLocal;
         });
@@ -50,13 +52,35 @@ export function crearOrtofoto3D({ maxAnisotropy, getFondoTerreno, getEje3D, getP
     });
   }
 
-  function obtenerTesela(z, x, y) {
+  /** ¿La tesela de la línea está entera dentro del vuelo? (máscara de scripts/generar-mascara-orto.py) */
+  function teselaEntera(z, x, y) {
+    const m = catalogoOrtoLocal?.mascara;
+    if (!m) return true;
+    if (z < m.z) return false;
+    const n = 2 ** (z - m.z), k = `${Math.floor(x / n)}_${Math.floor(y / n)}`;
+    if (m.vacias.has(k)) return false;
+    const hex = m.parciales[k];
+    if (!hex) return true;
+    // Un bit por tesela de nivel 19
+    const lado = Math.max(1, 8 / n), cx = Math.floor((x % n) * 8 / n), cy = Math.floor((y % n) * 8 / n);
+    for (let j = cy; j < cy + lado; j++) for (let i = cx; i < cx + lado; i++) {
+      const b = j * 8 + i;
+      if (!((parseInt(hex[b >> 2], 16) >> (3 - (b & 3))) & 1)) return false;
+    }
+    return true;
+  }
+
+  /** capa: 'base' (la mejor foto disponible), 'ign' (PNOA o Esri), 'linea' (vuelo de la línea) o 'elda' (10 cm). */
+  function obtenerTesela(z, x, y, capa = 'base') {
     const fuente = getFondoTerreno();
-    const k = `${fuente}/${z}/${x}/${y}`;
+    const k = `${fuente}/${capa}/${z}/${x}/${y}`;
     if (cacheImg.has(k)) return cacheImg.get(k);
     const p = (async () => {
       if (fuente === 'esri') return descargarImg(URL_ESRI(z, x, y));
-      if (fuente === 'proyecto') {
+      if (capa === 'linea') return descargarImg(`./datos/ortofotos/albali-orto/${z}/${x}/${y}.webp`);
+      if (capa === 'elda') return descargarImg(`./datos/ortofotos/042.DES.V1.447_670/${z}/${x}/${y}.webp`);
+      if (capa === 'mascara') return descargarImg(`./datos/albali/mascara-orto/${x}_${y}.webp`);
+      if (capa === 'base' && fuente === 'proyecto') {
         await cargarCatalogoLocal();
         if (catalogoOrtoLocal) {
           if (existeEnNiveles(catalogoOrtoLocal.pkg042, z, x, y)) {
@@ -91,12 +115,26 @@ export function crearOrtofoto3D({ maxAnisotropy, getFondoTerreno, getEje3D, getP
     const tyMin = Math.floor(Math.min(pNW[1], pNE[1], pSW[1], pSE[1]) / 256);
     const tyMax = Math.floor(Math.max(pNW[1], pNE[1], pSW[1], pSE[1]) / 256);
 
-    const pedidos = [];
-    for (let tx = txMin; tx <= txMax; tx++) for (let ty = tyMin; ty <= tyMax; ty++) {
-      pedidos.push(obtenerTesela(zoom, tx, ty).then((im) => ({ tx, ty, im })));
+    // En el borde del vuelo de la línea la foto acaba a medias: ahí se pone debajo la del IGN y se funde con la máscara
+    const conCapas = getFondoTerreno() === 'proyecto';
+    if (conCapas) await cargarCatalogoLocal();
+    const pedidos = [], pedidosLinea = [], pedidosElda = [];
+    let aMedias = false;
+    if (conCapas && catalogoOrtoLocal.mascara) {
+      for (let tx = txMin; tx <= txMax; tx++) for (let ty = tyMin; ty <= tyMax; ty++) {
+        if (!existeEnNiveles(catalogoOrtoLocal.pkgAlbali, zoom, tx, ty) || !teselaEntera(zoom, tx, ty)) aMedias = true;
+      }
     }
-    const teselas = await Promise.all(pedidos);
-    if (!teselas.some((t) => t.im)) return null;
+    for (let tx = txMin; tx <= txMax; tx++) for (let ty = tyMin; ty <= tyMax; ty++) {
+      const pon = (lista, capa) => lista.push(obtenerTesela(zoom, tx, ty, capa).then((im) => ({ tx, ty, im })));
+      if (!aMedias) { pon(pedidos, 'base'); continue; }
+      const enLinea = existeEnNiveles(catalogoOrtoLocal.pkgAlbali, zoom, tx, ty);
+      if (enLinea) pon(pedidosLinea, 'linea');
+      if (!enLinea || !teselaEntera(zoom, tx, ty)) pon(pedidos, 'ign');
+      if (existeEnNiveles(catalogoOrtoLocal.pkg042, zoom, tx, ty)) pon(pedidosElda, 'elda');
+    }
+    const [teselas, deLinea, deElda] = await Promise.all([pedidos, pedidosLinea, pedidosElda].map((p) => Promise.all(p)));
+    if (![...teselas, ...deLinea, ...deElda].some((t) => t.im)) return null;
 
     const cv = document.createElement('canvas');
     cv.width = cv.height = W_CV;
@@ -107,13 +145,45 @@ export function crearOrtofoto3D({ maxAnisotropy, getFondoTerreno, getEje3D, getP
     const dxU = pNE[0] - pNW[0], dyU = pNE[1] - pNW[1];
     const dxV = pSW[0] - pNW[0], dyV = pSW[1] - pNW[1];
     const det = dxU * dyV - dyU * dxV || 1;
-    const a = (W_CV * dyV) / det, c = (-W_CV * dxV) / det, e = -(a * pNW[0] + c * pNW[1]);
-    const b = (-W_CV * dyU) / det, d = (W_CV * dxU) / det, f = -(b * pNW[0] + d * pNW[1]);
-    ctx.setTransform(a, b, c, d, e, f);
-    for (const { tx, ty, im } of teselas) {
-      if (im) ctx.drawImage(im, tx * 256 - 0.45, ty * 256 - 0.45, 256.9, 256.9);
+    // Píxeles de Mercator (al zoom de la foto, por «esc» si vienen de otro nivel) → lienzo de lado W
+    const ponerTransf = (cx, W, esc = 1) => {
+      const a = (W * dyV) / det, c = (-W * dxV) / det, b = (-W * dyU) / det, d = (W * dxU) / det;
+      cx.setTransform(a * esc, b * esc, c * esc, d * esc, -(a * pNW[0] + c * pNW[1]), -(b * pNW[0] + d * pNW[1]));
+    };
+    const pintar = (cx, lista) => {
+      ponerTransf(cx, W_CV);
+      for (const { tx, ty, im } of lista) if (im) cx.drawImage(im, tx * 256 - 0.45, ty * 256 - 0.45, 256.9, 256.9);
+      cx.setTransform(1, 0, 0, 1, 0, 0);
+    };
+    pintar(ctx, teselas);
+    if (deLinea.length) {
+      const m = catalogoOrtoLocal.mascara, esc = 2 ** (zoom - m.z), W_M = 512;
+      const cm = document.createElement('canvas');
+      cm.width = cm.height = W_M;
+      const cxm = cm.getContext('2d'), partes = [];
+      const desde = (t) => Math.floor(t / esc), hasta = (t) => Math.ceil((t + 1) / esc) - 1;
+      for (let x = desde(txMin); x <= hasta(txMax); x++) for (let y = desde(tyMin); y <= hasta(tyMax); y++) {
+        const k = `${x}_${y}`;
+        if (m.vacias.has(k) || !existeEnNiveles(catalogoOrtoLocal.pkgAlbali, m.z, x, y)) continue;
+        if (m.parciales[k]) partes.push(obtenerTesela(m.z, x, y, 'mascara').then((im) => ({ x, y, im })));
+        else partes.push({ x, y, entera: true });
+      }
+      const listas = await Promise.all(partes);
+      ponerTransf(cxm, W_M, esc);
+      for (const { x, y, im, entera } of listas) {
+        if (im) cxm.drawImage(im, x * 256 - 0.25, y * 256 - 0.25, 256.5, 256.5);
+        else if (entera) cxm.fillRect(x * 256 - 0.25, y * 256 - 0.25, 256.5, 256.5);
+      }
+      const cl = document.createElement('canvas');
+      cl.width = cl.height = W_CV;
+      const cxl = cl.getContext('2d');
+      pintar(cxl, deLinea);
+      cxl.globalCompositeOperation = 'destination-in';
+      cxl.drawImage(cm, 0, 0, W_CV, W_CV);
+      ctx.drawImage(cl, 0, 0);
+      cl.width = cl.height = 0;   // libera ya la memoria del lienzo auxiliar
     }
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    pintar(ctx, deElda);
 
     // Enmascarar la ortofoto del tablero bajo los viaductos copiando terreno adyacente (±16..24 m) para evitar duplicado 2D/3D
     const eje = getEje3D?.();
