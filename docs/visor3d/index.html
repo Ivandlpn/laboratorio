@@ -764,6 +764,27 @@ const cupulaCielo = new THREE.Mesh(new THREE.SphereGeometry(12500, 48, 28), matC
 cupulaCielo.renderOrder = -10;
 cupulaCielo.frustumCulled = false;
 escena.add(cupulaCielo);
+// Estrellas como puntos de tamaño fijo en pantalla (pintadas en la textura de la cúpula salían como manchas cuadradas)
+const estrellas = (() => {
+  let sd = 907; const az = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const pos = [], col = [];
+  for (let i = 0; i < 1100; i++) {
+    const y = 0.03 + az() * 0.97, a = az() * Math.PI * 2, r = Math.sqrt(1 - y * y);
+    pos.push(Math.cos(a) * r * 12000, y * 12000, Math.sin(a) * r * 12000);
+    const br = (0.12 + 0.88 * az() ** 5) * Math.min(1, 0.25 + y * 3), calida = az();   // muchas débiles, pocas brillantes; se apagan hacia el horizonte
+    col.push(br * (0.82 + calida * 0.18), br * 0.92, br * (1 - calida * 0.2));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.7 * Math.min(2, devicePixelRatio || 1), sizeAttenuation: false, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  p.renderOrder = -9;
+  p.frustumCulled = false;
+  p.raycast = () => {};
+  p.visible = false;
+  cupulaCielo.add(p);
+  return p;
+})();
 
 const skyShader = new Sky();
 skyShader.scale.setScalar(45000);
@@ -792,6 +813,34 @@ function usarPostproceso() {
 function renderizarEscena() {
   if (usarPostproceso()) composer.render();
   else render.render(escena, camara);
+}
+
+/**
+ * Enciende los focos recién añadidos (trabajos nocturnos) sin congelar la página. Cambiar el número de luces obliga a three.js a
+ * recompilar todos los materiales, y hacerlo dentro de un fotograma la paraba más de 10 s: se compilan en paralelo con los focos
+ * apartados en otra capa y se encienden cuando están listos.
+ */
+const lucesPropias = new WeakSet();
+const CAPA_ESPERA = 31;
+function encenderFocosNuevos() {
+  const nuevas = [];
+  escena.traverseVisible((o) => { if (o.isLight && !lucesPropias.has(o)) nuevas.push(o); });
+  if (!nuevas.length) return;
+  const antes = new Set(render.info.programs);
+  const destino = render.getRenderTarget();
+  render.setRenderTarget(usarPostproceso() ? composer.renderTarget2 : null);   // el programa depende de si se pinta a un búfer
+  render.compile(escena, camara);
+  render.setRenderTarget(destino);
+  const pendientes = new Set(render.info.programs.filter((p) => !antes.has(p)));
+  for (const l of nuevas) l.layers.set(CAPA_ESPERA);
+  const tope = performance.now() + 30000;
+  const mirar = () => {
+    const vivos = new Set(render.info.programs);   // alguno puede haberse liberado mientras tanto
+    for (const p of pendientes) if (!vivos.has(p) || p.isReady()) pendientes.delete(p);
+    if (pendientes.size && performance.now() < tope) { setTimeout(mirar, 60); return; }
+    for (const l of nuevas) l.layers.set(0);
+  };
+  setTimeout(mirar, 60);
 }
 
 const TEMAS_SOL = {
@@ -867,12 +916,6 @@ function aplicarTema() {
     grad.addColorStop(0.49, tm.cieloLow);
     grad.addColorStop(1.0, tm.cieloHoriz);
     x.fillStyle = grad; x.fillRect(0, 0, 1024, 512);
-    let sd = 907; const az = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 240; i++) {
-      const sx = az() * 1024, sy = az() * 228, br = 0.25 + az() * 0.7;
-      x.fillStyle = `rgba(226, 238, 255, ${br.toFixed(2)})`;
-      x.fillRect(sx, sy, az() > 0.85 ? 2 : 1.2, az() > 0.85 ? 2 : 1.2);
-    }
   } else {
     const horiz = tm.cieloHoriz || token('--cielo');
     grad.addColorStop(0.0, tm.cieloTop);
@@ -922,6 +965,7 @@ function aplicarTema() {
   if (skyShader) {
     skyShader.visible = !modoNoche && !cieloAzul;
     cupulaCielo.visible = modoNoche || cieloAzul;
+    estrellas.visible = modoNoche && (climaActual === 'despejado' || climaActual === 'bruma');
     matCupulaCielo.toneMapped = !cieloAzul;
     if (!modoNoche) {
       const skyU = skyShader.material.uniforms;
@@ -1458,6 +1502,7 @@ function irACctv(baculo) {
   });
 }
 
+let ultimoSalto = null;   // último PK pedido y punto al que mira la cámara al llegar
 function irAPk(pkDestino, modoVista = vistaActiva, opciones = {}) {
   const pk = Math.max(Eje3D.pkIni, Math.min(Eje3D.pkFin, PK_TOPES, pkDestino));
   pkRecorrido = pk;
@@ -1473,12 +1518,45 @@ function irAPk(pkDestino, modoVista = vistaActiva, opciones = {}) {
   }
 
   const pose = gestorVuelo.poseParaPk(pk, modoVista);
+  ultimoSalto = { pk, E: pose.objE, N: pose.objN };
   gestorVuelo.volarAPose({
     ...pose,
     pk,
     inmediato: Boolean(opciones.inmediato),
   });
+  vistaPorDespejar = modoVista === 'viaducto' || modoVista === 'lateral' ? { pk, hasta: performance.now() + 15000, sig: 0 } : null;
 }
+
+// En ciudad, la perspectiva puede quedar detrás (o dentro) de un edificio, que además llega más tarde que la cámara:
+// se comprueba unos segundos y, si algo tapa la vía, se sube o se cambia de lado. Si se toca la escena, se deja estar.
+let vistaPorDespejar = null;
+const _rayoDesp = new THREE.Raycaster();
+function tapadoPorEdificio(desde, hasta) {
+  const dir = hasta.clone().sub(desde), d = dir.length();
+  _rayoDesp.set(desde, dir.divideScalar(d));
+  _rayoDesp.camera = camara;
+  _rayoDesp.far = d - 12;
+  const grupos = [...teselasCargadas.values()].filter((t) => t.grupos.edificios?.visible).map((t) => t.grupos.edificios);
+  return _rayoDesp.intersectObjects(grupos, true).length > 0;
+}
+function despejarVista(ahora) {
+  const v = vistaPorDespejar;
+  if (!v || gestorVuelo.activo || ahora < v.sig) return;
+  v.sig = ahora + 700;
+  if (ahora > v.hasta) { vistaPorDespejar = null; return; }
+  if (!teselasCargadas.has(Math.floor(v.pk / 1000))) return;
+  // Se mira en los dos sentidos: las caras traseras no cuentan para el rayo
+  const tapa = (a, b) => tapadoPorEdificio(a, b) || tapadoPorEdificio(b, a);
+  if (!tapa(camara.position, controles.target)) return;
+  const p = Eje3D.enPk(v.pk), nx = -p.ty, ny = p.tx, obj = W(p.E, p.N, p.Z + 1.2);
+  for (const [lado, atras, alto] of [[-56, 78, 25], [40, 70, 45], [-40, 70, 45], [30, 60, 75], [-30, 60, 75], [12, 45, 110]]) {
+    const E = p.E + nx * lado - p.tx * atras, N = p.N + ny * lado - p.ty * atras;
+    if (alto < 110 && tapa(W(E, N, p.Z + alto), obj)) continue;
+    gestorVuelo.volarAPose({ posE: E, posN: N, posZ: p.Z + alto, objE: p.E, objN: p.N, objZ: p.Z + 1.2, pk: v.pk, duracion: 900 });
+    return;
+  }
+}
+for (const ev of ['pointerdown', 'wheel', 'keydown']) addEventListener(ev, () => { vistaPorDespejar = null; }, { passive: true, capture: true });
 
 const VISTAS = [
   { id: 'viaducto', nombre: 'Perspectiva' },
@@ -1492,7 +1570,16 @@ const VISTAS = [
 ];
 const contVistas = document.getElementById('vistas');
 const botonesVista = new Map();
+/** Al elegir vista se suelta la cámara de los trabajos (tiraba de la nueva) y, en ruta, se recoge su panel, que tapaba los mandos. */
+function soltarCamTrabajos(enRecorrido) {
+  if (camMant) fijarCamMant(null);
+  if (camInsp) { camInsp = null; pintarInsp(); }
+  if (camEner) { camEner = null; pintarEner(); }
+  if (camSold) { camSold = null; pintarSold(); }
+  if (enRecorrido) for (const el of [elPanelMant, elPanelInsp, elPanelEner, elPanelSold]) el.hidden = true;
+}
 function setModoVista(id) {
+  soltarCamTrabajos(enRuta(id));
   vistaActiva = id;
   for (const [k, b] of botonesVista) b.setAttribute('aria-pressed', String(k === id));
   const enRecorrido = enRuta(id);
@@ -1524,7 +1611,10 @@ function setModoVista(id) {
     faroCabina.intensity = 0;
     efectoCabina.reiniciar(camara);
     const w = UTMdeMundo(controles.target);
-    pkRecorrido = Eje3D.proyUTM(w.E, w.N).pk;
+    // Si no se ha movido la cámara desde el último salto, se conserva su PK: «Ras de vía» mira 36 m más allá y cada cambio
+    // de vista iba corriendo el PK
+    const v = ultimoSalto;
+    pkRecorrido = v && Math.hypot(w.E - v.E, w.N - v.N) < 1 ? v.pk : Eje3D.proyUTM(w.E, w.N).pk;
     irAPk(pkRecorrido, id);
   } else {
     gestorVuelo.cancelar();
@@ -2187,6 +2277,7 @@ function activarMantenimiento(on = !mantenimiento.estado.activo) {
     aplicarTema();
     grupoFlota.visible = false;
     mantenimiento.montar(TAJO_MANT);
+    encenderFocosNuevos();
     if (vistaActiva !== 'aerea') setModoVista('aerea');
     irAPk(TAJO_MANT.pkIni + 120, 'aerea');
     encuadrarMaquina('bateadora');
@@ -2260,6 +2351,7 @@ function activarSoldadura(on = !soldadura.estado.activo) {
     salirOtrosModos('sold');
     antesSold = entrarNoche();
     soldadura.montar(SITIO_SOLD);
+    encenderFocosNuevos();
     if (vistaActiva !== 'aerea') setModoVista('aerea');
     irAPk(SITIO_SOLD.pk, 'aerea');
     camSold = 'general';
@@ -2337,6 +2429,7 @@ function activarInspeccion(on = !inspeccion.estado.activo) {
     salirOtrosModos('insp');
     antesInsp = entrarNoche();
     inspeccion.montar(SITIO_INSP);
+    encenderFocosNuevos();
     if (vistaActiva !== 'aerea') setModoVista('aerea');
     irAPk(SITIO_INSP.pk, 'aerea');
     camInsp = 'cine';
@@ -2372,6 +2465,7 @@ function activarEnergia(on = !energia.estado.activo) {
     salirOtrosModos('ener');
     antesEner = entrarNoche();
     energia.montar(SITIO_ENER);
+    encenderFocosNuevos();
     if (vistaActiva !== 'aerea') setModoVista('aerea');
     irAPk(SITIO_ENER.pk, 'aerea');
     camEner = 'general';
@@ -3028,12 +3122,15 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyS' && sinMod) { e.preventDefault(); alternarSeccion(); }
   else if (e.code === 'KeyC' && sinMod) { e.preventDefault(); alternarConfianza(); }
   else if (e.code === 'Escape') {
+    // En modo cine lo demás está oculto: Esc devuelve la interfaz a la primera
+    if (document.body.classList.contains('modo-cine')) { alternarModoCine(false); return; }
     if (incidencias.activa) { alternarIncidencias(false); return; }
     if (medidor.activa) { alternarMedicion(false); return; }
     if (seccion.activa) { alternarSeccion(false); return; }
     if (cerrarFicha()) return;
     if (!elPanelTR.hidden) { abrirPanelTR(false); return; }
-    if (document.body.classList.contains('modo-cine')) { alternarModoCine(false); }
+    const btnPanel = document.getElementById('abrir');
+    if (btnPanel?.getAttribute('aria-expanded') === 'true' && btnPanel.offsetParent !== null) { btnPanel.click(); btnPanel.focus(); }
   }
 });
 
@@ -3885,6 +3982,7 @@ actualizarVentanaTerreno(pIni.E, pIni.N);
 procesarColaTerreno(false);
 setModoVista(VISTAS.some((v) => v.id === vistaActiva) ? vistaActiva : 'viaducto');
 irAPk(pkArranque, vistaActiva, { inmediato: true });
+escena.traverse((o) => { if (o.isLight) lucesPropias.add(o); });   // las de siempre; las que lleguen después pasan por encenderFocosNuevos()
 restaurarDesdeEnlace();
 
 if (params.has('esperarOrto') && ortofotoActiva) {
@@ -4197,6 +4295,7 @@ function fotograma(ahora) {
     render.toneMappingExposure = expBaseSol;
     const enVuelo = gestorVuelo.actualizar(ahora);
     if (!enVuelo) controles.update();
+    despejarVista(ahora);
     // Las cámaras de detalle de la maquinaria van a ras de carril: sin colisión con el terreno
     if (!(camMant && mantenimiento.estado.activo) && !(camInsp && inspeccion.estado.activo) && !(camEner && energia.estado.activo) && !(camSold && soldadura.estado.activo)) aplicarColisionTerreno({ camara, controles, cotaTerrenoUTM, UTMdeMundo, Eje3D, pkObservado: pkRecorrido, rayosX: rayosXActivo });
     const m = UTMdeMundo(controles.target);

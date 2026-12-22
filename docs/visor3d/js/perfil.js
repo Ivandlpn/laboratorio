@@ -189,6 +189,7 @@ export function crearPerfil({ cvPerfil, Eje3D, MdtCorredor, token, onSaltarPk, t
     for (let km = Math.ceil(v0 / 1000 / pasoKm) * pasoKm; km * 1000 <= v1; km += pasoKm) {
       const x = xDePk(km * 1000);
       if (x < izq + 8 || x > w - der - 8) continue;
+      if ((v0 <= Eje3D.pkIni + 1 && x < izq + 28) || (v1 >= Eje3D.pkFin - 1 && x > w - der - 28)) continue;   // no montarse con el rótulo del extremo
       c.fillText(String(km), x, h);
       c.fillRect(Math.round(x), yB + (carriles ? 17 : 4), 1, 2);
     }

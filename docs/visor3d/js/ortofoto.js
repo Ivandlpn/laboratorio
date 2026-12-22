@@ -103,7 +103,22 @@ export function crearOrtofoto3D({ maxAnisotropy, getFondoTerreno, getEje3D, getP
     return p;
   }
 
-  async function generarTexturaBloque(E0, N0, tamBloque, zoom) {
+  // Solo unos pocos bloques a la vez: sin tope, un viaje rápido pedía miles de teselas y agotaba la red del navegador
+  const MAX_BLOQUES = 8, enEspera = [];
+  let enMarcha = 0;
+  /** `vigente()` dice, al llegarle el turno, si el bloque sigue en escena; si no, se descarta sin descargar nada. */
+  async function generarTexturaBloque(E0, N0, tamBloque, zoom, vigente = () => true) {
+    if (enMarcha >= MAX_BLOQUES) await new Promise((res) => { enEspera.push(res); });
+    else enMarcha++;
+    try {
+      return vigente() ? await componerBloque(E0, N0, tamBloque, zoom) : null;
+    } finally {
+      const sig = enEspera.shift();   // el turno pasa al siguiente; si no hay nadie, queda libre
+      if (sig) sig(); else enMarcha--;
+    }
+  }
+
+  async function componerBloque(E0, N0, tamBloque, zoom) {
     const W_CV = zoom >= 19 ? 2048 : zoom === 18 ? 1024 : zoom === 17 ? 768 : 512;
     const pNW = lonlatAMercPx(utmALonlat(E0, N0 + tamBloque), zoom);
     const pNE = lonlatAMercPx(utmALonlat(E0 + tamBloque, N0 + tamBloque), zoom);

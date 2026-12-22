@@ -114,5 +114,9 @@ export function interpretarNumero(q, { parsearPk, lonlatAUTM, proyUTM, pkIni, pk
   if (!s.includes('+') && !(n >= pkIni / 1000 - 0.5 && n <= pkFin / 1000 + 0.5) && !(n >= pkIni - 500 && n <= pkFin + 500)) return null;
   const v = parsearPk(s, pkIni, pkFin);
   if (v === null) return null;
-  return { tipo: 'pk', pk: v, titulo: `Ir al PK ${fmtPk(v)}`, sub: 'Punto kilométrico de la línea L042' };
+  const pedido = parsearPk(s, -Infinity, Infinity), fuera = pedido < pkIni || pedido > pkFin;
+  return {
+    tipo: 'pk', pk: v, titulo: `Ir al PK ${fmtPk(v)}`,
+    sub: fuera ? `Fuera de la línea (${fmtPk(pkIni)} a ${fmtPk(pkFin)}): se va al extremo` : 'Punto kilométrico de la línea L042',
+  };
 }

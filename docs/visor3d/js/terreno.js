@@ -416,7 +416,7 @@ export function crearTerreno({
         if (getOrtofotoActiva()) colaBloques.add(clave);
         return true;
       };
-      Ortofoto3D.generarTexturaBloque(E0, N0, TAM_BLOQUE, zoomDeseado).then((tex) => {
+      Ortofoto3D.generarTexturaBloque(E0, N0, TAM_BLOQUE, zoomDeseado, () => bloquesTerreno.has(clave)).then((tex) => {
         const act = bloquesTerreno.get(clave);
         if (!act) { if (tex) tex.dispose(); return; }
         act.cargandoOrto = false;

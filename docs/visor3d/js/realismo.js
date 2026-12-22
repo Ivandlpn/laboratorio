@@ -64,9 +64,7 @@ export function crearGestorVuelo({ camara, controles, Eje3D, origen, W, recentra
     } else if (modoVista === 'lateral') {
       objZ = p.Z + 3.0;
       posE = p.E + nx * 92; posN = p.N + ny * 92; posZ = p.Z + 14;
-    } else {
-      objE = p.E + p.tx * 22; objN = p.N + p.ty * 22;
-    }
+    }   // «viaducto» mira justo al PK pedido, que es el que marca la cabecera
     return { p, posE, posN, posZ, objE, objN, objZ };
   }
 
@@ -97,15 +95,29 @@ export function crearGestorVuelo({ camara, controles, Eje3D, origen, W, recentra
 
     const p1 = W(posE, posN, posZ);
     const t1 = W(objE, objN, objZ);
+    // Viaje largo: no se sobrevuela la línea entera (pediría el terreno y la foto de cada km); se entra por los últimos 1.800 m
+    const lejos = t0.distanceTo(t1);
+    if (lejos > 2500) {
+      const k = 1800 / lejos;
+      t0.lerpVectors(t1, t0, k);
+      p0.set(t0.x + p1.x - t1.x, p1.y + 60, t0.z + p1.z - t1.z);
+      t0.y = t1.y;
+    }
     const dist = p0.distanceTo(p1);
     const dur = Math.max(1, duracion ?? Math.max(480, Math.min(1550, 420 + dist * 0.25)));
     const arco = dist > 220 ? Math.min(420, dist * 0.14) : 0;
 
-    vuelo = { tIni: performance.now(), dur, p0, t0, p1, t1, arco, pk };
+    vuelo = { tIni: performance.now(), dur, p0, t0, p1, t1, arco, pk, E: origen.E, N: origen.N, Z: origen.Z };
   }
 
   function actualizar(ahora) {
     if (!vuelo) return false;
+    // Si el origen flotante se ha movido durante el vuelo, el recorrido se pasa al origen nuevo: si no, se aterriza en otro PK
+    const dE = origen.E - vuelo.E, dN = origen.N - vuelo.N, dZ = origen.Z - vuelo.Z;
+    if (dE || dN || dZ) {
+      for (const v of [vuelo.p0, vuelo.p1, vuelo.t0, vuelo.t1]) { v.x -= dE; v.y -= dZ; v.z += dN; }
+      vuelo.E = origen.E; vuelo.N = origen.N; vuelo.Z = origen.Z;
+    }
     const k = Math.min(1, (ahora - vuelo.tIni) / Math.max(1, vuelo.dur));
     const s = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
     camara.position.lerpVectors(vuelo.p0, vuelo.p1, s);
