@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { utmALonlat, lonlatAMercPx } from './proyeccion.js';
 
 // Cargador asíncrono de Ortofoto Aérea PNOA (local del proyecto, IGN WMTS y respaldo Esri) sobre bloques UTM
-export function crearOrtofoto3D({ maxAnisotropy, getFondoTerreno, getEje3D }) {
+export function crearOrtofoto3D({ maxAnisotropy, getFondoTerreno, getEje3D, getPasosSup }) {
   const cacheImg = new Map();
   const URL_PNOA = (z, x, y) => `https://www.ign.es/wmts/pnoa-ma?service=WMTS&request=GetTile&version=1.0.0&layer=OI.OrthoimageCoverage&style=default&tilematrixset=GoogleMapsCompatible&tilematrix=${z}&tilerow=${y}&tilecol=${x}&format=image/jpeg`;
   const URL_ESRI = (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
@@ -141,6 +141,40 @@ export function crearOrtofoto3D({ maxAnisotropy, getFondoTerreno, getEje3D }) {
         }
       }
       ctx.globalAlpha = 1;
+    }
+
+    // Pasos superiores: la foto lleva el tablero (y su sombra) pintado sobre el suelo. Se tapa cada mitad con el terreno
+    // que hay a su lado siguiendo la vía, así la explanada y los taludes casan.
+    const pasos = eje ? (getPasosSup?.() || []) : [];
+    if (pasos.length) {
+      const pxPorM = W_CV / tamBloque;
+      const px = (E, N) => [(E - E0) * pxPorM, (1 - (N - N0) / tamBloque) * W_CV];
+      for (const ps of pasos) {
+        const ofMax = Math.max(...ps.p.map((q) => Math.abs(q[4]))) - 4;
+        const P = ps.p.filter((q) => Math.abs(q[4]) < ofMax);
+        if (P.length < 2 || !P.some((q) => q[0] > E0 - 40 && q[0] < E0 + tamBloque + 40 && q[1] > N0 - 40 && q[1] < N0 + tamBloque + 40)) continue;
+        const copia = document.createElement('canvas');
+        copia.width = copia.height = W_CV;
+        copia.getContext('2d').drawImage(cv, 0, 0);
+        const m = eje.enPk(ps.pk), semi = ps.ancho / 2, salto = semi + 9;
+        const franja = (l0, l1) => {
+          ctx.beginPath();
+          P.forEach((q, i) => { const [x, y] = px(q[0] + m.tx * l0, q[1] + m.ty * l0); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+          for (let i = P.length - 1; i >= 0; i--) ctx.lineTo(...px(P[i][0] + m.tx * l1, P[i][1] + m.ty * l1));
+          ctx.closePath();
+        };
+        for (const lado of [-1, 1]) for (const [borde, alfa] of [[8, 0.35], [6.5, 0.5], [5, 1]]) {
+          ctx.save();
+          franja(lado * -0.4, lado * (semi + borde));
+          ctx.clip();
+          for (const s of [-lado, lado]) {   // la foto de su lado manda; la del otro solo rellena si aquella cae fuera del bloque
+            const d = s === lado ? salto : semi * 2 + 9;
+            ctx.globalAlpha = alfa;
+            ctx.drawImage(copia, -m.tx * s * d * pxPorM, m.ty * s * d * pxPorM);
+          }
+          ctx.restore();
+        }
+      }
     }
 
     const tex = new THREE.CanvasTexture(cv);

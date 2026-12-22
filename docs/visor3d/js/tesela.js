@@ -1709,8 +1709,10 @@ export function crearGestorTeselas(ctx) {
           return pts.map((p, i) => {
             if (ram[i] !== undefined) return ram[i];
             if (w[i] >= 1) return zv[i];
+            // Ventana simétrica: en los extremos se estrecha, para que dos tramos (o dos kilómetros) seguidos casen en cota
+            const v = Math.min(VENT, i, n - 1 - i);
             let s = 0, c = 0;
-            for (let k = Math.max(0, i - VENT); k <= Math.min(n - 1, i + VENT); k++) { s += zt[k]; c++; }
+            for (let k = i - v; k <= i + v; k++) { s += zt[k]; c++; }
             const zl = s / c;
             return zl + (zv[i] - zl) * w[i];
           });
@@ -1724,13 +1726,20 @@ export function crearGestorTeselas(ctx) {
         ];
         for (const via of ejesVia) {
           const pts = densificar(via.pts, PASO_EJE), zs = cotasDeVia(pts, via.z);
+          // Si un extremo toca una vía ya puesta, se ajusta a su cota en los primeros 30 m
+          const alcance = Math.min(12, pts.length - 1);
+          const salto = [0, pts.length - 1].map((i) => { const e = rejEje.cerca(pts[i][0], pts[i][1], 1.6), d = e ? e[2] - zs[i] : 0; return Math.abs(d) < 1 ? d : 0; });
+          for (let i = 0; i < pts.length; i++) zs[i] += salto[0] * Math.max(0, 1 - i / alcance) + salto[1] * Math.max(0, 1 - (pts.length - 1 - i) / alcance);
           const nueva = pts.map(([E, N]) => {
             const q = Eje3D.proyUTM(E, N), sep = Eje3D.enPk(q.pk).sep * 0.5;
             if (Math.min(Math.abs(q.of - sep), Math.abs(q.of + sep)) <= 0.85) return false;   // vía general
             return !rejEje.cerca(E, N, 1.6);                                                  // ya puesta desde otra capa
           });
           const tramo = (i0, i1) => {
-            const idx = []; for (let i = i0; i <= i1; i += 4) idx.push(i); if (idx[idx.length - 1] !== i1) idx.push(i1);
+            // El balasto solapa dos puntos por cada lado con el del tramo vecino
+            const ib0 = Math.max(0, i0 - 2), ib1 = Math.min(pts.length - 1, i1 + 2), idx = [];
+            for (let i = ib0; i <= ib1; i += 4) idx.push(i);
+            if (idx[idx.length - 1] !== ib1) idx.push(ib1);
             const p3 = idx.map((i) => L(pts[i][0], pts[i][1], zs[i]));
             const [Em, Nm] = pts[(i0 + i1) >> 1], qm = Eje3D.proyUTM(Em, Nm), lejos = qm.d > 20;
             const enTablero = Boolean(qm.enViaducto) || (RAMALES.lista.length && RAMALES.cotaCarril(Em, Nm) !== null);
@@ -1759,9 +1768,11 @@ export function crearGestorTeselas(ctx) {
               const falta = i <= i1 && !rejCarril.cerca(pts[i][0], pts[i][1], 1.9);
               if (falta && j0 < 0) j0 = i;
               if (!falta && j0 >= 0) {
-                if (i - j0 >= 4) for (const s of [-1, 1]) carrilUIC60(mCarAlma, mCarCab, pts.slice(j0, i).map((p, k) => {
-                  const a = pts[Math.max(0, j0 + k - 1)], b = pts[Math.min(pts.length - 1, j0 + k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-                  return L(p[0] - (b[1] - a[1]) / l * semi * s, p[1] + (b[0] - a[0]) / l * semi * s, zs[j0 + k]);
+                // Dos puntos más por cada lado, para que solape con el carril de la cartografía y no quede un hueco
+                const ja = Math.max(0, j0 - 2), jb = Math.min(pts.length, i + 2);
+                if (jb - ja >= 2) for (const s of [-1, 1]) carrilUIC60(mCarAlma, mCarCab, pts.slice(ja, jb).map((p, k) => {
+                  const a = pts[Math.max(0, ja + k - 1)], b = pts[Math.min(pts.length - 1, ja + k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+                  return L(p[0] - (b[1] - a[1]) / l * semi * s, p[1] + (b[0] - a[0]) / l * semi * s, zs[ja + k]);
                 }));
                 j0 = -1;
               }
@@ -1769,7 +1780,7 @@ export function crearGestorTeselas(ctx) {
           };
           let ini = -1;
           for (let i = 0; i <= pts.length; i++) {
-            if (i < pts.length && nueva[i]) { if (ini < 0) ini = Math.max(0, i - 1); } else if (ini >= 0) { const fin = Math.min(pts.length - 1, i); if (fin - ini >= 2) tramo(ini, fin); ini = -1; }
+            if (i < pts.length && nueva[i]) { if (ini < 0) ini = Math.max(0, i - 1); } else if (ini >= 0) { const fin = Math.min(pts.length - 1, i); if (fin - ini >= 1) tramo(ini, fin); ini = -1; }
           }
           for (let i = 0; i < pts.length; i++) if (nueva[i]) rejEje.meter([pts[i][0], pts[i][1], zs[i]]);
         }
@@ -1987,6 +1998,9 @@ export function crearGestorTeselas(ctx) {
             // atravesando la plataforma. El paso superior ya modela sus pantallas (DCO), así que se descarta.
             const ofs = cs.map((c) => Eje3D.proyUTM(...lonlatAUTM(c[0], c[1])).of);
             if (Math.min(...ofs) < -2 && Math.max(...ofs) > 2) continue;
+            // Lo mismo con los tramos de esa pantalla que no llegan a cruzar el eje: están sobre el tablero, no en el suelo
+            // (las que solo lo pisan en parte son pantallas reales junto a la vía y se dibujan)
+            if (PASOS_SUP.length && cs.every((c) => enPasoSuperior(...lonlatAUTM(c[0], c[1]), km))) continue;
             const [Em, Nm] = lonlatAUTM(cs[cs.length >> 1][0], cs[cs.length >> 1][1]);
             const qm = Eje3D.proyUTM(Em, Nm);
             const ptsP = aLoc(cs, qm.d < 12 ? 'via' : 'terreno');

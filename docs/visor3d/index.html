@@ -991,7 +991,7 @@ let ortofotoActiva = fondoTerreno !== 'ninguno';
 const Ortofoto3D = crearOrtofoto3D({
   maxAnisotropy: render.capabilities.getMaxAnisotropy(),
   getFondoTerreno: () => fondoTerreno,
-  getEje3D: () => Eje3D,
+  getEje3D: () => Eje3D, getPasosSup: () => PASOS_SUP,
 });
 
 let repintadoPausaPend = false;

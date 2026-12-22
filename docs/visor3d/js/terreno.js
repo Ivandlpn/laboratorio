@@ -97,20 +97,34 @@ export function crearTerreno({
         E0 = Math.min(E0, q[0]); E1 = Math.max(E1, q[0]); N0 = Math.min(N0, q[1]); N1 = Math.max(N1, q[1]);
         ofMax = Math.max(ofMax, Math.abs(q[4]));
       }
-      const pad = ps.ancho / 2 + 3;
+      const pad = alcanceLomo(ps.ancho);
       return { ps, E0: E0 - pad, E1: E1 + pad, N0: N0 - pad, N1: N1 + pad, ofMax };
     });
   }
-  /** Si (E, N) cae bajo el tablero de un paso superior (fuera de sus estribos), devuelve la cota del tablero allí. */
-  function tableroPasoSuperior(E, N) {
+  // El MDT de 5 m deja un lomo de unos 20 m a cada lado del tablero (medido en los 48 pasos), así que las cotas de
+  // referencia se toman fuera de él.
+  const alcanceLomo = (ancho) => ancho / 2 + 18;
+  /**
+   * Terreno sin el lomo del paso superior en (E, N), o null si no hay paso. Interpola a lo largo de la vía entre los dos
+   * puntos que ya quedan fuera del lomo; hacia los estribos vuelve poco a poco al relieve, que ahí es su terraplén.
+   */
+  function terrenoBajoPaso(E, N, q) {
     for (const c of pasosSupTerreno) {
       if (E < c.E0 || E > c.E1 || N < c.N0 || N > c.N1) continue;
-      let dMej = Infinity, qMej = null;
-      for (const q of c.ps.p) {
-        const d = (q[0] - E) ** 2 + (q[1] - N) ** 2;
-        if (d < dMej) { dMej = d; qMej = q; }
-      }
-      if (qMej && Math.sqrt(dMej) < qMej[3] / 2 + 2.5 && Math.abs(qMej[4]) < c.ofMax - 4) return { zTablero: qMej[2], ancho: qMej[3] };
+      let dMej = Infinity, p = null;
+      for (const r of c.ps.p) { const d = Math.abs(r[4] - q.of); if (d < dMej) { dMej = d; p = r; } }
+      if (dMej > 3) continue;
+      const margen = c.ofMax - 4 - Math.abs(p[4]);
+      if (margen <= 0) continue;
+      const m = Eje3D.enPk(q.pk), s = (E - p[0]) * m.tx + (N - p[1]) * m.ty, R = alcanceLomo(p[3]), dT = Math.abs(s) - p[3] / 2 - 2.5;
+      if (Math.abs(s) >= R) continue;
+      const zA = cotaTerrenoUTM(E + m.tx * (R - s), N + m.ty * (R - s), true);
+      const zB = cotaTerrenoUTM(E - m.tx * (R + s), N - m.ty * (R + s), true);
+      const t = (s + R) / (2 * R), zNat = cotaTerrenoUTM(E, N, true);
+      let z = Math.min(zNat, zB + (zA - zB) * t);
+      if (dT <= 0) z = Math.min(z, p[2] - 3.2);
+      const k = Math.max(Math.min(1, margen / 10), Math.min(1, Math.max(0, 1 - dT / 4)));
+      return zNat + (z - zNat) * k;
     }
     return null;
   }
@@ -149,15 +163,10 @@ export function crearTerreno({
   function cotaTerrenoUTM(E, N, sinPasoSup = false) {
     const q = Eje3D.proyUTM(E, N);
     // Bajo un paso superior, como bajo los viaductos: el terreno no sube al tablero. Sigue el talud que hay a ambos lados
-    // del paso (a lo largo de la vía) y queda al menos 3,2 m por debajo de la calzada (canto del tablero y holgura).
+    // del paso (a lo largo de la vía) y bajo la calzada queda al menos a 3,2 m (canto del tablero y holgura).
     if (!sinPasoSup && pasosSupTerreno.length && q.d > 7.4) {
-      const t = tableroPasoSuperior(E, N);
-      if (t) {
-        const m = Eje3D.enPk(q.pk), sep = t.ancho / 2 + 6;
-        const zA = cotaTerrenoUTM(E + m.tx * sep, N + m.ty * sep, true);
-        const zB = cotaTerrenoUTM(E - m.tx * sep, N - m.ty * sep, true);
-        return Math.min((zA + zB) / 2, t.zTablero - 3.2);
-      }
+      const z = terrenoBajoPaso(E, N, q);
+      if (z !== null) return z;
     }
     if (pasosInfTerreno.length) { const zF = fondoPasoInferior(E, N, q); if (zF !== null) return zF; }
     // Playa de vías de Alicante (PK y desplazamiento en el marco de la terminal): el terreno queda bajo el carril
