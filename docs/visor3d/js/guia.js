@@ -75,7 +75,14 @@ export function mostrarGuiaCamara({ forzar = false, retraso = 900 } = {}) {
   btnOk.addEventListener('click', cerrar);
   el.addEventListener('click', (e) => { if (e.target === el) cerrar(); });
   addEventListener('keydown', onKey);
+  // Si antes de abrirse ya se está usando el visor, no se interrumpe: se enseñará en la próxima visita
+  let enUso = false;
+  const usar = () => { enUso = true; };
+  const EVS = ['pointerdown', 'keydown', 'wheel'], OPC = { capture: true, passive: true };
+  for (const ev of EVS) addEventListener(ev, usar, OPC);
   tid = setTimeout(() => {
+    for (const ev of EVS) removeEventListener(ev, usar, OPC);
+    if (enUso && !forzar) { removeEventListener('keydown', onKey); return; }
     if (cerrada) return;
     previo = document.activeElement;
     document.body.appendChild(el);

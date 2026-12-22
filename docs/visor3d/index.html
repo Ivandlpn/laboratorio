@@ -3130,7 +3130,7 @@ addEventListener('keydown', (e) => {
     if (cerrarFicha()) return;
     if (!elPanelTR.hidden) { abrirPanelTR(false); return; }
     const btnPanel = document.getElementById('abrir');
-    if (btnPanel?.getAttribute('aria-expanded') === 'true' && btnPanel.offsetParent !== null) { btnPanel.click(); btnPanel.focus(); }
+    if (btnPanel?.getAttribute('aria-expanded') === 'true' && btnPanel.getClientRects().length) { btnPanel.click(); btnPanel.focus(); }
   }
 });
 

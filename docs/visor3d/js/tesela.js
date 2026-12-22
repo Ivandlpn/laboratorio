@@ -1411,6 +1411,21 @@ export function crearGestorTeselas(ctx) {
         }
       };
 
+      // Puntos cada 3 m como mucho: los recortes miran punto a punto, y un tramo largo con un vértice a cada lado de la
+      // vía la cruzaba a ras de suelo sin que ninguno de los dos cayera dentro del gálibo
+      const densificar = (coords) => {
+        const out = [];
+        for (let i = 0; i < coords.length; i++) {
+          if (i > 0) {
+            const a = coords[i - 1], b = coords[i], [Ea, Na] = lonlatAUTM(a[0], a[1]), [Eb, Nb] = lonlatAUTM(b[0], b[1]);
+            const n = Math.ceil(Math.hypot(Eb - Ea, Nb - Na) / 3);
+            for (let k = 1; k < n; k++) out.push(a.map((v, j) => (Number.isFinite(b[j]) ? v + (b[j] - v) * k / n : v)));
+          }
+          out.push(coords[i]);
+        }
+        return out;
+      };
+
       // zProp: la cota (o el rango [mín, máx]) que trae la línea en la cartografía, para no subir al tablero de un ramal
       // las vías que pasan por debajo de él
       const aLoc = (cs, modoZ = 'terreno', zExtra = 0, zProp = null) => cs.map((c) => {
@@ -2103,7 +2118,7 @@ export function crearGestorTeselas(ctx) {
           } else if (id === '040011' || id === '050235') {
             const partirFueraGalibo = (coords) => {
               const out = []; let cur = [];
-              for (const c of coords) {
+              for (const c of densificar(coords)) {
                 const [Ev, Nv] = lonlatAUTM(c[0], c[1]);
                 const qv = Eje3D.proyUTM(Ev, Nv);
                 const cercaBoca = Eje3D.tuneles.some((t) => Math.min(Math.abs(qv.pk - t.pkIni), Math.abs(qv.pk - t.pkFin)) < 24);
@@ -2133,7 +2148,7 @@ export function crearGestorTeselas(ctx) {
             }
             const partirFueraGalibo = (coords) => {
               const out = []; let cur = [];
-              for (const c of coords) {
+              for (const c of densificar(coords)) {
                 const [Ev, Nv] = lonlatAUTM(c[0], c[1]);
                 const qv = Eje3D.proyUTM(Ev, Nv);
                 const cercaBoca = Eje3D.tuneles.some((t) => Math.min(Math.abs(qv.pk - t.pkIni), Math.abs(qv.pk - t.pkFin)) < 24);
@@ -2157,7 +2172,7 @@ export function crearGestorTeselas(ctx) {
           } else if (id === '010127' || id === '050021' || id === '010047') {
             const partirFueraGalibo = (coords) => {
               const out = []; let cur = [];
-              for (const c of coords) {
+              for (const c of densificar(coords)) {
                 const [Ev, Nv] = lonlatAUTM(c[0], c[1]);
                 const qv = Eje3D.proyUTM(Ev, Nv);
                 const cercaBoca = Eje3D.tuneles.some((t) => Math.min(Math.abs(qv.pk - t.pkIni), Math.abs(qv.pk - t.pkFin)) < 24);
@@ -2186,7 +2201,7 @@ export function crearGestorTeselas(ctx) {
             const altoMuro = id === '030203' ? 2.85 : 1.35;
             const partirFueraGalibo = (coords) => {
               const out = []; let cur = [];
-              for (const c of coords) {
+              for (const c of densificar(coords)) {
                 const [Ev, Nv] = lonlatAUTM(c[0], c[1]);
                 const qv = Eje3D.proyUTM(Ev, Nv);
                 const cercaBoca = Eje3D.tuneles.some((t) => Math.min(Math.abs(qv.pk - t.pkIni), Math.abs(qv.pk - t.pkFin)) < 24);
