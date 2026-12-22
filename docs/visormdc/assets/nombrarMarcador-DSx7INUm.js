@@ -1,1 +1,0 @@
-import{e,g as n}from"./index-LT8DoAgX.js";const c=e.carril,A=t=>n[t%n.length],l=(t,r)=>{const o=()=>{var a;return(a=t.getElement())==null?void 0:a.setAttribute("aria-label",r)};return t.on("add",o),o(),t};export{c as C,A as c,l as n};
