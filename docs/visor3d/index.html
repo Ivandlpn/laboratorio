@@ -1433,7 +1433,6 @@ const gestorVuelo = crearGestorVuelo({
   camara, controles, Eje3D, origen, W, recentrarOrigen, gestionarStreaming,
   bloquesTerreno, procesarColaTerreno,
   actualizarUI: (pk) => actualizarUI(pk),
-  onTunelDestino: (enTun) => { if (enTun && !rayosXActivo) aplicarRayosX(true); },
 });
 for (const ev of ['pointerdown', 'wheel']) {
   render.domElement.addEventListener(ev, () => gestorVuelo.cancelar(), { passive: true });
@@ -1460,7 +1459,6 @@ function irAPk(pkDestino, modoVista = vistaActiva, opciones = {}) {
   if (enRuta(modoVista)) {
     gestorVuelo.cancelar();
     const p = Eje3D.enPk(pk);
-    if (p.enTunel && !rayosXActivo) aplicarRayosX(true);
     recentrarOrigen(p.E, p.N, p.Z);
     gestionarStreaming(pk);
     centrarCamaraRecorrido(modoVista);

@@ -29,6 +29,10 @@ export function aplicarColisionTerreno({ camara, controles, cotaTerrenoUTM, UTMd
   }
 
   const tgtU = UTMdeMundo(controles.target);
+  // A ras de vía mirando hacia el interior de un túnel: el punto de mira se queda en la vía. Si se subiera al monte,
+  // los controles arrastrarían la cámara por encima de la boca.
+  const qTgt = Eje3D.proyUTM(tgtU.E, tgtU.N);
+  if (qTgt.enTunel && qTgt.d < 9 && tgtU.Z < qTgt.Z + 8 && qCam.d < 9 && camU.Z < qCam.Z + 8) return;
   const zSueloTgt = cotaTerrenoUTM(tgtU.E, tgtU.N);
   if (Number.isFinite(zSueloTgt)) {
     const yMinTgt = (zSueloTgt - tgtU.Z + controles.target.y) - 1.5;
@@ -41,7 +45,7 @@ export function aplicarColisionTerreno({ camara, controles, cotaTerrenoUTM, UTMd
 // UX 3: Gestor de vuelos parabólicos suaves entre PKs / hitos / activos
 const REDUCIDO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function crearGestorVuelo({ camara, controles, Eje3D, origen, W, recentrarOrigen, gestionarStreaming, bloquesTerreno, procesarColaTerreno, actualizarUI, onTunelDestino }) {
+export function crearGestorVuelo({ camara, controles, Eje3D, origen, W, recentrarOrigen, gestionarStreaming, bloquesTerreno, procesarColaTerreno, actualizarUI }) {
   let vuelo = null;
 
   function cancelar() { vuelo = null; }
@@ -67,8 +71,6 @@ export function crearGestorVuelo({ camara, controles, Eje3D, origen, W, recentra
   }
 
   function volarAPose({ posE, posN, posZ, objE, objN, objZ, pk = null, inmediato = false, duracion = null }) {
-    const pRef = pk !== null ? Eje3D.enPk(pk) : Eje3D.proyUTM(objE, objN);
-    if (pRef.enTunel && onTunelDestino) onTunelDestino(true);
     if (pk !== null) gestionarStreaming(pk);
 
     if (inmediato || REDUCIDO) {   // con «reducir movimiento» la cámara salta, no vuela

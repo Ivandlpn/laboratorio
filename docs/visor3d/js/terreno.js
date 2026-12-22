@@ -148,10 +148,12 @@ export function crearTerreno({
     if (q.enTunel) {
       const { pkIni, pkFin } = q.enTunel;
       const dBoca = Math.min(q.pk - pkIni, pkFin - q.pk);
-      const cobMin = 9.65 + 16 * Math.min(1, Math.max(0, dBoca / 95));
+      // Solo lo justo para tapar la bóveda (clave a 7,92 m): en los cuatro túneles el relieve real ya la cubre casi siempre.
+      // Junto a las bocas, 9,65 m para que el terreno llegue a la boquilla.
+      const cobMin = 9.65 - 1.05 * Math.min(1, Math.max(0, dBoca / 60));
       if (q.d <= 13.5) return Math.max(zNat, q.Z + cobMin);
-      if (q.d < 40) {
-        const k = (q.d - 13.5) / 26.5, s = k * k * (3 - 2 * k);
+      if (q.d < 30) {
+        const k = (q.d - 13.5) / 16.5, s = k * k * (3 - 2 * k);
         return Math.max(zNat, q.Z + cobMin) * (1 - s) + zNat * s;
       }
       return zNat;
