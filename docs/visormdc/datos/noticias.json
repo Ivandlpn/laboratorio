@@ -1,6 +1,55 @@
 {
-  "actualizado": "2026-12-23T07:02:49.285Z",
+  "actualizado": "2026-12-23T11:29:58.936Z",
   "noticias": [
+    {
+      "titulo": "Adif incorporará 348 vagones plataforma para reforzar el mantenimiento de la red ferroviaria",
+      "medio": "Noticias Logística y Transporte",
+      "enlace": "https://news.google.com/rss/articles/CBMi-wFBVV95cUxQbW52aDY2NGRURUUzTVVyaTBTNlB1LXdlR2M5VnkwU0tpdVdEX2h5X3QtS2VWaGkxWE5xdFp6ZkFvMmdWY2tCcXpwT2dQSEpFVVNFVmZvSlhFc1otcnFYZXdjR0NTbEVLZm9pSm84QnBKTndCdUNUT2JMTFhzcFlHOVBxdnUzeG1SX2dMbnA1VENwcFdVdGtuS0JGbkpUaFpLZ01icUI3MTFRc284SXdQYy1lMWlJdEswNndpb2VnWGVWcGlkTXRYZTZ5emFsU0xUeFZMV1BNTkVzUFQ4X0lYbktsZGtfV2xIYWcxSXpOZVByeHhuNVRMSGVPOA?oc=5",
+      "fecha": "2026-12-23T10:30:28.000Z",
+      "tema": "adif"
+    },
+    {
+      "titulo": "El tren complica la vuelta a casa por Navidad: \"Más de 50 minutos parados entre Madrid y Albacete\"",
+      "medio": "El Digital de Albacete",
+      "enlace": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxNY1pGeE1RQkFrRUZMcklKVGVyNEFkLXhydzljTGhrUTQzR0JVbUoyUFpRaWtjZW84SWJsNzFHcWxubk9vbkNkWm94czQ0dzgxWkdtWUFNOGV1b2JQVmFNYXZXemxDZzRvLUVfcVA0MTUtREdMb1VIaXpHZDRidm9la3poYmZxWnNJWDdteG1tcnhJalZlSW4zbzAtaGtiTGxaN1B6MkJRdmJuMk5oakNCT05NQ1hENkp3SlYxdlhZY0pqVERNNWZEWXl3eXRkR0JsdDFZbmcwTjItQk0?oc=5",
+      "fecha": "2026-12-23T09:49:39.000Z",
+      "tema": "zona"
+    },
+    {
+      "titulo": "Una incidencia deja parado un tren entre Cuenca y Madrid: los detalles",
+      "medio": "El Digital de Cuenca",
+      "enlace": "https://news.google.com/rss/articles/CBMisAFBVV95cUxObFA1YUpJazJ1bzJvN3BCN01MQ0NkNEdkVzlFay1LU0o3clJreEtwMkllVXdEbzhiSTlBSlA5S3lUUlpvUDZXSzRsWVpNcm1Nc3IzcGpsZTJMSThlOG5TU25mWmlRT0RlSWFpQXljMXkwWjhNT04wT3ppQ1lBS3daS1hua1hyWjJMNXlzYndBenk3aFQzdlRoZEc5Y3VfcVdQSzktVVE2SFZMbWxEcC1rbQ?oc=5",
+      "fecha": "2026-12-23T09:29:35.000Z",
+      "tema": "zona"
+    },
+    {
+      "titulo": "Retrasos en los trenes de alta velocidad entre Madrid, Comunitat Valenciana y Murcia por una incidencia de señalización en Castilla-La Mancha",
+      "medio": "El Confidencial",
+      "enlace": "https://news.google.com/rss/articles/CBMipwFBVV95cUxOckpWaDhKc2M5T3dFd1FNMVBwbnFvaFFzRTJiOFlTZzVrODZzSnlmOFlMZVgyOUdpejhpem5CR1pFeWtybjl2NkxTdVJpbERHSUdBR1poMkxROE1UOUJfaHVXcEhfblNiT3dBdWdpNFNKejNmZEQ1SXN5cUdXelR5U1RqeVRXRUpReFlDQzFubjVITHBPSUhqZ3FPM3JTWDRaNG5oU3owcw?oc=5",
+      "fecha": "2026-12-23T08:58:00.000Z",
+      "tema": "zona"
+    },
+    {
+      "titulo": "La Fiscalía Europea pone el foco en el expresidente de Adif de Sánchez por presuntos amaños de 50 millones",
+      "medio": "EDATV News",
+      "enlace": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNTjhqUXo2cUJqanRKMTE5U0VGQVJRajF0bVdQVjVWYzM0RVlDZVR6ZEtJUUNGTkFtZkFYRjNGYzRFUUltUk41M2hvZ1VMZWZJSWo5bEU4aDE5d1h6SVo1NFREWWttd2NZdkZFZHoyb2VQeWhscWdZcXJIYnpoc3JrTHVRd2ZPTDdDd09zZHd1T0Y5Q2dvR0NpZXZLbENrUXNMSkRqaG1OdmFFY0xlN2c?oc=5",
+      "fecha": "2026-12-23T08:40:00.000Z",
+      "tema": "adif"
+    },
+    {
+      "titulo": "Adif avanza en los trabajos de integración del ferrocarril en Montcada i Reixac",
+      "medio": "Adif",
+      "enlace": "https://news.google.com/rss/articles/CBMilgFBVV95cUxQM3hla0R4TVR1NDRQcURWTnpWcU4xa1p1cE5hcExVV1lYYXZiOXFmNS13WHVab09Dd1NXcHEzejBYbDc3ai1FenktSmdFLVJ6eDNaamY4Y2xqZjN4SHB4dDBIOTN4RFBlMjB2Ql9kbHNacy05S1k0UHJ3ZnBTdUFrcXNUMGk3ME5sWDdhb2w4SVNXcm5hT0E?oc=5",
+      "fecha": "2026-12-23T08:35:05.000Z",
+      "tema": "adif"
+    },
+    {
+      "titulo": "El choque de un tren contra un árbol obliga a cortar durante seis horas la R3 de Rodalies",
+      "medio": "The Objective",
+      "enlace": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOYXhhQnFhVzR6Q3h3SHVITEJZaWVlUERHRmI2ZWcxSDdVTlE4TzZQNXBDbmpvTGI4aVg5ZEVIUGtxd0pmZG1mNDcwYUhjV3IzYm5QbmdmbnpQRmJBMEpGUmd3eUxhZXd0dDA1bkhubUtkWDJhOU1jVkszczVscmtubnBlaTFybjBHTGk3N1lndmtCMmcxSWFrNzY0OENtZWvSAZ8BQVVfeXFMTmF4YUJxYVc0ekN4d0h1SExCWWllZVBER0ZiNmVnMUg3VU5ROE82UDVwQ25qb0xiOGlYOWRFSFBrcXdKZmRtZjQ3MGFIY1dyM2JuUG5nZm56UEZiQTBKRlJnd3lMYWV3dHQwNW5Ibm1LZFgyYTlNY1ZLM3M1bHJrbm5wZWkxcm4wR0xpNzdZZ3ZrQjJnMUlhazc2NDhDbWVr?oc=5",
+      "fecha": "2026-12-23T07:15:09.000Z",
+      "tema": "zona"
+    },
     {
       "titulo": "Arlanzón mueve 15.000 € para sus fiestas y el museo ferroviario",
       "medio": "boletinbien.com",
@@ -34,55 +83,6 @@
       "medio": "lareferencia.net",
       "enlace": "https://news.google.com/rss/articles/CBMi1wFBVV95cUxOSHF5dHBFMU1uVktFU0JoMVVkWXgzNlVsMDBTdFhWWUVKMTRGRERJcjE1bWxVR21reXBZZjk3aGZGNjhSXy0zVjRoaHQxWmJBaHFsSXdwLV9UR3RDTm5BV3NqSkNyUEZzQ0dMa0M0bzZFYnBzRVhOdTVqU0xRckxFd2ZLa2hCZmV6cDJISzdFTkdOVWFWUmhIUnBMSGoydENTNHJEbGtWLUJwaXFCbHhkLU1qQllHdnpydEtOY3FwY191SUMxaTRwQjBuLWtLVnVaWjNHZThFVQ?oc=5",
       "fecha": "2026-12-23T04:23:11.000Z",
-      "tema": "zona"
-    },
-    {
-      "titulo": "Tarancón pide a Adif que estudie la viabilidad de incluirle en la red ferroviaria de Alta Velocidad",
-      "medio": "Voces de Cuenca",
-      "enlace": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNZzczSHlkWk5yUm01LUZFRGs1NGMtczN2UW9CXzJfeG03aWZjVlRWQS1hRTlpTHo0N1FNMVdRUzJ0cFVCb1BJZ2R1bWJ6OG9GTGFXU1gyMmsxdzJNMnkzdTRxY2p3VUZyUkZxcHNUOW1pSGgteGlFaXdMYlZ5NlVZMDBheVNWdGlCZW1jTUhERDVnQXRJZnN5WW55R3B5UUx2LUNWZjhCQWI5SmpZbEhCTzAzUUNVZmxsLTViQjFCOXNyNncwS2Q2U0pmYnhVRzFJaW1nWDllbmhudnVYU3RoTldoNA?oc=5",
-      "fecha": "2026-12-22T20:52:23.000Z",
-      "tema": "adif"
-    },
-    {
-      "titulo": "Adif fija el 2027 como el año para reanudar las obras del soterramiento a la altura del socavón de Vallbona",
-      "medio": "La Ciutat",
-      "enlace": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxOclA3cEJzMkViZWpTRlZXVXRKa25SdmcwTmhyNTNkR0xZb2g5UlptLXV1clFRNjBfc0V3UWFCQlVBRWV3STFBc1dkaGZRZ09QRFVnTkhBZ2E0Tm0tSUt0T3JuVUpWTmxObFNxMUxsUnI3cTA3ZGpfSS1iZjZnRlQxX2RfS0psWDMyN1dXUHlqc1N2RjBscy10a0NtbGVkWHFsanVPMTZpQzVocjhUWGw3QjRDMzlEblJPTTFNUXdmaUQxc3c5b0JsY3dqSmFqOUVlVFHSAdcBQVVfeXFMTWF1T0NGMDRLYlUtVS12bGRXY2NyWDBfdGctSkFxUGtNSFhvdV9ORWlxbEVMOG00VHBST0RBdTN4ZThXN1VkYTktQ29MMDZzSl9TbGVyUVVsV1B0dE91SzQ5VkRiTGZ2T2liMFU3X0RmT0NfYWZ1RHF2Ukd1U25ja0haZlBCTWVOTXZ2S2tQTFlMZlQ5UF9XSVkwU01yR05zZjJsaXgxMWFIWl9QbmE3SFBNMUoyU1I2YmZvZzdKVmszaW51VnBubEZ2aV90cUU4cWRyd2V1bHc?oc=5",
-      "fecha": "2026-12-22T19:47:07.000Z",
-      "tema": "adif"
-    },
-    {
-      "titulo": "Renfe y Adif han ejecutado menos de la mitad del plan de Rodalies",
-      "medio": "El Periódico",
-      "enlace": "https://news.google.com/rss/articles/CBMizAFBVV95cUxQMnNvNFZsb0NkWWZ2YUlSQWdfcG1mRlhXN0l0bTRxY3pZTTFoQnJSUW0zdl9faE1Ja0VaMzFKTGc2MTMwUXIxWHloUVZEZUxYa0tKX2tIQTItQk5JUkJCalJuMV9sWWtYR2tkUXBublBZQjlzcDBtelpxdEg2dWZoYk43NGg5azRPdTFRQkhjSGVjY1ZXc2RnNnBwVHdibVd0VVZkal80NklOYWFRQl83ZXdVdnY1MzhMYlJqemo2aVdta0VtTkJjNmlmLUjSAcwBQVVfeXFMTUlDT1E4TFBrcGJ3S1d0VjV6N3Y5Z0lGX1NmZV9Jb1FicEQwb1B1ZlZjOWlBemxpMjBVdFU1ZHozVHpuelRKU2tzVWhkaEZaTHA1TWhVaXBaTFNMYXVQM2ZzT1VYQlliSFdPYWZaSEJ5TU5EbzhBRVJ5R2xXNms4UU83MjZUeGtfOE9FUjNYaHlXdWllNmNxOExHOGVLb0k0Y2YxU0FHTVI0ellyaDNrRDVQY0pnRWRxYVc1TkU4b2NybVNfWGE0aTVKWE9G?oc=5",
-      "fecha": "2026-12-22T19:43:31.000Z",
-      "tema": "adif"
-    },
-    {
-      "titulo": "La investigación del accidente ferroviario de Urda vuelve a prolongar el secreto de sumario: esta es la nueva fecha",
-      "medio": "El Digital de Albacete",
-      "enlace": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxQSDZOMGhmZUM3R1BlZWh0TG5maDZPREZ1UV9ULS1BRFJnenFzZUp6OVdHVzdmeVVTSmlpVVJscEJ3SmRhNUhEc2Q1TFdHNWpndWp1bUlGQlZucUxVa0R4QXZGbmd4X2kzVlBiMVQ5UWFLVGhCNloyQUR4d0VUU2MtTWZsdGo1VUpBdnc4S1RPbHRpeFZzWDAyb1lkYmIzaVF4QzB4Q1RaZDU4VTNMY0RjaE9yY0dESGE1eVhKdTA2bE81RHctV2F3a0F2bXVaYWduQm1lMDJEQjJmd2lyV0tjeUdkWkJtUzR2a0FSQXNUTlp2Q3Fx?oc=5",
-      "fecha": "2026-12-22T16:38:08.000Z",
-      "tema": "zona"
-    },
-    {
-      "titulo": "Ciberataque a Renfe: qué hacer si has comprado billetes y qué se ha filtrado",
-      "medio": "Blogthinkbig.com",
-      "enlace": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOQTdiWnlBRl9tTFpVLU1PZVNJeUk1UDhsaExuazJSLXdHeVFEVTFTd3NSX2hpNTZtUlVZcXJ3SjFxMEc5WjR6ZS1jQ1JPMlJsOUhjS0g2WWJDOU5NTHdNVXFsR2VIZENZVExOSzZXMkFBNEtNN1ZJMkJkZ2J3eEZkYU5EOENONzZR?oc=5",
-      "fecha": "2026-12-22T08:32:06.000Z",
-      "tema": "zona"
-    },
-    {
-      "titulo": "El Gobierno licita sobre el pitido final las obras de la nueva estación de la Sagrera",
-      "medio": "La Vanguardia",
-      "enlace": "https://news.google.com/rss/articles/CBMiywFBVV95cUxPekk4SUtzbEhQTTR2eWUwWHFKejczY0twNW9vWVM5OE9ub0JHRTQ1U3A2OG5PWkt3Z3ZIU2lZd2RQM1Z0WGh6N3RXRzBNYUxHUGsyaHNfWEptWGlKd2hFQUpzRWtoQnZwQnNEbDUzVGlSRmI0RG5Kd0N0ZUlWQ2dmWlRoazgydGFKaUZvWHItTDlleTNiWlRhcERmYzZJel84VDNXOFBBZWxmWlZCVUljOHZuQzZoQnJGdjZXX1dkekFTMElKQS0xVlVXTdIB0AFBVV95cUxOUlJISjVLUllTbTJYcmZRcVBydDRJQkQtM0JqNC1FT29ZZlVWTVlFbzdxd3ZXVl9PclQzODV3ejc2YThYenV2NTlBV1pZdUhrLV95TUZnODZIYmlBREZva2JuTW5kTldEbFJuTlhvOWtCLW1OOEVOZkVaaTlsb3ZpNVV0WVY2STMwN0VRaFNnNDYwRXVMNEtUeVFYajZpcmpuSTNwRkt3R0Q3LTBlWTlYbFpZMmo1cGVBUlBILV91NWthY1EzaHdMa0UyZEcteVBJ?oc=5",
-      "fecha": "2026-12-21T15:20:59.000Z",
-      "tema": "zona"
-    },
-    {
-      "titulo": "El Gobierno aprueba la compra de 348 vagones por más de 130 millones para la red ferroviaria",
-      "medio": "Diario en Positivo",
-      "enlace": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxNVnJuNWhiR2ZCVDNZSzYxTFdSX1NtejRxb1VnYjlCNG9WMzFVcS1YcFVMT05VZFRKYndxSm0zOHJZMlVIeU82TFBhWmdrT1kta2hQcjlQNHJSaEdFY2RMZkRsYTc4TmFQSS0xcEFSSENUS2ExXzZYSmV0ajJnRmFYcDByYkFzYVItZFB6TjFzZGszY3NFanFGcmN5TnAwUkhpbmFtaURubXU4QnJOdjVVMWhJcExMNjNwNTZOZElidjJ3YTRKUzllU2tiOWZvNXdieEhmQXY0VzNFUzJkYjdRZElaTUxLVlhqTXRVVHVR0gHzAUFVX3lxTFBUbHoydHlhejFzN2xHbXdHRkp1NVBmd1JEMV84TlZWQ1RlSTZkNGdrQVhpYUZHMUlXRTU4eS1fbEx2N0VVT0VnbWdnZnloUURjYnhsYjRrcW1MSU1tWklSYXBlVGV2a1R4Z01ZSUMxTGw4eDZaVmFTU3ktUEJqQXhyQXBUSmhMMDdGUXNTM0hBWndoaE9waXR2Yk5YU25aWTdTdDA2ZkpJQWpuMDBIVTNLdTdnOGJNUUhqUXgwaXZuV3JEd0FQQTJoNmpobUw0MWp4Z3JNU2UxQWpuT0Niam1HdWZabmZLREhRc3JOZXVQeUg1OA?oc=5",
-      "fecha": "2026-12-21T13:07:18.000Z",
       "tema": "zona"
     },
     {
