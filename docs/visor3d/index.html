@@ -498,6 +498,7 @@ import { crearOrtofoto3D } from './js/ortofoto.js';
 import { crearPosproceso, marcarColorDefinitivo } from './js/postproceso.js';
 import { COLOR_ORTO, conHuecos, crearTerreno, setDetalleSuelo } from './js/terreno.js';
 import { crearMateriales } from './js/materiales.js';
+import { cargarTexturasMundo, crearCielosReflejo, setNocheFachadas, setRelieveMundo } from './js/pbr-mundo.js';
 import { crearGestorTeselas } from './js/tesela.js';
 import { fmtPk, parsearPk, lonlatAUTM, utmALonlat } from './js/proyeccion.js';
 import { crearEje3D } from './js/eje3d.js';
@@ -689,6 +690,17 @@ cont.appendChild(render.domElement);
   escena.environment = pmrem.fromEquirectangular(texEq).texture;
   texEq.dispose(); pmrem.dispose();
 }
+// En cuanto llega el cielo fotográfico de la hora sustituye al pintado (misma luminancia media, para no desajustar las luces).
+// De noche se queda el pintado.
+const entornoPintado = escena.environment;
+const cieloReflejo = params.has('sinTexturas') ? () => null : crearCielosReflejo({ render, alLlegar: () => {
+  ponerEntorno();
+  if (params.has('pausaLoop') && controlesListos) renderizarEscena();
+} });
+function ponerEntorno() {
+  const hora = horaSol === 'noche' ? null : (climaActual !== 'despejado' && climaActual !== 'bruma' ? 'cubierto' : (horaSol === 'dia' ? 'dia' : 'bajo'));
+  escena.environment = (hora && cieloReflejo(hora)) || entornoPintado;
+}
 
 const renderEtq = new CSS2DRenderer();
 let ordenEtiquetas = null;   // se crea con el DOM listo (js/etiquetas.js)
@@ -746,7 +758,11 @@ let _matCarrilCabezaRef = null;
 let conosCamaraActivos = false;
 let fpsSuave = 60;
 let calidadGrafica = prefsVisor.calidadGrafica || 'alta';
-const ajustarDetalleSuelo = () => setDetalleSuelo(esGpuSoftware || calidadGrafica === 'baja' || params.has('sinDetalle') ? 0 : 1);
+const ajustarDetalleSuelo = () => {
+  const v = esGpuSoftware || calidadGrafica === 'baja' || params.has('sinDetalle') ? 0 : 1;
+  setDetalleSuelo(v);
+  setRelieveMundo(v);
+};
 ajustarDetalleSuelo();
 let controlesListos = false;
 sol.castShadow = true;
@@ -884,6 +900,8 @@ function aplicarTema() {
     SOL_DESVIO.set(tm.desvio[0], tm.desvio[1], tm.desvio[2]);
   }
   solUltimoTarget.set(Infinity, 0, 0);
+  setNocheFachadas(modoNoche ? 1 : 0);
+  ponerEntorno();
 
   // Día despejado: cielo totalmente azul y luminoso (cúpula con degradado propio; el shader Sky sale casi blanco con esta exposición)
   const cieloAzul = !modoNoche && horaSol === 'dia' && climaActual === 'despejado';
@@ -1013,6 +1031,18 @@ _matCarrilCabezaRef = matCarrilCabeza;
 // ---- Árboles y cubiertas del entorno real ----
 const ARB = crearArboles();
 const matTejaArabe = crearMatTejaArabe();
+// Texturas fotográficas (js/pbr-mundo.js): solo aspecto; si no llegan, quedan los materiales procedurales
+const mundo = await cargarTexturasMundo({ anisotropia: Math.min(8, render.capabilities.getMaxAnisotropy()), desactivado: params.has('sinTexturas') });
+const matFachada = mundo.activas ? mundo.texturizar(new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), 'revoco', { base: '#c9bfae', color: 0.55, relieve: 0.5, lado: 2.2, fachada: true }) : matEdifCivil;
+mundo.texturizar(matBalasto, 'balasto', { base: '#625e59', contraste: 1.7, oxido: true });
+mundo.texturizar(matSubbalasto, 'zahorra', { base: '#a99e8b', color: 0.8 });
+mundo.texturizar(matHormigonViad, 'hormigon', { color: 0.8, chorretones: true });
+mundo.texturizar(matTraviesa, 'hormigon', { color: 0.6, lado: 1.1 });
+mundo.texturizar(matCubiertaPlana, 'zahorra', { color: 0.5, relieve: 0.6 });
+mundo.texturizar(matEdifCivil, 'revoco', { color: 0.5, relieve: 0.5, lado: 2.2 });
+mundo.texturizar(MAT_EST.anden, 'hormigon', { color: 0.7 });
+mundo.texturizar(MAT_ALI.anden, 'hormigon', { color: 0.7 });
+if (mundo.activas) mundo.texturizar(matTejaArabe, 'teja', { base: '#8a5540', lado: 2.5 / 1.76, uv: true });
 
 const capasMeta = Object.fromEntries(meta.capas.map((c) => [c.id, c]));
 const gruposVisibles = Object.fromEntries(meta.grupos.map((g) => [g.id, g.id !== 'terreno']));
@@ -1347,7 +1377,7 @@ const { teselasCargadas, caminosPorKm, grupoTeselas, cargarTeselaKm, gestionarSt
   RUTA, meta, capasMeta, gruposVisibles, entornoKms,
   escena, Eje3D, Catenaria, MdtCorredor, HashCotas, W,
   cotaTerrenoUTM, actualizarVentanaTerreno, invalidarTerrenoEnCaja,
-  MODELOS, ARB, matTejaArabe,
+  MODELOS, ARB, matTejaArabe, matFachada, texturizar: mundo.texturizar,
   PK_TERMINAL, viasCartografia, VIADUCTOS_REALES, viaductoReal, PERFIL_VIADUCTO, PERFIL_CAJON_VIAD,
   ESTACION_VILLENA, enZonaEstacion, PASOS_INF, PASOS_SUP, enPasoSuperior, RAMALES,
   CENTROS_TRACCION_CORREDOR, edificiosPorKm, COLOR_CAT_EDIF, fichaElemento,

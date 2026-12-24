@@ -1,0 +1,76 @@
+{
+ "licencia": "CC0 1.0 (Poly Haven)",
+ "juegos": {
+  "balasto": {
+   "origen": "https://polyhaven.com/a/gravel_stones",
+   "lado": 2.0,
+   "media": [
+    0.0809,
+    0.0799,
+    0.0752
+   ],
+   "rugosidad": 0.78
+  },
+  "zahorra": {
+   "origen": "https://polyhaven.com/a/gravel_floor_02",
+   "lado": 2.0,
+   "media": [
+    0.4237,
+    0.4023,
+    0.3473
+   ],
+   "rugosidad": 0.473
+  },
+  "hormigon": {
+   "origen": "https://polyhaven.com/a/concrete_wall_008",
+   "lado": 2.71,
+   "media": [
+    0.2664,
+    0.2371,
+    0.1618
+   ],
+   "rugosidad": 0.737
+  },
+  "asfalto": {
+   "origen": "https://polyhaven.com/a/asphalt_04",
+   "lado": 4.04,
+   "media": [
+    0.2403,
+    0.2245,
+    0.2126
+   ],
+   "rugosidad": 0.931
+  },
+  "teja": {
+   "origen": "https://polyhaven.com/a/clay_roof_tiles_02",
+   "lado": 2.5,
+   "media": [
+    0.3108,
+    0.0864,
+    0.0269
+   ],
+   "rugosidad": 0.915
+  },
+  "revoco": {
+   "origen": "https://polyhaven.com/a/grey_plaster_03",
+   "lado": 1.0,
+   "media": [
+    0.3236,
+    0.2487,
+    0.1647
+   ],
+   "rugosidad": 0.589
+  }
+ },
+ "cielos": {
+  "dia": {
+   "origen": "https://polyhaven.com/a/qwantani_noon_puresky"
+  },
+  "bajo": {
+   "origen": "https://polyhaven.com/a/qwantani_sunset_puresky"
+  },
+  "cubierto": {
+   "origen": "https://polyhaven.com/a/kloofendal_overcast_puresky"
+  }
+ }
+}

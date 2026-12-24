@@ -89,6 +89,10 @@ export class Malla {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     if (conUV) g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    if (this.edif) {   // datos de fachada (pbr-mundo.js); lo que no se marcó queda liso
+      while (this.edif.length < this.pos.length) this.edif.push(0, 0, 3);
+      g.setAttribute('aEdif', new THREE.Float32BufferAttribute(this.edif, 3));
+    }
     g.setIndex(this.idx);
     g.computeVertexNormals();
     return g;

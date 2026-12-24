@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { datosFachada, marcarEdificio, vestirFachada } from './pbr-mundo.js';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { fmtPk, lonlatAUTM, utmALonlat } from './proyeccion.js';
 import { Malla, cinta, extruirSeccion, cajaOrientada, prisma, lamina, rectMinimo, cubiertaInclinada } from './geometria.js';
@@ -10,12 +11,19 @@ import { origen as declarar } from './origen.js';
 
 export function crearGestorTeselas(ctx) {
   const {
-    RUTA, meta, capasMeta, gruposVisibles, entornoKms, escena, Eje3D, Catenaria, MdtCorredor, HashCotas, W, cotaTerrenoUTM, actualizarVentanaTerreno, invalidarTerrenoEnCaja, MODELOS, ARB, matTejaArabe, PK_TERMINAL, viasCartografia, VIADUCTOS_REALES, viaductoReal, PERFIL_VIADUCTO, PERFIL_CAJON_VIAD, ESTACION_VILLENA, enZonaEstacion, PASOS_INF, PASOS_SUP, enPasoSuperior, RAMALES, CENTROS_TRACCION_CORREDOR, edificiosPorKm, COLOR_CAT_EDIF, fichaElemento, datosDePunto, mostrarFicha, ALTO_VALLA, mat, MAT_ALI, GEO_ROTULO, MAT_EST, valla, vallaRecinto, MAT_MALLA_VALLA, MAT_PUERTA_VALLA, matFoco, matBalizaRoja, matLumTunel, matSalidaEmerg, matCobreContacto, matBalasto, matSubbalasto, matCanaleta, matHormigonViad, matTunelBoveda, matEdifCivil, matEdifTecnico, matCubiertaPlana, matAndenGranito, matCarrilAlma, matCarrilCabeza, MAT_GRAPA, MAT_PLACA_GUIA, MAT_TIRAFONDO, carrilUIC60, matTraviesa, GEO,
+    RUTA, meta, capasMeta, gruposVisibles, entornoKms, escena, Eje3D, Catenaria, MdtCorredor, HashCotas, W, cotaTerrenoUTM, actualizarVentanaTerreno, invalidarTerrenoEnCaja, MODELOS, ARB, matTejaArabe, PK_TERMINAL, viasCartografia, VIADUCTOS_REALES, viaductoReal, PERFIL_VIADUCTO, PERFIL_CAJON_VIAD, ESTACION_VILLENA, enZonaEstacion, PASOS_INF, PASOS_SUP, enPasoSuperior, RAMALES, CENTROS_TRACCION_CORREDOR, edificiosPorKm, COLOR_CAT_EDIF, fichaElemento, datosDePunto, mostrarFicha, ALTO_VALLA, mat, MAT_ALI, GEO_ROTULO, MAT_EST, valla, vallaRecinto, MAT_MALLA_VALLA, MAT_PUERTA_VALLA, matFoco, matBalizaRoja, matLumTunel, matSalidaEmerg, matCobreContacto, matBalasto, matSubbalasto, matCanaleta, matHormigonViad, matTunelBoveda, matFachada, texturizar, matEdifCivil, matEdifTecnico, matCubiertaPlana, matAndenGranito, matCarrilAlma, matCarrilCabeza, MAT_GRAPA, MAT_PLACA_GUIA, MAT_TIRAFONDO, carrilUIC60, matTraviesa, GEO,
   } = ctx;
 
   // Pilas de viaductos y pasos superiores: mismo hormigón visto pero en gris (el del tablero tira a beige)
   const matHormigonPila = matHormigonViad.clone();
   matHormigonPila.color.set('#a3abb4');
+  // Los mat() van cacheados por color y opciones: cada uno de estos lleva una marca propia para no texturizar otros iguales
+  const matFirme = texturizar(new THREE.MeshStandardMaterial({ color: '#4a4b4c', roughness: 0.92, side: THREE.DoubleSide }), 'asfalto', { color: 0.9 });
+  const matAsfalto = matFirme.clone();
+  Object.assign(matAsfalto, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  const matZahorraPI = texturizar(new THREE.MeshStandardMaterial({ color: '#a8987c', roughness: 0.95, side: THREE.DoubleSide }), 'zahorra');
+  const matGravaCT = texturizar(new THREE.MeshStandardMaterial({ color: '#a99d87', roughness: 1, side: THREE.DoubleSide }), 'zahorra');
+  for (const m of [matHormigonPila, matFirme, matAsfalto, matZahorraPI, matGravaCT]) m.userData.compartida = true;
   const cacheMatHilos = new Map();
   // Eje de vía más alejado a cada lado (cada 10 m de PK) donde hay apartados: scripts/derivar-ejes-via.mjs
   const distASegmento = (E, N, a, b) => {
@@ -727,7 +735,7 @@ export function crearGestorTeselas(ctx) {
               + `Sobre las vías (proyección de la plataforma más 8 m a cada lado), detector de caída de objetos (DCO): panel de lamas, malla, panel superior inclinado hacia la vía y dos circuitos de fibra óptica que se cortan si un objeto abate la barrera.`,
           };
           for (const [m, material, sombra] of [
-            [mTab, matHormigonPila, true], [mPilaPs, matHormigonPila, true], [mFirme, mat('#3b4048', 1, { roughness: 0.9 }), false], [mPret, matHormigonViad, true],
+            [mTab, matHormigonPila, true], [mPilaPs, matHormigonPila, true], [mFirme, matFirme, false], [mPret, matHormigonViad, true],
             [mMarcas, mat('#f1f5f9', 1, { roughness: 0.5 }), false],
             [mDcoLamas, mat('#2f4d3b', 1, { roughness: 0.6, metalness: 0.3 }), true],
             [mDcoMalla, mat('#cfd6d8', 0.32, { roughness: 0.6, depthWrite: false }), false],
@@ -2567,6 +2575,7 @@ export function crearGestorTeselas(ctx) {
         const cel = celdaEnt(cxL / (anillo.length - 1), czL / (anillo.length - 1));
         cel.ySum += y0; cel.yN++; cel.nEdif++;
         const mEdifReal = cel.mEdif, mTejaReal = cel.mTeja, mAzoteaReal = cel.mAzotea;
+        const iMuro = mEdifReal.pos.length / 3;
         prisma(mEdifReal, anillo, y0, y1);
         // Cubierta (Catastro no la da): teja a dos o cuatro aguas en las casas bajas y casi rectangulares;
         // azotea con peto en naves grandes, bloques y plantas irregulares
@@ -2574,27 +2583,38 @@ export function crearGestorTeselas(ctx) {
         for (let i = 0; i < anillo.length - 1; i++) areaPol += anillo[i][0] * anillo[i + 1][1] - anillo[i + 1][0] * anillo[i][1];
         areaPol = Math.abs(areaPol) / 2;
         const rect = rectMinimo(anillo), azar = hash2(cE, cN);
+        const fachada = datosFachada({ alto: ed.h * 0.1, plantas: ed.pl, area: areaPol });
+        vestirFachada(mEdifReal, iMuro, anillo, fachada, azar);
+        const iRemate = mEdifReal.pos.length / 3;
         const inclinada = rect && ed.h <= 90 && areaPol < 650 && areaPol / rect.area > 0.82 && rect.B > 1.5 && azar < 0.8;
         if (inclinada) {
           cubiertaInclinada(mEdifReal, mTejaReal, rect, y1, azar < 0.45 ? 'dos' : 'cuatro');
         } else {
+          const iAz = mAzoteaReal.pos.length / 3;
           lamina(mAzoteaReal, anillo, y1 + 0.02);
+          marcarEdificio(mAzoteaReal, iAz, azar, 2);
           // Peto perimetral de 50 cm: solo paredes (la tapa de prisma() taparía la azotea)
           for (let i = 0; i < anillo.length - 1; i++) {
             const [xa, za] = anillo[i], [xb, zb] = anillo[i + 1], u = Math.hypot(xb - xa, zb - za) / 5.2;
             mEdifReal.quad(mEdifReal.v(xa, y1, za, 0, 0), mEdifReal.v(xb, y1, zb, u, 0), mEdifReal.v(xb, y1 + 0.5, zb, u, 0.09), mEdifReal.v(xa, y1 + 0.5, za, 0, 0.09));
           }
         }
+        // Hastiales y petos: del color de la fachada pero sin huecos (celda 0 de ancho nulo)
+        for (let i = iRemate; i < mEdifReal.pos.length / 3; i++) { mEdifReal.uv[i * 2] = 0; mEdifReal.uv[i * 2 + 1] = 1; }
+        marcarEdificio(mEdifReal, iRemate, azar, fachada.tipo, fachada.planta);
+        const iMedio = cel.mSimple.pos.length / 3;
         // Nivel medio: caja del rectángulo mínimo (o la huella con la mitad de vértices si no es rectangular)
         if (rect && areaPol / rect.area > 0.7) {
           const P = (s, t) => [s * rect.ux - t * rect.uz, s * rect.uz + t * rect.ux];
           const caja = [P(rect.sc - rect.A, rect.tc - rect.B), P(rect.sc + rect.A, rect.tc - rect.B), P(rect.sc + rect.A, rect.tc + rect.B), P(rect.sc - rect.A, rect.tc + rect.B)];
           caja.push(caja[0]);
           prisma(cel.mSimple, caja, y0, y1);
+          vestirFachada(cel.mSimple, iMedio, caja, fachada, azar);
         } else {
           const red = anillo.length > 13 ? anillo.filter((_, i) => i % 2 === 0) : anillo.slice();
           if (red[red.length - 1] !== red[0]) red.push(red[0]);
           prisma(cel.mSimple, red, y0, y1);
+          vestirFachada(cel.mSimple, iMedio, red, fachada, azar);
         }
         nEdifReal++;
       }
@@ -2648,9 +2668,9 @@ export function crearGestorTeselas(ctx) {
       // Montaje de las celdas: un THREE.LOD por celda y por familia (edificios en su grupo, árboles en el de entorno)
       const fichaEd = {
         capa: 'Edificios',
-        origen: declarar('fuente', 'Catastro INSPIRE (huella y plantas) y LiDAR PNOA del IGN (altura)', 'cubierta'),
+        origen: declarar('fuente', 'Catastro INSPIRE (huella y plantas) y LiDAR PNOA del IGN (altura)', 'cubierta, ventanas y color de fachada'),
         nombre: 'Edificaciones del entorno (Catastro)',
-        info: `${nEdifReal} edificios en este kilómetro: huella y plantas de Catastro INSPIRE, altura medida con el LiDAR PNOA del IGN (MDS normalizado de edificación, 2,5 m). La cubierta es supuesta.`,
+        info: `${nEdifReal} edificios en este kilómetro: huella y plantas de Catastro INSPIRE, altura medida con el LiDAR PNOA del IGN (MDS normalizado de edificación, 2,5 m). La cubierta, las ventanas y el color de las fachadas son supuestos.`,
       };
       const fichaArb = {
         capa: 'Entorno',
@@ -2688,10 +2708,10 @@ export function crearGestorTeselas(ctx) {
         const cy = c.yN ? c.ySum / c.yN : 0;
         if (c.nEdif && grupos.edificios) {
           const cerca = new THREE.Group(), media = new THREE.Group();
-          for (const [m, mat] of [[c.mEdif, matEdifCivil], [c.mTeja, matTejaArabe], [c.mAzotea, matCubiertaPlana]]) {
+          for (const [m, mat] of [[c.mEdif, matFachada], [c.mTeja, matTejaArabe], [c.mAzotea, matFachada]]) {
             if (!m.vacia) cerca.add(mallaCelda(m, mat, c, cy, sombraEdif));
           }
-          if (!c.mSimple.vacia) media.add(mallaCelda(c.mSimple, matEdifCivil, c, cy, false));
+          if (!c.mSimple.vacia) media.add(mallaCelda(c.mSimple, matFachada, c, cy, false));
           const lod = new THREE.LOD();
           lod.addLevel(cerca, 0);
           lod.addLevel(media, LOD_EDIF_MEDIO);
@@ -2772,8 +2792,8 @@ export function crearGestorTeselas(ctx) {
       addMalla(mCanaleta, matCanaleta, 'plataforma', '050150', false, true);
       addMalla(mCuneta, mat('#9ba3ab'), 'plataforma', '010127', false, true);
       // Desfase de profundidad: el asfalto se dibuja sobre el terreno coplanario sin que este asome a trozos
-      addMalla(mAsfalto, mat('#3b4048', 1, { roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 'viales', '050197', false, true);
-      addMalla(mZahorraPI, mat('#a8987c', 1, { roughness: 0.95 }), 'estructuras', '050135', false, true);
+      addMalla(mAsfalto, matAsfalto, 'viales', '050197', false, true);
+      addMalla(mZahorraPI, matZahorraPI, 'estructuras', '050135', false, true);
       addMalla(mMarcaVial, mat('#f1f5f9', 1, { roughness: 0.5 }), 'viales', '050197');
       addMalla(mMallaAntivand, mat('#1d4ed8', 0.62, { metalness: 0.3, roughness: 0.4 }), 'estructuras', '050197');
       addMalla(mBionda, mat('#aeb7c2', 1, { metalness: 0.72, roughness: 0.32 }), 'viales', '040243');
@@ -2796,7 +2816,7 @@ export function crearGestorTeselas(ctx) {
       addMalla(mCT.panel, mat('#eeede8', 1, { roughness: 0.82 }), 'estructuras', '050012', true);
       addMalla(mCT.junta, mat('#c7c6c0', 1, { roughness: 0.9 }), 'estructuras', '050012');
       addMalla(mCT.puerta, mat('#4b5157', 1, { metalness: 0.45, roughness: 0.5 }), 'estructuras', '050012', true);
-      addMalla(mCT.grava, mat('#a99d87', 1, { roughness: 1 }), 'estructuras', '050012');
+      addMalla(mCT.grava, matGravaCT, 'estructuras', '050012');
       addMalla(mCT.bloque, mat('#8f8578', 1, { roughness: 0.92 }), 'estructuras', '050012', true);
       addMalla(mCT.trafo, mat('#3d6b8f', 1, { metalness: 0.4, roughness: 0.45 }), 'estructuras', '050012', true);
       addMalla(mCT.aisladorGris, mat('#9aa1a8', 1, { roughness: 0.35 }), 'estructuras', '050012');
@@ -2902,7 +2922,7 @@ export function crearGestorTeselas(ctx) {
           km, anclaE, anclaN, anclaZ,
           utmALonlat, lonlatAUTM, cotaTerrenoUTM,
           enZonaEstacion, Eje3D,
-          THREE, Malla, prisma, lamina, matEdifCivil, matCubiertaPlana,
+          THREE, Malla, prisma, lamina, matFachada,
           grupoEdificios: grupos.edificios,
           vivo: () => teselasCargadas.has(km),
         });

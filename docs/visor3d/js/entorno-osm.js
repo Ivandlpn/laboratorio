@@ -1,6 +1,9 @@
 // Enriquecimiento asíncrono de edificios reales (alturas y huellas) vía OpenStreetMap Overpass API
 // Se usa únicamente en kilómetros sin fichero local de Catastro (entorno/<km>.json).
 
+import { hash2 } from './terreno.js';
+import { datosFachada, marcarEdificio, vestirFachada } from './pbr-mundo.js';
+
 const cacheKmOsm = new Map();
 let colaActiva = 0;
 
@@ -8,7 +11,7 @@ export async function cargarEdificiosOsmKm({
   km, anclaE, anclaN, anclaZ,
   utmALonlat, lonlatAUTM, cotaTerrenoUTM,
   enZonaEstacion, Eje3D,
-  THREE, Malla, prisma, lamina, matEdifCivil, matCubiertaPlana,
+  THREE, Malla, prisma, lamina, matFachada,
   grupoEdificios, vivo,
 }) {
   if (!grupoEdificios || colaActiva >= 2) return;
@@ -83,15 +86,20 @@ export async function cargarEdificiosOsmKm({
       const anillo = ed.pts.map(([E, N]) => [E - anclaE, -(N - anclaN)]);
       const y0 = zMin - 0.4 - anclaZ;
       const y1 = zMin + ed.h - anclaZ;
+      const i0 = mEdif.pos.length / 3, i1 = mCub.pos.length / 3, semilla = hash2(cE, cN);
+      let area = 0;
+      for (let i = 0; i < anillo.length - 1; i++) area += anillo[i][0] * anillo[i + 1][1] - anillo[i + 1][0] * anillo[i][1];
       prisma(mEdif, anillo, y0, y1);
+      vestirFachada(mEdif, i0, anillo, datosFachada({ alto: ed.h, area: Math.abs(area) / 2 }), semilla);
       lamina(mCub, anillo, y1 + 0.02);
+      marcarEdificio(mCub, i1, semilla, 2);
       n++;
     }
     if (!n) return;
-    const meshEd = new THREE.Mesh(mEdif.construir(true), matEdifCivil);
+    const meshEd = new THREE.Mesh(mEdif.construir(true), matFachada);
     meshEd.castShadow = true; meshEd.receiveShadow = true;
-    meshEd.userData = { capa: 'Edificios reales (OSM)', nombre: `Edificación entorno km ${km}`, info: 'Huella y altura real (height / building:levels) obtenidas de OpenStreetMap.' };
-    const meshCub = new THREE.Mesh(mCub.construir(true), matCubiertaPlana);
+    meshEd.userData = { capa: 'Edificios reales (OSM)', nombre: `Edificación entorno km ${km}`, info: 'Huella y altura real (height / building:levels) obtenidas de OpenStreetMap. Ventanas y colores supuestos.' };
+    const meshCub = new THREE.Mesh(mCub.construir(true), matFachada);
     meshCub.receiveShadow = true;
     meshCub.userData = meshEd.userData;
     grupoEdificios.add(meshEd, meshCub);
