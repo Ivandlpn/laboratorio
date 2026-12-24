@@ -3991,6 +3991,7 @@ const kmIni = Math.floor(pkArranque / 1000);
 Carga.avance(0.5, 'Cargando modelos 3D (postes, aisladores, casetas)…');
 try {
   await pModelos; // los modelos de Blender, antes de construir la primera tesela
+  { const h = MODELOS.poste?.find((x) => x.nombre === 'Hormigon'); if (h) mundo.texturizar(h.mat, 'hormigon', { color: 0.8 }); }
   Carga.avance(0.6, `Montando el corredor en torno al km ${kmIni} y su relieve LiDAR…`);
   await Promise.all([
     MdtCorredor.asegurarEntorno(pIni.E, pIni.N),

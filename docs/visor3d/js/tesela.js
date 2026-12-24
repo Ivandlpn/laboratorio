@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { GEO_TUBO, crearTendedorMensulas } from './mensula.js';
 import { datosFachada, marcarEdificio, vestirFachada } from './pbr-mundo.js';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { fmtPk, lonlatAUTM, utmALonlat } from './proyeccion.js';
@@ -263,7 +264,7 @@ export function crearGestorTeselas(ctx) {
       const linSeg = (arr, a, b) => { arr.push(a[0], a[1], a[2], b[0], b[1], b[2]); };
 
       const inst = {
-        traviesa: [], traviesaLejos: [], placaAsiento: [], poste: [], cimientoPoste: [], placaPoste: [], contrapeso: [], mensula: [], aislador: [],
+        traviesa: [], traviesaLejos: [], placaAsiento: [], poste: [], cimientoPoste: [], placaPoste: [], contrapeso: [], mensula: [], tuboMensula: [], abrazadera: [], grapaSust: [], aislador: [],
         senalPoste: [], senalFoco: [], baculoCamara: [], casetaVia: [], baliza: [], armario: [], arqueta: [], hitoPk: [],
         tronco: [], copa: [], copaOlivo: [], farola: [], foco: [], posteValla: [], lumTunel: [], cartelTunel: [],
         torreElectrica: [], sujecion: new Map(),
@@ -273,6 +274,7 @@ export function crearGestorTeselas(ctx) {
       const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V3 = new THREE.Vector3(), S3 = new THREE.Vector3();
       const EJE_Y = new THREE.Vector3(0, 1, 0);
       const matInst = (pos, yaw, sx = 1, sy = 1, sz = 1) => M4.compose(V3.set(pos[0], pos[1], pos[2]), Q4.setFromAxisAngle(EJE_Y, yaw), S3.set(sx, sy, sz)).clone();
+      const tendedor = crearTendedorMensulas(inst, (E, N, Z) => L(E, N, Z));
 
       // 2. Superestructura continua de doble vía AV (entreeje 4,70 m, paso Hermite 5 m) + viaductos + túneles + catenaria tensa EAC-350
       const pk0 = Math.max(Eje3D.pkIni, km * 1000);
@@ -1142,12 +1144,9 @@ export function crearGestorTeselas(ctx) {
               const pBov = L(m.E + nx * s * 1.65, m.N + ny * s * 1.65, m.Z + 7.12);
               const pSop = L(m.E + nx * s * 0.42, m.N + ny * s * 0.42, m.Z + 5.55);
               linSeg(segSustent, pBov, pSop);
-              // Ménsula simétrica hacia la vía correspondiente
-              const alc = m.sep * 0.5 + 0.28 - 0.42;
-              const oM = s * (0.42 + alc * 0.5);
-              inst.mensula.push(matInst(L(m.E + nx * oM, m.N + ny * oM, m.Z + 5.55), yaw + (s > 0 ? -Math.PI * 0.5 : Math.PI * 0.5), alc, 1, 1));
-              linSeg(segSustent, L(m.E + nx * s * 0.42, m.N + ny * s * 0.42, m.Z + 6.40), L(m.E + nx * s * (m.sep * 0.5 + 0.20), m.N + ny * s * (m.sep * 0.5 + 0.20), m.Z + 5.55));
-              for (const h of [5.55, 6.32]) inst.aislador.push(matInst(L(m.E + nx * s * 0.68, m.N + ny * s * 0.68, m.Z + h), yaw + Math.PI * 0.5));
+              // Ménsula hacia la vía correspondiente, desde el soporte central
+              const dT = Catenaria.descentramiento(m.pk, s), oHT = s * m.sep * 0.5 + dT;
+              tendedor.mensula({ poste: [m.E + nx * s * 0.42, m.N + ny * s * 0.42], hilo: [m.E + nx * oHT, m.N + ny * oHT], Z: m.Z, hSust: 6.18, haciaPoste: dT * s < 0, rotula: 0.07, conAbrazadera: false });
               // Soporte y aislador de feeder en el hastial
               const pHas = L(m.E + nx * s * 6.08, m.N + ny * s * 6.08, m.Z);
               cajaOrientada(mAceroGalv, pHas[0], pHas[2], pHas[1] + 4.36, pHas[1] + 4.44, -ny, nx, 0.62, 0.08);
@@ -1224,7 +1223,10 @@ export function crearGestorTeselas(ctx) {
           for (const c of cortes) if (c.t <= tFin + 1.5) c.via.apoyos.push(c.d);
           const zHilo = enVia(cortes[0].via, cortes[0].d)[2];
           inst.mensula.push(matInst(L(E + dx * tFin * 0.5, N + dy * tFin * 0.5, zHilo + 5.55), ang + Math.PI, tFin, 1, 1));
-          for (const h of [5.55, 6.32]) inst.aislador.push(matInst(L(E + dx * 0.42, N + dy * 0.42, zHilo + h), ang));
+          for (const h of [5.55, 6.32]) {
+            inst.aislador.push(matInst(L(E + dx * 0.42, N + dy * 0.42, zHilo + h), ang));
+            tendedor.abrazadera(E, N, zHilo + h, dx, dy);
+          }
         };
         // lado: +1 izquierda del sentido creciente de PK, −1 derecha. Supuesto: vía 1 a la derecha y vía 2 a la izquierda.
         const agregarPlacaPkPoste = (E, N, zBase, tx, ty, yaw, pkM, lado = -1) => {
@@ -1270,10 +1272,9 @@ export function crearGestorTeselas(ctx) {
             if (iP % 20 === 0) inst.contrapeso.push(mtP);
             // Ménsula desde el poste hasta el eje de la vía más cercana (a sep/2 del eje de la línea)
             const alcance = Math.max(1.2, dPoste - m.sep * 0.5 - s * Catenaria.descentramiento(q.pk, s));
-            const zHilo = m.Z;
-            const pMen = L(E - nx * s * alcance * 0.5, N - ny * s * alcance * 0.5, zHilo + 5.55);
-            inst.mensula.push(matInst(pMen, yaw + (s > 0 ? Math.PI * 0.5 : -Math.PI * 0.5), alcance, 1, 1));
-            for (const h of [5.55, 6.32]) inst.aislador.push(matInst(L(E - nx * s * 0.42, N - ny * s * 0.42, zHilo + h), yaw + Math.PI * 0.5));
+            tendedor.mensula({ poste: [E, N], hilo: [E - nx * s * alcance, N - ny * s * alcance], Z: m.Z, haciaPoste: Catenaria.descentramiento(q.pk, s) * s > 0 });
+            const oF = s * (m.sep * 0.5 + 3.28);
+            tendedor.soporteFeeder([E, N], [m.E + nx * oF, m.N + ny * oF], m.Z, 7.36);
           });
         }
         // Hilos de la terminal: sobre el eje de cada vía, de apoyo en apoyo. Fuera de los apoyos (hasta la boca del túnel
@@ -1317,16 +1318,9 @@ export function crearGestorTeselas(ctx) {
               inst.placaPoste.push(mtP);
               agregarPlacaPkPoste(mA.E + nx * offPoste, mA.N + ny * offPoste, mA.Z - 0.14, mA.tx, mA.ty, yaw, a, s);
               if (Math.round(a / 55) % 20 === 0) inst.contrapeso.push(mtP);
-              const oM = offPoste - s * alcance * 0.5;
-              inst.mensula.push(matInst(L(mA.E + nx * oM, mA.N + ny * oM, mA.Z + 5.55), yaw + (s > 0 ? Math.PI * 0.5 : -Math.PI * 0.5), alcance, 1, 1));
-              for (const h of [5.55, 6.32]) inst.aislador.push(matInst(L(mA.E + nx * (offPoste - s * 0.42), mA.N + ny * (offPoste - s * 0.42), mA.Z + h), yaw + Math.PI * 0.5));
-            }
-            // Brazo de atirantado en el apoyo: del tubo de la ménsula al hilo, tirando de él hacia su lado
-            if (a >= pk0 && a < pk1) {
-              const nx = -mA.ty, ny = mA.tx, oH = s * mA.sep * 0.5 + desc(a, s), oT = oH + s * 1.05;
-              const pH = L(mA.E + nx * oH, mA.N + ny * oH, mA.Z + 5.30), pT = L(mA.E + nx * oT, mA.N + ny * oT, mA.Z + 5.40);
-              linSeg(segSustent, pH, pT);
-              linSeg(segSustent, pT, L(mA.E + nx * oT, mA.N + ny * oT, mA.Z + 5.55));
+              const enLat = (o) => [mA.E + nx * o, mA.N + ny * o];
+              tendedor.mensula({ poste: enLat(offPoste), hilo: enLat(offPoste - s * alcance), Z: mA.Z, haciaPoste: desc(a, s) * s > 0 });
+              tendedor.soporteFeeder(enLat(offPoste), enLat(s * (mA.sep * 0.5 + 3.28)), mA.Z, 7.36);
             }
             if (j === aps.length - 1) break;
             const b = aps[j + 1].pk, mB = Eje3D.enPk(b);
@@ -2886,6 +2880,16 @@ export function crearGestorTeselas(ctx) {
       }
       addInst(inst.contrapeso, GEO.contrapeso, mat('#475569', 1, { metalness: 0.62, roughness: 0.38 }), 'catenaria', '040242');
       addInst(inst.mensula, GEO.mensula, mat('#9aa5b1', 1, { metalness: 0.72, roughness: 0.28 }), 'catenaria', '040242');
+      const matTuboMensula = mat('#8d969e', 1, { metalness: 0.55, roughness: 0.42 });
+      const fichaMensula = (im) => {
+        if (!im) return;
+        im.userData.nombre = 'Ménsula de catenaria';
+        im.userData.origen = declarar('deducido', 'Tendida del poste de la cartografía al hilo de contacto', 'forma, diámetros y alturas de las rótulas');
+      };
+      fichaMensula(addInst(inst.tuboMensula, GEO_TUBO, matTuboMensula, 'catenaria', '040242'));
+      for (const [lista, modelo] of [[inst.abrazadera, MODELOS.abrazadera], [inst.grapaSust, MODELOS.grapaSust]]) {
+        for (const parte of modelo || []) fichaMensula(addInst(lista, parte.geo, parte.mat, 'catenaria', '040242'));
+      }
       if (MODELOS.aislador) {
         // Aislador compuesto modelado en Blender (campanas de silicona y herrajes) en lugar del cilindro cian
         for (const parte of MODELOS.aislador) addInst(inst.aislador, parte.geo, parte.mat, 'catenaria', '040242');
