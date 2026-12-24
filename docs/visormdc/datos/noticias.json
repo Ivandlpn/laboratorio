@@ -1,6 +1,27 @@
 {
-  "actualizado": "2026-12-24T11:29:31.569Z",
+  "actualizado": "2026-12-24T17:28:06.723Z",
   "noticias": [
+    {
+      "titulo": "Caos ferroviario en Nochebuena: una incidencia en una catenaria de Cantabria retrasa más de dos horas un tren Santander-Madrid-Alicante",
+      "medio": "LA GACETA",
+      "enlace": "https://news.google.com/rss/articles/CBMigAJBVV95cUxOeVJmNi0zS0dSaVhwZVBCTzBUOGVpYWZVc196UXFVN0R0WGl5YVU0aGJ3QnE3azFGMUhQaXdoU1FreEt4S2hZcFBJenZKNEI2RmszVXpIOEpVQlFiZXdCemlyYlhJVkgxY2RfMVUwRGN0QTFVUVNtZ1Nuc0RLSFFDU3g4eU02V3hvRFFNd1NQM1JBWnRFNnAxdGUyRV9pSXRXSk90enlrejFsY2ZXR3VzLXRoVFVmYWVVeUloNndjSm5nT3hXeWxPWTQ3aWJzZzFDVmhPR0lMdW1FbDdsdzdEQXZKZTVrTEpxeGE5eGEtNmJ3SnZKbENCYWFaZ3JwQzhv0gGGAkFVX3lxTE5EQXlxQlR1NHI0Q1BkZ0NGOU1yaklvdWZXLUkxYm1GQWdoUGg2TjBnSnN3a3RCQXMzYnhkUlE2RzNaTkVRWU5ENklibjZmYlZ4b2p1ZEttblhnM0VQUDlrcGpGN0tJNFVFczR5aF9oY0pXbnNMajlBSjdodGNIdk5jVXNuQXJGTm5OR09EbllFd3FVMTdzRTlxUklKcjBHaUFoQVg4Q3AwaVVuRXFITXhQRExwZ1BlWVowTHRRTWdRTU1hWjU4SEU2UGE1T3FSSzEwZnhEN2xteW9BR1dHSnptZHhjQno2dXZyNm5LUU9meUhfZ0t1RXZsRXhRTWdjMGpWVDJfZnc?oc=5",
+      "fecha": "2026-12-24T17:19:43.000Z",
+      "tema": "zona"
+    },
+    {
+      "titulo": "Un nuevo robo de cable castiga a los usuarios de Cercanías de Valencia en plena Nochebuena",
+      "medio": "EDATV News",
+      "enlace": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNX3J1U3RaXy1vUENzTmx5aDFVVzBfeWgycjM2VGxRSDlxUnJwNVQyVmgwV1cybDdyYThvV0swNUo0M2IwS0o0eGhvdEg5dkVmQjhtLUliSkZlUjI2RTlLMm1oaWM5VmltVVN3aDBmVWZjU1Z1UFNrMTZrV2h1dS1DRF9BdE0yWGE0UzFaZkFXN09EQnZRdlRzRnZzLWQ?oc=5",
+      "fecha": "2026-12-24T12:00:00.000Z",
+      "tema": "zona"
+    },
+    {
+      "titulo": "El robo de cobre retrasa los trenes de la C3 entre Cheste y Loriguilla",
+      "medio": "Actualidad Valencia",
+      "enlace": "https://news.google.com/rss/articles/CBMifEFVX3lxTE9VbDhDUVNJMWIyazgwZkNFWEZkQzk3aDNJX1lzeU9JQW12aGRpUmRzWUxmZWpTUWZScHRFanhmZ042aTB0c1hoVU9qOVRCRnNEVDJpdGN0d3BDaEZMbTZuR042WmRxeXF2T1VPUzBqYmx1QUZjYU02T2tsc0Q?oc=5",
+      "fecha": "2026-12-24T11:13:05.000Z",
+      "tema": "zona"
+    },
     {
       "titulo": "Adif recuerda a las víctimas de los accidentes en su felicitación navideña tras un año \"especialmente doloroso\"",
       "medio": "20 Minutos",
@@ -23,10 +44,17 @@
       "tema": "zona"
     },
     {
+      "titulo": "Adif destina 90 millones a mejorar la seguridad de los túneles C-5",
+      "medio": "Madrid Actual",
+      "enlace": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNQkdlclcwMkdHc3V4NjJQcXZCU3loMW1LTTJxc0pkWHBrTTItanZHbVZGSlVMMVpweUhRU0FQLUpMYTJEdXR0UkVxTkMtT2lzZlphcEYzS19aYlZUUzlfMFBWRU1HOXViaVBaclFfWHNkSU1MTjRoNVRDX2dvSTQwY1NXVFMzVHVJV3hWV1BOT2E1eDRTUzk4dEY3S0dPNUxyRXlSNmlIV1FfVjR5VnI2REx4Zk4wMTZVRnhJWE1R?oc=5",
+      "fecha": "2026-12-24T09:03:53.000Z",
+      "tema": "adif"
+    },
+    {
       "titulo": "El Gobierno autoriza una inversión de 287 millones de euros para completar la estación de La Sagrera",
       "medio": "Noticias Logística y Transporte",
       "enlace": "https://news.google.com/rss/articles/CBMihgJBVV95cUxPSkFWZTlTNHUwYlhBRTZyNDFScmx4Vi1zblloVWx4bU1QZ3k3RVhXWU9zeXVYUWxSZ0FtRUFCTnY2YVNJcXVNWWU4VS16SmhRbUxvUG9tRVRfdlVZWDJQT0p5SUtCY2dfYjlfZFlkMzIxZHZnd0dVUzY3aDVQT0MxSlFrOUVyTGQ2bWEzdGZYMzlEQUJZUVRIcVZUUXI0c2pxbDFLcHRidGM0OFlEMnlETzRtUGgycGJxcHhubWIzQmVsTWRYQ0dFalVnMDF4YVVqVzhFUUNPZFZiSjRBU0x1cFduQXhiWmdNRUJsQ0RhZmJheWRRd2txQmY2V25IbUc1dVVGdnh3?oc=5",
-      "fecha": "2026-12-24T08:20:27.000Z",
+      "fecha": "2026-12-24T08:23:09.000Z",
       "tema": "zona"
     },
     {
@@ -51,13 +79,6 @@
       "tema": "adif"
     },
     {
-      "titulo": "Renfe recupera cuota en tres de los grandes corredores de alta velocidad a costa del retroceso de Iryo",
-      "medio": "El Español",
-      "enlace": "https://news.google.com/rss/articles/CBMi9wFBVV95cUxNc0ViR2l1NUNTZ3VEQ0xJTkhvbEV6eVR6bnljUGZjQ2VEVmszNEQzZ19MRldSTUZEcUlTUmpYSnd2ZWF0eTlPelVrNkdJRGhKamhoT29fR3VQc1dkb2ZUNDBLclR5WElEX01jM3k1REZ3WjFPOGdPVWw4RHZKY0VTVVZMRVVlTDVHVi12X2M2WmVqU0JhX2ktNHBycU53TjBVN0pyb1pIZmh0aG8xa1A5TWViODVuRmNWdHlXc0s0UmV1SnQtOHVrNFc4bGNScjhIZTZaejBwSmhJWm04cXVUT0RwMF8ySTFPWDFROE5QbDNBcjBuU3pr0gH8AUFVX3lxTFBBZEpmSHZRc2NMc1lyNVFEVXlMdFM0Rzc2YmFhcWx5eWRlSTRSeWpwX0R1Sjl1ZGJEYlJMMHR3MHAxb19uZmI1Y0VKNURzbjlfb0htQkVZM2V1ekJpNVV0NlV1c1JsNUU4OTZHMmxkSmtHNW5PNDdVV3E4bUNVZXdDbzB3dU52MDJZSFIzYm5ZbXBJUFBLLUpYSC1LWTk0V1VUVFY0a1hJV3VuMVJWTVh6UHY3cE9Ia010UWZDdlVkTnRmV2Z4Tk1DblBheDFOZ1ItVDhvallpcDFnU29yZHM0NmszZUNld1F1N2RieTFDQ2RFZVZwRG5qX0Z1Tw?oc=5",
-      "fecha": "2026-12-24T04:00:00.000Z",
-      "tema": "zona"
-    },
-    {
       "titulo": "Aviso de Afecciones al Tráfico por Obras de Adif en el Puente de la Estación de la Calle Toledo en Aranjuez",
       "medio": "Espacio Diario",
       "enlace": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPQktmQVZCbWVkNDg2dHlkYUJ4ZXFYak5jYzB6NHlkbW1xbzRTaFM4RlUzMUtOSkpxOFBFTUxyMDlSektaQnFxdUlHa0g1WE5ITXpVSmxzTVg5aEtjbmFGSW9HMnJ1WldaVEdmUmlUU2xqWVlRWUpONlY4UXhWUmFNVGQ1MTJuempUOEVzSzMweTBYQXdoci1lQVUzbzJ0X1EtN1ZiSkdTQTBhclhHQzRNY21BeEhFLVZvamdvSUtNU3ljMndnb1RHTkkycHRIcmM?oc=5",
@@ -70,27 +91,6 @@
       "enlace": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQRkJvSzkyUTdOVTdEZmh2LUx1VEtvQm1PNkVOVnJsQW9ObUpUcllZaVlaajdfR29jOEx2NVBCem9DTkZKSHJab0ZOUkdhX25KNG4wZWNUSTJVMnBUZ0FmRWxUSFctajQ1OWdRdzVZLXRuNjcza2N2UG4taXJrOGFiNVNqQmhIam9mOTVaTmN1dDVGZ1dhY0dGeC1ybmZ6MlNlRG1zU0F1RjfSAa4BQVVfeXFMUGo2dWdELVBwaWpBNS1IbVFJcGhoa3JESnF2QVhQQm9wNTZUWURDcWl4TmExY1Q5Yi10RVdBZm1UWjFGUDhvWnIwV2RIYUNrQy1zbU44Vm8zRGplekRXdk5TcmtMLVNsaGIzcGxrZTJYQnFmQ1BoZTJyS1pneW5JQVJEWW4tbnlsVGd1dXVheUpxY2xHeFU0SHVWbEtIaHBETVdENmFjV0ZoOW5WUk5R?oc=5",
       "fecha": "2026-12-23T23:07:37.000Z",
       "tema": "adif"
-    },
-    {
-      "titulo": "Adif adjudica obras por 89,75 millones en la C-5",
-      "medio": "Merca2.es",
-      "enlace": "https://news.google.com/rss/articles/CBMixAFBVV95cUxQVi1WYVdOVzJQdGRZRU53cDdpNXZBeDZfeFlweEstX3JtWmpsWEhYNEM3YktxcHJXNDlmYkZlRXA4czhuV20wUDZpTXJZUFphY1JyVHZic2Y0c1d2S0F6ellwTUg1QlF0RWpyQlpTeFN6Z2lmVjlrZDktZTlPaXZLTDZ5OW9lU1BpSXRGbmE1YzZ1ZkVFRnpaZlE1bEhMcFlhMm05M2NuU1Z0UFNqbkZScUlsY200Z1hXcG5LdUpKMVpyODNw?oc=5",
-      "fecha": "2026-12-23T18:54:12.000Z",
-      "tema": "adif"
-    },
-    {
-      "titulo": "Una incidencia deja parado un tren entre Cuenca y Madrid: los detalles",
-      "medio": "El Digital de Cuenca",
-      "enlace": "https://news.google.com/rss/articles/CBMisAFBVV95cUxObFA1YUpJazJ1bzJvN3BCN01MQ0NkNEdkVzlFay1LU0o3clJreEtwMkllVXdEbzhiSTlBSlA5S3lUUlpvUDZXSzRsWVpNcm1Nc3IzcGpsZTJMSThlOG5TU25mWmlRT0RlSWFpQXljMXkwWjhNT04wT3ppQ1lBS3daS1hua1hyWjJMNXlzYndBenk3aFQzdlRoZEc5Y3VfcVdQSzktVVE2SFZMbWxEcC1rbQ?oc=5",
-      "fecha": "2026-12-23T13:54:35.000Z",
-      "tema": "zona"
-    },
-    {
-      "titulo": "Almería tendrá en Níjar una base de mantenimiento del AVE de 29 millones de euros",
-      "medio": "ABC",
-      "enlace": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxOOU1SanFaOXBEVHFxMzkweXF6aHUxMVZwNkVvSU9lNDI5RnRHVllrRmhZam1DUXduLTFGcG1VRk43YVY2WTY4N1VGLWEzSWkzbzYwWkc5UG0tOEdwdW5hamI4TjlEemw1ZzVfWTZLZDV5enI0RWhYdE1URHZKY2hNTVhuMDNQd0J5a2hNa1BaRG83bGs4R1ZoNVpnZUdnX0JNRURIcTdVaWtoZ1AwZWFIWGtaUF91WjFDcW440gHAAUFVX3lxTE0xeU13bGl5cGRRNk1hazBDTDVjemd6cVY2N3VxTlhwbWVVclhsdWdJcjZLaV9xQWxsQnR2bTI5c0hiU1NOTWFOMmFDdUl0MUZMVmdKc2lXbHU0Zjd1bnZlVjVXaVpmbXJSQUE4dy1lWk5mQ0lCalduVFVEM1l2cENlWVNHYXhja28tT24xVnR0Y091aFNUWlFmVDk4Y0RNSkdXeXRXclp3UUI1R2ZBVlZyeHdUZEtWUzdVUkxLaFR5TQ?oc=5",
-      "fecha": "2026-12-23T13:20:28.000Z",
-      "tema": "zona"
     },
     {
       "titulo": "El talento de la nueva generación de ingenieros, reconocido por Ineco en la UPM",
