@@ -465,10 +465,6 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { crearFlota } from './js/flota.js';
 import { crearCatenaria } from './js/catenaria.js';
 import { crearMantenimiento } from './js/mantenimiento.js';
@@ -499,6 +495,7 @@ import { crearArboles } from './js/arboles.js';
 import { crearMatTejaArabe, rectMinimo } from './js/geometria.js';
 import { crearMdtCorredor, crearHashCotas } from './js/mdt.js';
 import { crearOrtofoto3D } from './js/ortofoto.js';
+import { crearPosproceso, marcarColorDefinitivo } from './js/postproceso.js';
 import { COLOR_ORTO, conHuecos, crearTerreno, setDetalleSuelo } from './js/terreno.js';
 import { crearMateriales } from './js/materiales.js';
 import { crearGestorTeselas } from './js/tesela.js';
@@ -759,7 +756,8 @@ sol.shadow.bias = -0.00035;
 sol.shadow.normalBias = 0.035;
 escena.add(sol, sol.target);
 
-const matCupulaCielo = new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false });
+const uCieloDefinitivo = { value: 0 };   // 1 con el cielo azul pintado, que ya trae su color
+const matCupulaCielo = marcarColorDefinitivo(new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false }), uCieloDefinitivo);
 const cupulaCielo = new THREE.Mesh(new THREE.SphereGeometry(12500, 48, 28), matCupulaCielo);
 cupulaCielo.renderOrder = -10;
 cupulaCielo.frustumCulled = false;
@@ -796,22 +794,17 @@ skyShader.material.fragmentShader = skyShader.material.fragmentShader
   .replace('gl_FragColor = vec4( retColor, 1.0 );', 'gl_FragColor = vec4( retColor * uBrillo, 1.0 );');
 escena.add(skyShader);
 
-let composer = null;
-let bloomPass = null;
-if (!esGpuSoftware) {
-  composer = new EffectComposer(render);
-  composer.setPixelRatio(render.getPixelRatio());
-  composer.setSize(innerWidth, innerHeight);
-  composer.addPass(new RenderPass(escena, camara));
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.20, 0.35, 0.90);
-  composer.addPass(bloomPass);
-  composer.addPass(new OutputPass());
-}
+// Muestras de suavizado por calidad (en móvil no: cuesta mucho y apenas se nota)
+const muestrasMsaa = () => (window.Rend3D?.movil() || params.has('sinMsaa') ? 0 : calidadGrafica === 'alta' ? 4 : 2);
+const pospro = esGpuSoftware ? null
+  : crearPosproceso({ render, escena, camara, ancho: innerWidth, alto: innerHeight, muestras: muestrasMsaa() });
+const composer = pospro?.composer ?? null;
+const bloomPass = pospro?.bloomPass ?? null;
 function usarPostproceso() {
   return Boolean(composer) && !esGpuSoftware && !reducido && calidadGrafica !== 'baja';
 }
 function renderizarEscena() {
-  if (usarPostproceso()) composer.render();
+  if (usarPostproceso()) pospro.pintar();
   else render.render(escena, camara);
 }
 
@@ -967,6 +960,7 @@ function aplicarTema() {
     cupulaCielo.visible = modoNoche || cieloAzul;
     estrellas.visible = modoNoche && (climaActual === 'despejado' || climaActual === 'bruma');
     matCupulaCielo.toneMapped = !cieloAzul;
+    uCieloDefinitivo.value = cieloAzul ? 1 : 0;
     if (!modoNoche) {
       const skyU = skyShader.material.uniforms;
       const cubierto = climaActual === 'tormenta' || climaActual === 'lluvia' || climaActual === 'nieve' || climaActual === 'nublado';
@@ -1044,7 +1038,7 @@ let repintadoPausaPend = false;
 function programarRepintadoPausa() {
   if (!params.has('pausaLoop') || repintadoPausaPend) return;
   repintadoPausaPend = true;
-  setTimeout(() => { repintadoPausaPend = false; render.render(escena, camara); }, 80);
+  setTimeout(() => { repintadoPausaPend = false; renderizarEscena(); }, 80);
 }
 
 
@@ -3178,6 +3172,7 @@ for (const b of document.querySelectorAll('#ctrlCalidad button')) {
     }
     render.setSize(innerWidth, innerHeight);
     if (composer) {
+      pospro.fijarMuestras(muestrasMsaa());
       composer.setPixelRatio(render.getPixelRatio());
       composer.setSize(innerWidth, innerHeight);
     }
@@ -3630,7 +3625,7 @@ const audioObras = crearAudioObras();
 
 // ---- Captura HD ----
 function capturarPNG() {
-  render.render(escena, camara);
+  renderizarEscena();
   const a = document.createElement('a');
   a.href = render.domElement.toDataURL('image/png');
   a.download = `visor3d-pk-${Math.round(pkActualUI)}.png`;

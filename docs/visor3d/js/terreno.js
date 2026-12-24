@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { marcarShader } from './postproceso.js';
 
 const MAX_HUECOS = 24;
 const U_HUECOS = { value: Array.from({ length: MAX_HUECOS }, () => new THREE.Matrix4()) };
@@ -64,9 +65,9 @@ export function setDetalleSuelo(fuerza) { U_FUERZA_DETALLE.value = fuerza; }
 
 /**
  * Inyecta el detalle del suelo de cerca y el recorte de cajas de hueco en el shader de un material de terreno
- * (necesario para pasos inferiores y bocas de túnel).
+ * (necesario para pasos inferiores y bocas de túnel). `definitivo`: el color no pasa por el mapeo de tonos (postproceso.js).
  */
-export function conHuecos(material) {
+export function conHuecos(material, { definitivo = false } = {}) {
   material.onBeforeCompile = (sh) => {
     U_DETALLE.value ??= crearTexDetalle();
     sh.uniforms.uDetalle = U_DETALLE;
@@ -105,8 +106,9 @@ for (int i = 0; i < ${MAX_HUECOS}; i++) {
   vec3 q = (uHuecos[i] * vec4(vPosHueco, 1.0)).xyz;
   if (abs(q.x) < 0.5 && abs(q.y) < 0.5 && abs(q.z) < 0.5) discard;
 }`);
+    if (definitivo) marcarShader(sh);
   };
-  material.customProgramCacheKey = () => 'huecos-terreno';
+  material.customProgramCacheKey = () => (definitivo ? 'huecos-terreno-foto' : 'huecos-terreno');
   return material;
 }
 
@@ -316,7 +318,7 @@ export function crearTerreno({
           map: entry.texOrto,
           side: THREE.DoubleSide,
           toneMapped: false,
-        }));
+        }), { definitivo: true });
         entry.matOrto.color = COLOR_ORTO;
       }
       entry.matOrto.transparent = rayosXActivo;
