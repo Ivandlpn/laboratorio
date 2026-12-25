@@ -41,7 +41,8 @@ export function crearPosproceso({ render, escena, camara, ancho, alto, muestras 
   const bloomPass = new UnrealBloomPass(new THREE.Vector2(ancho, alto), 0.20, 0.35, 0.90);
   const filtroBrillo = bloomPass.materialHighPassFilter;
   filtroBrillo.fragmentShader = sustituir(filtroBrillo.fragmentShader, 'vec4 texel = texture2D( tDiffuse, vUv );',
-    'vec4 texel = texture2D( tDiffuse, vUv );\ntexel.rgb *= clamp( texel.a, 0.0, 1.0 );');
+    'vec4 texel = texture2D( tDiffuse, vUv );\ntexel.rgb = min( max( texel.rgb, 0.0 ), 65000.0 ) * clamp( texel.a, 0.0, 1.0 );');
+  // min/max descartan también los NaN: un solo píxel inválido, al difuminarse, dejaba en negro la imagen entera
   // El resplandor se suma al color sin tocar el alfa, que lleva la marca
   Object.assign(bloomPass.blendMaterial, {
     blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,

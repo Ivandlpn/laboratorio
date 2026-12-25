@@ -91,10 +91,11 @@ export function crearInspeccion({ escena, Eje3D, W, cotaTerrenoUTM }) {
   };
 
   // Haz de luz visible (cono aditivo que se desvanece con la distancia), apuntando a +X local
+  // Las bases de pow() van con max(0): en los bordes salían algo negativas, daban NaN y el resplandor dejaba la pantalla en negro
   const matHaz = new THREE.ShaderMaterial({
     uniforms: { color: { value: new THREE.Color('#cfe0ff') }, fuerza: { value: 0.12 } },
     vertexShader: 'varying float vV; varying vec3 vN; varying vec3 vVista;\nvoid main(){ vV = uv.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vVista = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
-    fragmentShader: 'uniform vec3 color; uniform float fuerza; varying float vV; varying vec3 vN; varying vec3 vVista;\nvoid main(){ float borde = pow(1.0 - abs(dot(vN, vVista)), 0.6); float a = fuerza * pow(vV, 1.6) * (1.0 - borde * 0.7); gl_FragColor = vec4(color * a, a); }',
+    fragmentShader: 'uniform vec3 color; uniform float fuerza; varying float vV; varying vec3 vN; varying vec3 vVista;\nvoid main(){ float borde = pow(max(0.0, 1.0 - abs(dot(vN, vVista))), 0.6); float a = fuerza * pow(max(0.0, vV), 1.6) * (1.0 - borde * 0.7); gl_FragColor = vec4(color * a, a); }',
     transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
   });
   function luzConHaz(largo = 6, angulo = 0.38, intensidad = 30, color = '#dbe8ff') {
