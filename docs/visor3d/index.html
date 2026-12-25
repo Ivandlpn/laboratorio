@@ -2455,7 +2455,7 @@ function pintarInsp() {
       <button type="button" data-cam-insp="cine" aria-pressed="${camInsp === 'cine'}">🎥 Dron en modo cine</button>
       <button type="button" data-cam-insp="" aria-pressed="${camInsp === null}">Libre</button></div></div>
     ${inspeccion.lista().map((g) => `<div class="tr-item">
-      <span class="tr-l1"><span class="tr-tipo">${escHtml(g.estado.replace('_', ' '))}</span><b>${escHtml(g.nombre)}</b><span class="tr-sent">${g.luz === 'frontal' ? 'frontal' : 'linterna'}</span></span>
+      <span class="tr-l1"><span class="tr-tipo">${escHtml({ Walk_Track: 'Camina', NoteTaking: 'Anota', Crouch_Inspect: 'Revisa', Photograph: 'Foto', Drive: 'Conduce' }[g.estado] || g.estado)}</span><b>${escHtml(g.nombre)}</b><span class="tr-sent">${g.luz === 'frontal' ? 'frontal' : 'linterna'}</span></span>
       <span class="tr-l3">PK ${fmtPk(g.pk)} · ${escHtml(ESTADOS_INSP[g.estado])} · ${g.anotadas} anotadas</span></div>`).join('')}
     <div class="mant-dato insp-tit"><b>Incidencias registradas · ${inc.length}</b></div>
     ${inc.slice(0, matchMedia('(max-width: 760px)').matches ? 3 : 8).map((x) => `<div class="tr-l3 insp-inc">${x.foto ? '📷' : '📝'} PK ${fmtPk(x.pk)} · ${escHtml(x.tipo)} · ${escHtml(x.quien)} ${x.hora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</div>`).join('') || '<p class="tr-vacio">Aún sin incidencias.</p>'}`;
