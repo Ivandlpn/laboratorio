@@ -1,0 +1,1 @@
+import{g as s,h as n}from"./index-BH48GEqi.js";const c=s.carril,A=t=>n[t%n.length],l=(t,r)=>{const o=()=>{var a;return(a=t.getElement())==null?void 0:a.setAttribute("aria-label",r)};return t.on("add",o),o(),t};export{c as C,A as c,l as n};

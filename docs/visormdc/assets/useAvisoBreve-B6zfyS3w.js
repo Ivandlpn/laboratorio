@@ -1,0 +1,1 @@
+import{r as e}from"./vendor-react-D1q49hoc.js";function a(r){const[s,o]=e.useState(!1),t=e.useRef(void 0),i=e.useCallback(()=>{window.clearTimeout(t.current),o(!0),t.current=window.setTimeout(()=>o(!1),r)},[r]);return e.useEffect(()=>()=>window.clearTimeout(t.current),[]),[s,i]}export{a as u};
