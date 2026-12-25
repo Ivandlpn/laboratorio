@@ -11,7 +11,7 @@ const COL_RAMPA = [
 ];
 const colorPend = (p) => COL_RAMPA.find(([lim]) => Math.abs(p) < lim)[1];
 
-export function crearPerfil({ cvPerfil, Eje3D, MdtCorredor, token, onSaltarPk, trenes = () => [], conCarriles = () => false }) {
+export function crearPerfil({ cvPerfil, Eje3D, MdtCorredor, token, onSaltarPk, pergolas = [], trenes = () => [], conCarriles = () => false }) {
   const ctxP = cvPerfil.getContext('2d');
   const fondo = document.createElement('canvas');
   const ctxF = fondo.getContext('2d');
@@ -171,6 +171,7 @@ export function crearPerfil({ cvPerfil, Eje3D, MdtCorredor, token, onSaltarPk, t
     for (const [va, vb] of Eje3D.viaductos) c.fillRect(xDePk(va), yB, Math.max(2, xDePk(vb) - xDePk(va)), 3);
     c.fillStyle = '#0ea5e9';
     for (const t of Eje3D.tuneles) c.fillRect(xDePk(t.pkIni), yB, Math.max(3, xDePk(t.pkFin) - xDePk(t.pkIni)), 3);
+    for (const g of pergolas) c.fillRect(xDePk(g.cajas[0].pkIni), yB, Math.max(3, xDePk(g.cajas[0].pkFin) - xDePk(g.cajas[0].pkIni)), 3);
     c.fillStyle = '#f59e0b';
     for (const [sa, sb] of Eje3D.subestaciones) c.fillRect(xDePk((sa + sb) * 0.5) - 1.5, yB - 1, 3, 5);
     if (carriles) {

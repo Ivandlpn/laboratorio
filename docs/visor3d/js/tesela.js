@@ -12,7 +12,7 @@ import { origen as declarar } from './origen.js';
 
 export function crearGestorTeselas(ctx) {
   const {
-    RUTA, meta, capasMeta, gruposVisibles, entornoKms, escena, Eje3D, Catenaria, MdtCorredor, HashCotas, W, cotaTerrenoUTM, actualizarVentanaTerreno, invalidarTerrenoEnCaja, MODELOS, ARB, matTejaArabe, PK_TERMINAL, viasCartografia, VIADUCTOS_REALES, viaductoReal, PERFIL_VIADUCTO, PERFIL_CAJON_VIAD, ESTACION_VILLENA, enZonaEstacion, PASOS_INF, PASOS_SUP, enPasoSuperior, RAMALES, CENTROS_TRACCION_CORREDOR, edificiosPorKm, COLOR_CAT_EDIF, fichaElemento, datosDePunto, mostrarFicha, ALTO_VALLA, mat, MAT_ALI, GEO_ROTULO, MAT_EST, valla, vallaRecinto, MAT_MALLA_VALLA, MAT_PUERTA_VALLA, matFoco, matBalizaRoja, matLumTunel, matSalidaEmerg, matCobreContacto, matBalasto, matSubbalasto, matCanaleta, matHormigonViad, matTunelBoveda, matFachada, texturizar, matEdifCivil, matEdifTecnico, matCubiertaPlana, matAndenGranito, matCarrilAlma, matCarrilCabeza, MAT_GRAPA, MAT_PLACA_GUIA, MAT_TIRAFONDO, carrilUIC60, matTraviesa, GEO,
+    RUTA, meta, capasMeta, gruposVisibles, entornoKms, escena, Eje3D, Catenaria, MdtCorredor, HashCotas, W, cotaTerrenoUTM, actualizarVentanaTerreno, invalidarTerrenoEnCaja, MODELOS, ARB, matTejaArabe, PK_TERMINAL, viasCartografia, VIADUCTOS_REALES, viaductoReal, PERFIL_VIADUCTO, PERFIL_CAJON_VIAD, ESTACION_VILLENA, enZonaEstacion, PASOS_INF, PASOS_SUP, enPasoSuperior, PERGOLAS, RAMALES, CENTROS_TRACCION_CORREDOR, edificiosPorKm, COLOR_CAT_EDIF, fichaElemento, datosDePunto, mostrarFicha, ALTO_VALLA, mat, MAT_ALI, GEO_ROTULO, MAT_EST, valla, vallaRecinto, MAT_MALLA_VALLA, MAT_PUERTA_VALLA, matFoco, matBalizaRoja, matLumTunel, matSalidaEmerg, matCobreContacto, matBalasto, matSubbalasto, matCanaleta, matHormigonViad, matTunelBoveda, matFachada, texturizar, matEdifCivil, matEdifTecnico, matCubiertaPlana, matAndenGranito, matCarrilAlma, matCarrilCabeza, MAT_GRAPA, MAT_PLACA_GUIA, MAT_TIRAFONDO, carrilUIC60, matTraviesa, GEO,
   } = ctx;
 
   // Pilas de viaductos y pasos superiores: mismo hormigón visto pero en gris (el del tablero tira a beige)
@@ -530,6 +530,8 @@ export function crearGestorTeselas(ctx) {
             }
           }
         }
+
+        PERGOLAS.construir(km, { grupo: grupos.estructuras, L, anclaZ, cotaTerrenoUTM, mats: { hormigon: matHormigonPila, viga: matHormigonViad, firme: matFirme, marca: mat('#f1f5f9', 1, { roughness: 0.5 }), balasto: matBalasto, traviesa: mat('#a9a69d', 1, { roughness: 0.9 }), carril: mat('#5c4537', 1, { metalness: 0.5, roughness: 0.55 }) } });
 
         // 2c ter. Pasos superiores reconstruidos: tablero, calzada, pretiles, malla antivandálica, pilas y estribos
         for (const ps of PASOS_SUP) {
@@ -2036,7 +2038,7 @@ export function crearGestorTeselas(ctx) {
               const qv = Eje3D.proyUTM(Ev, Nv);
               const cercaBocaValla = Eje3D.tuneles.some((t) => Math.min(Math.abs(qv.pk - t.pkIni), Math.abs(qv.pk - t.pkFin)) < 24);
               const cercaPSValla = PASOS_SUP.some((ps) => Math.abs(ps.pk - qv.pk) < 18);
-              const libreDeVia = qv.d >= 7.8 && !cercaBocaValla && !(cercaPSValla && qv.d < 12);
+              const libreDeVia = !PERGOLAS.dentro(Ev, Nv) && qv.d >= 7.8 && !cercaBocaValla && !(cercaPSValla && qv.d < 12);
               if (libreDeVia) {
                 seg.push(ptsV[i]);
               } else {
@@ -2057,15 +2059,16 @@ export function crearGestorTeselas(ctx) {
             // así que ahí se quitan los vértices de esta capa y se dibuja solo lo que queda fuera.
             let tramo = [];
             const tramos = [];
-            for (const c of cs) {
+            for (const c of (PERGOLAS.lista.some((g) => Math.abs(g.km - km) < 2) ? densificar(cs) : cs)) {
               const [Eb, Nb] = lonlatAUTM(c[0], c[1]);
-              if (PASOS_SUP.length && enPasoSuperior(Eb, Nb, km)) { if (tramo.length) tramos.push(tramo); tramo = []; } else tramo.push(c);
+              if ((PASOS_SUP.length && enPasoSuperior(Eb, Nb, km)) || PERGOLAS.dentro(Eb, Nb)) { if (tramo.length) tramos.push(tramo); tramo = []; } else tramo.push(c);
             }
             if (tramo.length) tramos.push(tramo);
             for (const t of tramos) if (t.length >= 2) cinta(mBionda, aLoc(t, 'terreno'), 0.14, 0.38, 0.76, 0, 0.4);
           } else if (id === '050197') {
             // Los pasos reconstruidos (pasos-superiores.json) se dibujan enteros en 2c ter; aquí solo los que no lo están
             const [Em, Nm] = lonlatAUTM(cs[cs.length >> 1][0], cs[cs.length >> 1][1]);
+            if (cs.some((c) => PERGOLAS.dentro(...lonlatAUTM(c[0], c[1]), 12))) continue;
             // Si cualquier vértice cae sobre un paso reconstruido, es ese mismo paso: no se dibuja otro tablero (antes
             // solo se miraba el punto medio y quedaba un segundo tablero a la cota del terreno, bajo el del DCO)
             if (PASOS_SUP.length && cs.some((c) => enPasoSuperior(...lonlatAUTM(c[0], c[1]), km))) continue;
@@ -2126,7 +2129,7 @@ export function crearGestorTeselas(ctx) {
                 const cercaPS = PASOS_SUP.some((ps) => Math.abs(ps.pk - qv.pk) < 18);
                 // Sobre el tablero de un paso superior reconstruido la calzada ya la dibuja el paso
                 const sobrePS = PASOS_SUP.length && enPasoSuperior(Ev, Nv, km);
-                if (qv.d >= 4.9 && !cercaBoca && !(cercaPS && qv.d < 5.8) && !sobrePS) {
+                if (qv.d >= 4.9 && !cercaBoca && !(cercaPS && qv.d < 5.8) && !sobrePS && !PERGOLAS.pisa(Ev, Nv)) {
                   cur.push(c);
                 } else {
                   if (cur.length >= 2) out.push(cur);
@@ -2156,7 +2159,7 @@ export function crearGestorTeselas(ctx) {
                 const cercaPS = PASOS_SUP.some((ps) => Math.abs(ps.pk - qv.pk) < 18);
                 // Sobre el tablero de un paso superior reconstruido la calzada ya la dibuja el paso
                 const sobrePS = PASOS_SUP.length && enPasoSuperior(Ev, Nv, km);
-                if (qv.d >= 4.9 && !cercaBoca && !(cercaPS && qv.d < 5.8) && !sobrePS) {
+                if (qv.d >= 4.9 && !cercaBoca && !(cercaPS && qv.d < 5.8) && !sobrePS && !PERGOLAS.pisa(Ev, Nv)) {
                   cur.push(c);
                 } else {
                   if (cur.length >= 2) out.push(cur);
@@ -2180,7 +2183,7 @@ export function crearGestorTeselas(ctx) {
                 const cercaPS = PASOS_SUP.some((ps) => Math.abs(ps.pk - qv.pk) < 18);
                 // Sobre el tablero de un paso superior reconstruido la calzada ya la dibuja el paso
                 const sobrePS = PASOS_SUP.length && enPasoSuperior(Ev, Nv, km);
-                if (qv.d >= 4.9 && !cercaBoca && !(cercaPS && qv.d < 5.8) && !sobrePS) {
+                if (qv.d >= 4.9 && !cercaBoca && !(cercaPS && qv.d < 5.8) && !sobrePS && !PERGOLAS.pisa(Ev, Nv)) {
                   cur.push(c);
                 } else {
                   if (cur.length >= 2) out.push(cur);
@@ -2209,7 +2212,7 @@ export function crearGestorTeselas(ctx) {
                 const cercaPS = PASOS_SUP.some((ps) => Math.abs(ps.pk - qv.pk) < 18);
                 // Sobre el tablero de un paso superior reconstruido la calzada ya la dibuja el paso
                 const sobrePS = PASOS_SUP.length && enPasoSuperior(Ev, Nv, km);
-                if (qv.d >= 4.9 && !cercaBoca && !(cercaPS && qv.d < 5.8) && !sobrePS) {
+                if (qv.d >= 4.9 && !cercaBoca && !(cercaPS && qv.d < 5.8) && !sobrePS && !PERGOLAS.pisa(Ev, Nv)) {
                   cur.push(c);
                 } else {
                   if (cur.length >= 2) out.push(cur);
@@ -2332,7 +2335,7 @@ export function crearGestorTeselas(ctx) {
             lamina(mAgua, pts2, zBase + 0.12);
           } else if (id === '030080' && !entornoReal) {
             const qArb = Eje3D.proyUTM(cE, cN);
-            if (qArb.d < 7.2 || qArb.enTunel || qArb.enViaducto) continue;
+            if (qArb.d < 7.2 || qArb.enTunel || qArb.enViaducto || PERGOLAS.dentro(cE, cN, 60, 4.5)) continue;
             const cercaBocaArb = Eje3D.tuneles.some((t) => Math.min(Math.abs(qArb.pk - t.pkIni), Math.abs(qArb.pk - t.pkFin)) < 30);
             if (cercaBocaArb && qArb.d < 14) continue;
             const cercaPSArb = PASOS_SUP.some((ps) => Math.abs(ps.pk - qArb.pk) < 22 && qArb.d < 12);
@@ -2630,7 +2633,7 @@ export function crearGestorTeselas(ctx) {
           const E = e0 + dat[i * 4] * 0.1, N = n0 + dat[i * 4 + 1] * 0.1, r = dat[i * 4 + 3] * 0.1;
           if (viasTerminal.length && sobreVia(E, N)) continue;
           const qArb = Eje3D.proyUTM(E, N);
-          if (qArb.d < 7.2 || qArb.enTunel || qArb.enViaducto) continue;
+          if (qArb.d < 7.2 || qArb.enTunel || qArb.enViaducto || PERGOLAS.dentro(E, N, 60, 4.5)) continue;
           const cercaBocaArb = Eje3D.tuneles.some((t) => Math.min(Math.abs(qArb.pk - t.pkIni), Math.abs(qArb.pk - t.pkFin)) < 30);
           if (cercaBocaArb && qArb.d < 14) continue;
           const cercaPSArb = PASOS_SUP.some((ps) => Math.abs(ps.pk - qArb.pk) < 22 && qArb.d < 12);

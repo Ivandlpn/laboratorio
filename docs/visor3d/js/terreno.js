@@ -233,6 +233,7 @@ export function crearTerreno({
     for (const c of pasosSupTerreno) {
       if (c.E1 >= E0 - pad && c.E0 <= E1 + pad && c.N1 >= N0 - pad && c.N0 <= N1 + pad) return true;
     }
+    for (const g of pergolas?.lista || []) if (g.E1 >= E0 && g.E0 <= E1 && g.N1 >= N0 && g.N0 <= N1) return true;
     for (const t of Eje3D.tuneles) {
       for (const pkB of [t.pkIni, t.pkFin]) {
         const m = Eje3D.enPk(pkB);
@@ -242,8 +243,13 @@ export function crearTerreno({
     return false;
   }
 
+  let pergolas = null;
+  function setPergolasTerreno(p) { pergolas = p.lista.length ? p : null; }
   function cotaTerrenoUTM(E, N, sinPasoSup = false) {
-    const q = Eje3D.proyUTM(E, N);
+    const q = Eje3D.proyUTM(E, N), z = cotaSinPergolas(E, N, sinPasoSup, q);
+    return pergolas ? pergolas.terreno(E, N, q, z) : z;
+  }
+  function cotaSinPergolas(E, N, sinPasoSup, q) {
     // Bajo un paso superior, como bajo los viaductos: el terreno no sube al tablero. Sigue el talud que hay a ambos lados
     // del paso (a lo largo de la vía) y bajo la calzada queda al menos a 3,2 m (canto del tablero y holgura).
     if (!sinPasoSup && pasosSupTerreno.length && q.d > 7.4) {
@@ -651,7 +657,7 @@ export function crearTerreno({
     setPasosInfTerreno,
     setPasosSupTerreno,
     registrarHuecos,
-    cotaTerrenoUTM, setPlataforma,
+    cotaTerrenoUTM, setPergolasTerreno, setPlataforma,
     actualizarVentanaTerreno,
     invalidarTerrenoEnCaja,
     actualizarHuecos,

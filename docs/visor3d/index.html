@@ -29,6 +29,7 @@
 <meta name="twitter:image:alt" content="Simulador 3D de la alta velocidad Albacete–Alicante">
 <link rel="image_src" href="https://ivandlpn.github.io/laboratorio/visor3d/vista-previa.jpg">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="apple-touch-icon" href="./icono-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="alternate icon" href="./favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -300,14 +301,14 @@
   <div id="empLista"></div>
 </div>
 
-<div id="barraPerfil">
+<div id="barraPerfil" role="region" aria-label="Perfil de la línea">
   <div class="perfil-cab">
     <span id="txtPosicion"><strong>PK 437+020</strong> · cota — m · cargando teselas…</span>
     <span class="leyenda-p">
       <span class="pend" title="Pendiente de la rasante: verde &lt; 10 ‰, ámbar 10-20 ‰, rojo &gt; 20 ‰"><i></i>pendiente</span>
       <span><i style="background:#10b981"></i><span id="nViaductos">17</span> viaductos</span>
-      <span><i style="background:#0ea5e9"></i>5 túneles</span>
-      <span><i style="background:#f59e0b"></i>5 subestaciones</span>
+      <span><i style="background:#0ea5e9"></i><span id="nTuneles" title="Cuatro túneles y el cajón de la autovía A-31">5</span> túneles</span>
+      <span><i style="background:#f59e0b"></i><span id="nSubestaciones">2</span> subestaciones</span>
       <span><i style="background:#fb7185"></i>energía</span>
       <span><i style="background:#a78bfa"></i>GSM-R</span>
       <span><i style="background:#22d3ee"></i>trenes en directo</span>
@@ -466,6 +467,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { crearFlota } from './js/flota.js';
+import { crearPergolas } from './js/pergola.js';
 import { crearCatenaria } from './js/catenaria.js';
 import { crearMantenimiento } from './js/mantenimiento.js';
 import { crearSoldadura, FASES_SOLD } from './js/soldadura.js';
@@ -585,9 +587,9 @@ const Carga = (() => {
 })();
 Carga.avance(0.03, 'Leyendo eje 3D y cartografía de Adif…');
 
-let meta, ejeDatos, mdtIndex, mdt5Index, entornoIndex, estructurasReales, ramalesReales, pasosSupReales, pasosInfReales, centrosTraccionDatos, apoyosCatenaria, viasCartografia;
+let meta, ejeDatos, mdtIndex, mdt5Index, entornoIndex, estructurasReales, ramalesReales, pasosSupReales, pasosInfReales, centrosTraccionDatos, apoyosCatenaria, viasCartografia, pergolasDatos;
 try {
-  [meta, ejeDatos, mdtIndex, mdt5Index, entornoIndex, estructurasReales, ramalesReales, pasosSupReales, pasosInfReales, centrosTraccionDatos, apoyosCatenaria, viasCartografia] = await Promise.all([
+  [meta, ejeDatos, mdtIndex, mdt5Index, entornoIndex, estructurasReales, ramalesReales, pasosSupReales, pasosInfReales, centrosTraccionDatos, apoyosCatenaria, viasCartografia, pergolasDatos] = await Promise.all([
     fetch(`${RUTA}/meta.json`).then((r) => { if (!r.ok) throw new Error('meta ' + r.status); return r.json(); }),
     fetch(`${RUTA}/eje-3d.json`).then((r) => { if (!r.ok) throw new Error('eje-3d ' + r.status); return r.json(); }),
     fetch(`${RUTA}/mdt/index.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
@@ -610,6 +612,8 @@ try {
     fetch(`${RUTA}/catenaria.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     // Apartados y vías paralelas: ejes que faltan en la cartografía y ancho de la explanada (scripts/derivar-ejes-via.mjs)
     fetch(`${RUTA}/vias-cartografia.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    // Pérgola de la autovía A-31 sobre la línea (scripts/importar-pergolas.py)
+    params.has('sinEstructuras') ? null : fetch(`${RUTA}/pergolas.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
   ].map((p) => Carga.contar(p, 0.035)));
 } catch (err) {
   Carga.error(String(err.message || err));
@@ -1248,7 +1252,7 @@ const {
   grupoTerrenoMalla, bloquesTerreno, cotaTerrenoUTM, setPlataforma,
   actualizarVentanaTerreno, invalidarTerrenoEnCaja, actualizarHuecos,
   procesarColaTerreno, procesarUnBloque, reubicarTerreno,
-  setRayosX, reiniciarOrtofoto, setPasosInfTerreno, setPasosSupTerreno, registrarHuecos, setPaisajeLejano, terrenoListo,
+  setRayosX, reiniciarOrtofoto, setPasosInfTerreno, setPasosSupTerreno, setPergolasTerreno, registrarHuecos, setPaisajeLejano, terrenoListo,
 } = crearTerreno({
   escena, Eje3D, MdtCorredor, HashCotas, Ortofoto3D,
   W, UTMdeMundo, camara,
@@ -1320,6 +1324,11 @@ for (const tun of Eje3D.tuneles) {
     huecosReg.push({ E: m.E, N: m.N, z0: m.Z - 0.45, z1: m.Z + 7.3, ax: m.tx, ay: m.ty, largo: 36, ancho: 13.6 });
   }
 }
+const PERGOLAS = crearPergolas(pergolasDatos, Eje3D);
+setPergolasTerreno(PERGOLAS);
+document.getElementById('nTuneles').textContent = String(Eje3D.tuneles.length + PERGOLAS.lista.length);
+document.getElementById('nSubestaciones').textContent = String(Eje3D.subestaciones.length);
+huecosReg.push(...PERGOLAS.huecos);
 registrarHuecos(huecosReg);
 
 // ---- Pasos superiores reales: un tablero por paso (eje, ancho y cota cada 2 m de sus bordes en la cartografía) ----
@@ -1383,7 +1392,7 @@ const { teselasCargadas, caminosPorKm, grupoTeselas, cargarTeselaKm, gestionarSt
   cotaTerrenoUTM, actualizarVentanaTerreno, invalidarTerrenoEnCaja,
   MODELOS, ARB, matTejaArabe, matFachada, texturizar: mundo.texturizar,
   PK_TERMINAL, viasCartografia, VIADUCTOS_REALES, viaductoReal, PERFIL_VIADUCTO, PERFIL_CAJON_VIAD,
-  ESTACION_VILLENA, enZonaEstacion, PASOS_INF, PASOS_SUP, enPasoSuperior, RAMALES,
+  ESTACION_VILLENA, enZonaEstacion, PASOS_INF, PASOS_SUP, enPasoSuperior, PERGOLAS, RAMALES,
   CENTROS_TRACCION_CORREDOR, edificiosPorKm, COLOR_CAT_EDIF, fichaElemento,
   datosDePunto: (...a) => datosDePunto(...a),
   mostrarFicha: (...a) => mostrarFicha(...a),
@@ -3085,7 +3094,7 @@ for (const [id, ico, txt] of [['btnIslaVivo', 'vivo', 'En vivo'], ['btnIslaRayos
   ['btnCaptura', 'captura', 'Captura PNG (P)'], ['btnCopiarEnlace', 'enlace', 'Copiar enlace'], ['btnModoNoche', 'luna', 'Noche']]) botonIcono(document.getElementById(id), ico, txt);
 {
   const t = document.getElementById('btnTrabajos');
-  if (t) t.innerHTML = `${icono('obras')}<span>Trabajos de mantenimiento ▾</span>`;
+  if (t) t.innerHTML = `${icono('obras')}<span style="white-space:nowrap">Trabajos de mantenimiento ▾</span>`;
   const ICO_DOCK = { mandos: 'mandos', perfil: 'perfil', hitos: 'hitos', trenes: 'tren', ambiente: 'ambiente', mant: 'obras', insp: 'obras', ener: 'obras', sold: 'obras' };
   for (const b of document.querySelectorAll('#dockMovil button')) {
     const ico = b.id === 'dockTrabajos' ? 'obras' : ICO_DOCK[b.dataset.hoja];
@@ -3440,7 +3449,7 @@ if (window.Camara3D?.configurar) {
 // ---- Perfil longitudinal interactivo de 164,2 km (con silueta real LiDAR + rasante Adif) ----
 const cvPerfil = document.getElementById('cvPerfil');
 const { dibujarPerfil } = crearPerfil({
-  cvPerfil, Eje3D, MdtCorredor, token,
+  cvPerfil, Eje3D, MdtCorredor, token, pergolas: PERGOLAS.lista,
   trenes: () => [...trenesReales.estado.trenes.values()].filter((t) => t.tr).map((t) => t.pkVis),
   conCarriles: () => document.documentElement.dataset.modo !== 'explorar',
   onSaltarPk(pk) {
