@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { crearInterior } from './interior.js';
+import { crearMorro } from './morros.js';
 
 // Pantalla del portátil del pasajero: captura de visorlav.web.app (no se puede incrustar: su CSP lo impide)
 let texPantallaVisorLav = null;
@@ -273,53 +275,6 @@ function crearCajaCurvaSimetrica(largo, alto) {
   return geo;
 }
 
-function crearMorroAerodinamico(tipo) {
-  let pts;
-  let sy = 0.86;
-  let sz = 0.99;
-  if (tipo === 'ave' || tipo === 'avlo') {
-    // Morro redondeado del Talgo Avril S-106 (nueva flota AVE)
-    pts = [
-      new THREE.Vector2(0.0, 4.0),
-      new THREE.Vector2(0.42, 3.86),
-      new THREE.Vector2(0.80, 3.35),
-      new THREE.Vector2(1.10, 2.30),
-      new THREE.Vector2(1.32, 0.85),
-      new THREE.Vector2(1.44, -1.00),
-      new THREE.Vector2(1.47, -3.4),
-    ];
-    sy = 0.78;
-  } else if (tipo === 'iryo') {
-    // Morro cuña Bertone muy estilizado del ETR-1000
-    pts = [
-      new THREE.Vector2(0.0, 4.0),
-      new THREE.Vector2(0.26, 3.85),
-      new THREE.Vector2(0.64, 3.15),
-      new THREE.Vector2(1.00, 1.85),
-      new THREE.Vector2(1.28, 0.35),
-      new THREE.Vector2(1.45, -1.45),
-      new THREE.Vector2(1.47, -3.3),
-    ];
-    sy = 0.80;
-  } else {
-    // Avant S-114 / Ouigo Euroduplex
-    pts = [
-      new THREE.Vector2(0.0, 3.5),
-      new THREE.Vector2(0.30, 3.35),
-      new THREE.Vector2(0.68, 2.72),
-      new THREE.Vector2(1.04, 1.60),
-      new THREE.Vector2(1.32, 0.25),
-      new THREE.Vector2(1.46, -1.40),
-      new THREE.Vector2(1.47, -3.2),
-    ];
-    sy = 0.86;
-  }
-  const g = new THREE.LatheGeometry(pts, 24);
-  g.rotateZ(-Math.PI / 2);
-  g.scale(1, sy, sz);
-  return g;
-}
-
 export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilotoRojo, pkArranque }) {
   const grupoFlota = new THREE.Group();
   escena.add(grupoFlota);
@@ -347,15 +302,16 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
     const matLatMotriz = crearTexturaLateralCoche(tipo, true);
     const matLatRemolque = crearTexturaLateralCoche(tipo, false);
 
-    const matAceroRueda = mat('#dce3ec', 1, { roughness: 0.18, metalness: 0.88 });
+    const matAceroRueda = mat('#777a7d', 1, { roughness: 0.45, metalness: 0.6 });
     const matBastidorBogie = mat('#1e232b', 1, { roughness: 0.64, metalness: 0.45 });
-    const matVent = mat('#0b1324', 1, { roughness: 0.08, metalness: 0.62 });
+    const matLuna = mat('#10161e', 1, { roughness: 0.05, metalness: 0.9, envMapIntensity: 1.6 });
     const matFuelle = mat('#16191f', 1, { roughness: 0.88, metalness: 0.05 });
     const matPanto = mat('#64748b', 1, { roughness: 0.30, metalness: 0.80 });
     const matPlata = mat('#cbd5e1', 1, { roughness: 0.26, metalness: 0.68 });
 
     const avril = tipo === 'ave' || tipo === 'avlo';
-    const largoMotriz = comp.cabeza;
+    const morro = crearMorro(tipo);
+    const largoCabeza = comp.cabeza, largoMotriz = largoCabeza - morro.largo;   // costado recto de la cabeza, sin el morro
     const largoRemolque = comp.coche;
     // En los coches largos la librea (un coche de unos 13 m con sus puertas y 9 ventanillas) se repite en vez de estirarse
     for (const [m, l] of [[matLatMotriz, largoMotriz], [matLatRemolque, largoRemolque]]) {
@@ -381,74 +337,31 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
     const gBajosRem = new THREE.BoxGeometry(largoRemolque - 0.5, 0.62, 2.66);
     const gCarenado = new THREE.BoxGeometry(4.2, 0.24, 1.65);
     const gFuelle = new THREE.BoxGeometry(0.95, 2.52, 2.62);
-    const gMorro = crearMorroAerodinamico(tipo);
-    // Cabeza Talgo Avril: hocico (radio horizontal 1,47 m, vertical ×0,6), cabina abombada y su luna oscura
-    const torno = (pts, sy, phi0 = 0, phiL = Math.PI * 2) => {
-      const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 28, phi0, phiL);
-      g.rotateZ(-Math.PI / 2); g.scale(1, sy, 1); return g;
-    };
-    const PERFIL_CABINA = [[0, 3.0], [0.45, 2.85], [0.85, 2.35], [1.12, 1.5], [1.3, 0.4], [1.4, -0.6], [1.42, -1.6]];
-    const gHocicoAvril = torno([[0, 5.2], [0.3, 5.1], [0.62, 4.75], [0.92, 4.1], [1.18, 3.0], [1.36, 1.6], [1.45, 0], [1.47, -1.2]], 0.6);
-    const gCabinaAvril = torno(PERFIL_CABINA, 0.95);
-    // Luna: casquete delantero de la cabina, solo el sector superior (de lado a lado por arriba)
-    const gLunaAvril = torno(PERFIL_CABINA.slice(0, 4).map(([r, y]) => [r * 1.012 + 0.004, y + 0.004]), 0.95, Math.PI * 1.5 - 1.15, 2.3);
-    const gFaroAvril = new THREE.BoxGeometry(0.95, 0.2, 0.3);
-    const matLunaAvril = new THREE.MeshStandardMaterial({ color: '#10161e', roughness: 0.03, metalness: 0.95, envMapIntensity: 1.8 });
-    const gRotuloAvril = new THREE.PlaneGeometry(2.4, 0.6);
-    const matRotuloAvril = (() => {
-      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 128;
-      const x = cv.getContext('2d');
-      x.textBaseline = 'middle';
-      if (tipo === 'avlo') {
-        x.fillStyle = '#5ee3b8'; x.font = '800 84px "Segoe UI", Arial, sans-serif'; x.fillText('avlo', 60, 66);
-      } else {
-        x.fillStyle = '#ffffff'; x.font = 'italic 700 70px "Segoe UI", Arial, sans-serif'; x.fillText('renfe', 20, 46);
-        x.font = '600 46px "Segoe UI", Arial, sans-serif'; x.fillText('AVE', 205, 100);
-      }
-      const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-      return new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 });
-    })();
-    const gQuitanieves = new THREE.BoxGeometry(1.15, 0.32, 2.48);
-    const gParabrisas = new THREE.BoxGeometry(2.3, 0.64, 2.18);
-    gParabrisas.rotateZ(-0.30);
-    const gLuz = new THREE.SphereGeometry(0.15, 8, 6);
-
-    const gLarguero = new THREE.BoxGeometry(2.92, 0.26, 0.18);
-    const gTravesano = new THREE.BoxGeometry(0.46, 0.24, 2.08);
-    const gCajaGrasa = new THREE.BoxGeometry(0.34, 0.30, 0.22);
-    const gEje = new THREE.CylinderGeometry(0.082, 0.082, 2.04, 10);
-    gEje.rotateX(Math.PI / 2);
-    const gRueda = new THREE.CylinderGeometry(0.46, 0.46, 0.135, 18);
-    gRueda.rotateX(Math.PI / 2);
-    const gPestana = new THREE.CylinderGeometry(0.495, 0.495, 0.028, 18);
-    gPestana.rotateX(Math.PI / 2);
-
-    function crearBogie() {
+    // Bogie en dos piezas (bastidor y ruedas) y rodal del Talgo: el Avril no lleva bogies entre las cabezas, sino un solo par
+    // de ruedas independientes entre cada dos coches.
+    const cajaEn = (x, y, z, a, b, c) => new THREE.BoxGeometry(a, b, c).translate(x, y, z);
+    const cilZ = (r, l, x, y, z, n = 18) => new THREE.CylinderGeometry(r, r, l, n).rotateX(Math.PI / 2).translate(x, y, z);
+    const cilY = (r, l, x, y, z, n = 8) => new THREE.CylinderGeometry(r, r, l, n).translate(x, y, z);
+    const unir = (l) => { const g = mergeGeometries(l, false); for (const q of l) q.dispose(); return g; };
+    const gBogieBast = unir([
+      cajaEn(0, 0.60, 0, 0.46, 0.24, 2.08),
+      ...[-1, 1].flatMap((z) => [
+        cajaEn(0, 0.50, z * 0.98, 1.3, 0.2, 0.18), cajaEn(-1.0, 0.62, z * 0.98, 1.05, 0.16, 0.16), cajaEn(1.0, 0.62, z * 0.98, 1.05, 0.16, 0.16),
+        cilY(0.2, 0.34, 0, 0.78, z * 0.98, 12),
+        ...[-1.25, 1.25].flatMap((x) => [cajaEn(x, 0.46, z * 0.98, 0.34, 0.24, 0.2), cilY(0.085, 0.24, x - 0.2, 0.62, z * 1.0), cilY(0.085, 0.24, x + 0.2, 0.62, z * 1.0)]),
+      ]),
+      ...[-1.25, 1.25].map((x) => cilZ(0.082, 2.04, x, 0.46, 0, 10)),
+    ]);
+    const ruedas = (x, r) => [-1, 1].flatMap((z) => [cilZ(r, 0.135, x, r, z * 0.7175), cilZ(r + 0.035, 0.028, x, r, z * 0.652)]);
+    const gBogieRued = unir([-1.25, 1.25].flatMap((x) => [...ruedas(x, 0.46), cilZ(0.3, 0.09, x, 0.46, -0.28), cilZ(0.3, 0.09, x, 0.46, 0.28)]));
+    const gRodalBast = unir([-1, 1].flatMap((z) => [cajaEn(0, 0.62, z * 0.95, 0.42, 0.66, 0.2), cajaEn(0, 0.86, z * 0.95, 0.9, 0.12, 0.16)]).concat([cajaEn(0, 0.28, 0, 0.3, 0.12, 1.9)]));
+    const gRodalRued = unir(ruedas(0, 0.44));
+    const montarRodadura = (gB, gR) => {
       const b = new THREE.Group();
-      for (const sZ of [-1, 1]) {
-        const larg = new THREE.Mesh(gLarguero, matBastidorBogie);
-        larg.position.set(0, 0.54, sZ * 0.98);
-        b.add(larg);
-      }
-      const trav = new THREE.Mesh(gTravesano, matBastidorBogie);
-      trav.position.set(0, 0.60, 0);
-      b.add(trav);
-      for (const xEje of [-1.25, 1.25]) {
-        const eje = new THREE.Mesh(gEje, matBastidorBogie);
-        eje.position.set(xEje, 0.46, 0);
-        b.add(eje);
-        for (const sZ of [-1, 1]) {
-          const rueda = new THREE.Mesh(gRueda, matAceroRueda);
-          rueda.position.set(xEje, 0.46, sZ * 0.7175);
-          const pest = new THREE.Mesh(gPestana, matAceroRueda);
-          pest.position.set(xEje, 0.46, sZ * 0.652);
-          const cg = new THREE.Mesh(gCajaGrasa, matBastidorBogie);
-          cg.position.set(xEje, 0.48, sZ * 0.98);
-          b.add(rueda, pest, cg);
-        }
-      }
+      b.add(new THREE.Mesh(gB, matBastidorBogie), new THREE.Mesh(gR, matAceroRueda));
       return b;
-    }
+    };
+    const crearBogie = () => montarRodadura(gBogieBast, gBogieRued);
 
     // Pantógrafo monobrazo (tipo Faiveley CX / Schunk WBL): bastidor sobre tres aisladores, brazo inferior doble,
     // brazo superior, mesilla con dos bandas de carbón y trompas. El muelle neumático lo empuja contra el hilo: la cara
@@ -512,7 +425,7 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
     // Calcular posiciones acumuladas por longitud de coche para evitar huecos
     const largos = [];
     for (let i = 0; i < nCoches; i++) {
-      largos.push((i === 0 || i === nCoches - 1) ? largoMotriz : largoRemolque);
+      largos.push((i === 0 || i === nCoches - 1) ? largoCabeza : largoRemolque);
     }
     const pasoGap = 0.72;
     const totalLen = largos.reduce((a, b) => a + b, 0) + pasoGap * (nCoches - 1);
@@ -530,15 +443,21 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
       const c = new THREE.Group();
       let pantoCoche = null;
       const esMotriz = i === 0 || i === nCoches - 1;
-      const largoC = largos[i];
+      // El centro de la cabeza es el del vehículo entero; su costado recto queda desplazado hacia dentro medio morro
+      const largoC = largos[i], dirM = i === 0 ? 1 : -1, xCaja = esMotriz ? -dirM * morro.largo * 0.5 : 0;
+      const talgo = avril && !esMotriz;
       const altoC = esMotriz ? altoMotriz : altoRemolque;
-      const dBogie = largoC > 20 ? largoC * 0.35 : (esMotriz ? DIST_BOGIE_STD : Math.min(DIST_BOGIE_STD, largoC * 0.36));
+      const dBogie = talgo ? (largoC + pasoGap) * 0.5 : largoC > 20 ? largoC * 0.35 : (esMotriz ? 4.4 : Math.min(DIST_BOGIE_STD, largoC * 0.36));
 
       const sombra = new THREE.Mesh(esMotriz ? gSombraMot : gSombraRem, matSombraTren);
       sombra.position.y = 0.008;
-      const bog1 = crearBogie(); bog1.position.set(dBogie, 0, 0);
-      const bog2 = crearBogie(); bog2.position.set(-dBogie, 0, 0);
-      c.add(sombra, bog1, bog2);
+      // Avril: cada coche lleva el rodal de su extremo trasero; el primero, además, el delantero
+      const bog1 = !talgo ? crearBogie() : i === 1 ? montarRodadura(gRodalBast, gRodalRued) : null;
+      const bog2 = talgo ? montarRodadura(gRodalBast, gRodalRued) : crearBogie();
+      bog1?.position.set(dBogie, 0, 0); bog2.position.set(-dBogie, 0, 0);
+      sombra.position.x = xCaja;
+      c.add(sombra, bog2);
+      if (bog1) c.add(bog1);
 
       const carroceria = new THREE.Group();
       carroceria.position.y = 0.78;
@@ -550,15 +469,16 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
       bajos.position.y = 0.04;
       const carenado = new THREE.Mesh(gCarenado, matTecho);
       carenado.position.y = altoC + 0.24;
+      for (const m of [caja, techo, bajos, carenado]) m.position.x = xCaja;
       carroceria.add(caja, techo, bajos, carenado);
 
       // Paneles laterales con librea, ventanillas reales y puertas del operador
       const gPanel = esMotriz ? gPanelMot : gPanelRem;
       const matPanel = esMotriz ? matLatMotriz : matLatRemolque;
       const panD = new THREE.Mesh(gPanel, matPanel);
-      panD.position.set(0, altoC * 0.46, 1.474);
+      panD.position.set(xCaja, altoC * 0.46, 1.474);
       const panI = new THREE.Mesh(gPanel, matPanel);
-      panI.position.set(0, altoC * 0.46, -1.474);
+      panI.position.set(xCaja, altoC * 0.46, -1.474);
       panI.rotation.y = Math.PI;
       carroceria.add(panD, panI);
 
@@ -568,63 +488,16 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
         carroceria.add(fuelle);
       }
 
-      if (esMotriz && avril) {
-        // Cabeza del Talgo Avril (AVE y Avlo): hocico largo y bajo, cabina abombada encima con parabrisas oscuro envolvente,
-        // faros rasgados en los costados del hocico y la marca en blanco sobre el morro
-        const s = i === 0 ? 1 : -1, x0 = s * largoC * 0.5;
-        const hocico = new THREE.Mesh(gHocicoAvril, matCuerpo);
-        hocico.position.set(x0, 0.95, 0);
-        const cabina = new THREE.Mesh(gCabinaAvril, matCuerpo);
-        cabina.position.set(x0 + s * 0.6, 1.75, 0);
-        const luna = new THREE.Mesh(gLunaAvril, matLunaAvril);
-        luna.position.copy(cabina.position);
-        for (const m of [hocico, cabina, luna]) { if (s < 0) m.rotation.y = Math.PI; m.castShadow = true; }
-        const matOptica = i === 0 ? matFoco : matPilotoRojo;
-        const piezas = [hocico, cabina, luna];
-        for (const lado of [-1, 1]) {
-          const faro = new THREE.Mesh(gFaroAvril, matOptica);
-          faro.position.set(x0 + s * 3.35, 1.14, lado * 0.98);
-          faro.rotation.y = s * lado * 0.62;
-          // Rótulo pegado al costado del hocico, inclinado como su estrechamiento
-          const rot = new THREE.Mesh(gRotuloAvril, matRotuloAvril);
-          rot.position.set(x0 + s * 2.05, 1.28, lado * 1.36);
-          rot.rotation.y = (lado > 0 ? 0 : Math.PI) + s * lado * 0.2;
-          piezas.push(faro, rot);
-        }
-        carroceria.add(...piezas);
-        if (i === nCoches - 1) {
-          const panto = crearPantografo(altoMotriz + 0.28);
-          panto.position.set(2.0, 0, 0);
-          carroceria.add(panto);
-          pantoCoche = panto;
-        }
-      } else if (esMotriz) {
-        const s = i === 0 ? 1 : -1;
-        const xBase = s * (largoC * 0.5 + 2.4);
-        const morro = new THREE.Mesh(gMorro, matCuerpo);
-        morro.position.set(xBase, 1.06, 0);
-        if (s < 0) morro.rotation.y = Math.PI;
-        morro.castShadow = true;
-
-        // Franja de color envolvente en el morro (para distinguir operadores desde el frente)
-        const franjaMorro = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.22, 2.74), matFranja);
-        franjaMorro.position.set(s * (largoC * 0.5 + 0.65), 0.72, 0);
-
-        const quita = new THREE.Mesh(gQuitanieves, matBajos);
-        quita.position.set(s * (largoC * 0.5 + 2.15), -0.34, 0);
-
-        const parab = new THREE.Mesh(gParabrisas, matVent);
-        parab.position.set(s * (largoC * 0.5 + 0.55), 1.82, 0);
-        if (s < 0) parab.rotation.y = Math.PI;
-
-        const matOptica = i === 0 ? matFoco : matPilotoRojo;
-        const f1 = new THREE.Mesh(gLuz, matOptica);
-        const f2 = new THREE.Mesh(gLuz, matOptica);
-        const xFaro = s * (largoC * 0.5 + 4.35);
-        f1.position.set(xFaro, 0.66, 0.66);
-        f2.position.set(xFaro, 0.66, -0.66);
-
-        carroceria.add(morro, franjaMorro, quita, parab, f1, f2);
+      if (esMotriz) {
+        const cabeza = new THREE.Group();
+        cabeza.position.x = xCaja + dirM * largoMotriz * 0.5;
+        if (dirM < 0) cabeza.rotation.y = Math.PI;
+        const chapa = new THREE.Mesh(morro.chapa, matCuerpo);
+        chapa.castShadow = true;
+        cabeza.add(chapa, new THREE.Mesh(morro.luna, matLuna), new THREE.Mesh(morro.faldon, matBajos));
+        for (const g of morro.faros) cabeza.add(new THREE.Mesh(g, i === 0 ? matFoco : matPilotoRojo));
+        for (const g of morro.franja) cabeza.add(new THREE.Mesh(g, matFranja));
+        carroceria.add(cabeza);
         if (i === nCoches - 1) {
           const panto = crearPantografo(altoMotriz + 0.28);
           panto.position.set(2.0, 0, 0);

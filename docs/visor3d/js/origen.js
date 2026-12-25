@@ -31,7 +31,7 @@ const POR_CAPA = {
   'Mantenimiento ferroviario': SIMULADO('Vehículos y personal de mantenimiento simulados'),
   'Tráfico (supuesto)': SIMULADO('Tráfico de carretera simulado sobre los pasos medidos'),
   'Interior del tren': SIMULADO('Interior modelado con fotos de Renfe; disposición y medidas supuestas'),
-  'Circulación Alta Velocidad': SIMULADO('Tren simulado con modelo tipo: no es un tren real'),
+  'Circulación Alta Velocidad': origen('simulado', 'Tren simulado con modelo tipo: no es un tren real', 'forma de la cabeza, aproximada a cada serie'),
   'Tren en circulación (Renfe, tiempo real)': origen('fuente', 'Renfe · GTFS en tiempo real; posición GPS proyectada sobre la traza', 'Horario y paradas según el GTFS estático'),
   'Edificios reales (OSM)': origen('fuente', 'OpenStreetMap: huella y altura'),
 };
