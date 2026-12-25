@@ -24,7 +24,8 @@ export function crearGestorTeselas(ctx) {
   Object.assign(matAsfalto, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   const matZahorraPI = texturizar(new THREE.MeshStandardMaterial({ color: '#a8987c', roughness: 0.95, side: THREE.DoubleSide }), 'zahorra');
   const matGravaCT = texturizar(new THREE.MeshStandardMaterial({ color: '#a99d87', roughness: 1, side: THREE.DoubleSide }), 'zahorra');
-  for (const m of [matHormigonPila, matFirme, matAsfalto, matZahorraPI, matGravaCT]) m.userData.compartida = true;
+  const matBancal = texturizar(new THREE.MeshStandardMaterial({ color: '#94866f', roughness: 1, side: THREE.DoubleSide }), 'zahorra');
+  for (const m of [matHormigonPila, matFirme, matAsfalto, matZahorraPI, matGravaCT, matBancal]) m.userData.compartida = true;
   const cacheMatHilos = new Map();
   // Eje de vía más alejado a cada lado (cada 10 m de PK) donde hay apartados: scripts/derivar-ejes-via.mjs
   const distASegmento = (E, N, a, b) => {
@@ -217,7 +218,7 @@ export function crearGestorTeselas(ctx) {
       const mViadTablero = new Malla(), mPretil = new Malla(), mAceroGalv = new Malla();
       const mPilaGris = new Malla(); // pilas de viaductos y pasos superiores: hormigón gris
       const mTunelBoveda = new Malla(), mTunelAcera = new Malla(), mBarandillaTunel = new Malla();
-      const mHormigonObra = new Malla(), mCanaleta = new Malla(), mCuneta = new Malla();
+      const mHormigonObra = new Malla(), mBancal = new Malla(), mCanaleta = new Malla(), mCuneta = new Malla();
       const mAsfalto = new Malla(), mMarcaVial = new Malla(), mMallaAntivand = new Malla(), mBionda = new Malla(), mZahorraPI = new Malla();
       const mPantalla = new Malla(), mValla = new Malla(), mPuerta = new Malla(), mAlambreValla = new Malla();
       const mEdif = new Malla(), mEdifTec = new Malla(), mCubierta = new Malla(), mTejaAdif = new Malla(), mMarquesina = new Malla(), mAnden = new Malla();
@@ -2202,7 +2203,9 @@ export function crearGestorTeselas(ctx) {
             const [Em, Nm] = lonlatAUTM(cs[cs.length >> 1][0], cs[cs.length >> 1][1]);
             const qm = Eje3D.proyUTM(Em, Nm);
             if (qm.enViaducto && qm.d < 15) continue;
-            const altoMuro = id === '030203' ? 2.85 : 1.35;
+            // Los «muros de contención» lejos de la vía (o encima de un túnel) son bancales de cultivo: piedra y poca altura (supuesto)
+            const bancal = id === '030203' && (qm.d > 40 || qm.enTunel);
+            const altoMuro = bancal ? 0.9 : id === '030203' ? 2.85 : 1.35;
             const partirFueraGalibo = (coords) => {
               const out = []; let cur = [];
               for (const c of densificar(coords)) {
@@ -2223,7 +2226,7 @@ export function crearGestorTeselas(ctx) {
               return out;
             };
             for (const seg of partirFueraGalibo(cs)) {
-              cinta(mHormigonObra, aLoc(seg, 'terreno', 0), id === '030203' ? 0.55 : 1.15, -0.95, altoMuro, 0.12, 0.18);
+              cinta(bancal ? mBancal : mHormigonObra, aLoc(seg, 'terreno', 0), id === '030203' ? 0.55 : 1.15, -0.95, altoMuro, 0.12, 0.18);
             }
           } else if ((id === '050012' || id === '030240') && cs.length >= 4 && cs[0][0] === cs[cs.length - 1][0] && cs[0][1] === cs[cs.length - 1][1]) {
             // Dentro de un centro de tracción ya lo dibuja su modelo
@@ -2778,6 +2781,8 @@ export function crearGestorTeselas(ctx) {
       addMalla(mTunelAcera, mat('#9ca3af', 1, { roughness: 0.85 }), 'estructuras', '050020', false, true);
       addMalla(mBarandillaTunel, mat('#eab308', 1, { metalness: 0.35, roughness: 0.4 }), 'estructuras', '050020');
       addMalla(mHormigonObra, matHormigonViad, 'estructuras', '030203', true, true);
+      addMalla(mBancal, matBancal, 'estructuras', '030203', true, true);
+      if (!mBancal.vacia && grupos.estructuras) grupos.estructuras.children.at(-1).userData = { capa: 'Estructuras', nombre: 'Muro de bancal', info: 'Muro de contención de la cartografía 3D de Adif, apartado de la vía. Supuesto: altura de 0,9 m y piedra.', origen: declarar('adif', 'Cartografía 3D de Adif: trazado del muro (030203)', 'altura y material') };
 
       addHilos(segContacto, '#5f4632', 'catenaria', 'Hilo de contacto EAC-350 (Cu-Ag)', `Altura constante de 5,30 m sobre el carril. Descentramiento de ±20 cm: en cada ménsula el brazo de atirantado lleva el hilo a un lado y otro del eje de la vía, alternando, y entre postes va recto. Así barre las bandas de carbón del pantógrafo de lado a lado (desgaste uniforme) y gana rigidez frente al viento. Apoyos en los postes de la cartografía de Adif.`);
       addHilos(segSustent, '#475569', 'catenaria', 'Cable sustentador y celosía EAC-350', `Sustentador de bronce compensado mecánicamente y arriostramientos.`);

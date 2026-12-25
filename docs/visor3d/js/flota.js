@@ -40,7 +40,16 @@ export const COMPOSICION = {
   avant: { coches: 4, cabeza: 27.2, coche: 25.4 },
 };
 
+// Luz de los coches de noche: cada ventanilla se pinta también en una textura aparte que solo se enciende al caer el sol
+const MATS_LATERAL = new Set();
+let nocheTrenes = 0;
+export function setNocheTrenes(v) {
+  nocheTrenes = v;
+  for (const m of MATS_LATERAL) m.emissiveIntensity = 0.8 * v;
+}
+
 function dibujarVentana(x, vx, vy, vw, vh, radio = 4) {
+  x.ventanas?.push([vx, vy, vw, vh, radio]);
   x.beginPath();
   x.roundRect(vx, vy, vw, vh, radio);
   x.fillStyle = '#0e1726';
@@ -62,6 +71,7 @@ function crearTexturaLateralCoche(tipo, esMotriz) {
   cv.width = 1024;
   cv.height = 256;
   const x = cv.getContext('2d');
+  x.ventanas = [];
   const lib = LIBREAS_L042[tipo] || LIBREAS_L042.ave;
 
   // Fondo base de la carrocería
@@ -233,11 +243,29 @@ function crearTexturaLateralCoche(tipo, esMotriz) {
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
-  return new THREE.MeshStandardMaterial({
+  const cvLuz = document.createElement('canvas');
+  cvLuz.width = 512; cvLuz.height = 128;
+  const y = cvLuz.getContext('2d');
+  y.fillStyle = '#000'; y.fillRect(0, 0, 512, 128);
+  y.scale(0.5, 0.5);
+  for (const [vx, vy, vw, vh, r] of x.ventanas) {
+    // Techo del coche más claro que los asientos, que tapan la parte baja
+    const g = y.createLinearGradient(0, vy, 0, vy + vh);
+    g.addColorStop(0, '#fff0d2'); g.addColorStop(0.55, '#e6c795'); g.addColorStop(1, '#6d5637');
+    y.fillStyle = g;
+    y.beginPath(); y.roundRect(vx + 2, vy + 2, vw - 4, vh - 4, r); y.fill();
+  }
+  const tLuz = new THREE.CanvasTexture(cvLuz);
+  tLuz.colorSpace = THREE.SRGBColorSpace;
+  tLuz.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({
     map: t,
     roughness: 0.24,
     metalness: 0.16,
+    emissive: '#ffffff', emissiveMap: tLuz, emissiveIntensity: 0.8 * nocheTrenes,
   });
+  MATS_LATERAL.add(m);
+  return m;
 }
 
 function crearMatSombraTren() {
@@ -711,6 +739,7 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
           if (m && !matsCompartidos.has(m) && !m.userData?.compartida) {
             m.map?.dispose();
             if (m.emissiveMap && m.emissiveMap !== m.map) m.emissiveMap.dispose();
+            MATS_LATERAL.delete(m);
             m.dispose();
           }
         }

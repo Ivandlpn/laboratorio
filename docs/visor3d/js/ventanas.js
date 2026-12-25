@@ -38,28 +38,31 @@ export function activarVentanaFlotante(el, { asa = null, botonPlegar = true, cla
 
   let drag = null;
   handle.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || window.innerWidth <= 760) return;   // en móvil son hojas fijas sobre la barra inferior
     if (e.target.closest('button, input, select, textarea, a, canvas, label')) return;
     const r = el.getBoundingClientRect();
-    el.style.left = `${r.left}px`;
-    el.style.top = `${r.top}px`;
-    el.style.right = 'auto';
-    el.style.bottom = 'auto';
-    el.style.transform = 'none';
     drag = {
-      id: e.pointerId,
+      id: e.pointerId, x0: e.clientX, y0: e.clientY, movida: false,
       ox: e.clientX - r.left,
       oy: e.clientY - r.top,
       w: r.width,
       h: r.height,
     };
     handle.setPointerCapture(e.pointerId);
-    el.classList.add('arrastrando');
     e.preventDefault();
   });
 
   handle.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
+    // Un simple clic no la ancla: al fijar su `top`, un panel que crece hacia arriba se desplegaba fuera de la pantalla
+    if (!drag.movida) {
+      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
+      drag.movida = true;
+      el.style.right = 'auto';
+      el.style.bottom = 'auto';
+      el.style.transform = 'none';
+      el.classList.add('arrastrando');
+    }
     const maxL = Math.max(8, window.innerWidth - Math.min(drag.w, window.innerWidth - 16) - 8);
     const maxT = Math.max(8, window.innerHeight - Math.min(drag.h, window.innerHeight - 16) - 8);
     const nl = Math.max(8, Math.min(maxL, e.clientX - drag.ox));

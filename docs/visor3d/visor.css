@@ -240,7 +240,7 @@
   #cab[hidden] { display: none; }
   #cab b { color: #38bdf8; }
   #cab .controles-cab { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: center; }
-  #cab .controles-cab button { min-height: 26px; padding: 3px 7px; font: 600 11px/1 var(--mono); background: rgba(255,255,255,.07); color: #e2e8f0; border-color: rgba(255,255,255,.14); white-space: nowrap; }
+  #cab .controles-cab button { min-height: 26px; min-width: 26px; padding: 3px 7px; font: 600 11px/1 var(--mono); background: rgba(255,255,255,.07); color: #e2e8f0; border-color: rgba(255,255,255,.14); white-space: nowrap; }
   #cab .controles-cab button[aria-pressed="true"] { background: #0284c7; color: #fff; border-color: transparent; }
   #cab .controles-cab button.bocina-activa { background: #eab308; color: #0f172a; border-color: #fde047; transform: scale(1.08); }
   #cabProx { color: #94a3b8; font-size: 11px; white-space: nowrap; }
