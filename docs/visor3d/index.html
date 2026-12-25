@@ -851,29 +851,37 @@ function renderizarEscena() {
 }
 
 /**
- * Enciende los focos recién añadidos (trabajos nocturnos) sin congelar la página. Cambiar el número de luces obliga a three.js a
- * recompilar todos los materiales, y hacerlo dentro de un fotograma la paraba más de 10 s: se compilan en paralelo con los focos
- * apartados en otra capa y se encienden cuando están listos.
+ * Abre un trabajo nocturno sin congelar la página. Sus focos cambian el número de luces, y eso obliga a three.js a recompilar
+ * todos los materiales. Se compilan en paralelo y, mientras, el bucle no pinta: cualquier programa que pida un fotograma (hasta
+ * las sombras del sol) espera a que acabe toda la cola, y la página se paraba unos 10 s. Queda la última imagen con un aviso.
  */
 const lucesPropias = new WeakSet();
-const CAPA_ESPERA = 31;
-function encenderFocosNuevos() {
-  const nuevas = [];
-  escena.traverseVisible((o) => { if (o.isLight && !lucesPropias.has(o)) nuevas.push(o); });
-  if (!nuevas.length) return;
+let turnoTrabajo = 0, compilandoTrabajo = false;
+function prepararTrabajo(sigueActivo) {
+  const turno = ++turnoTrabajo;
+  if (compilandoTrabajo) { compilandoTrabajo = false; document.getElementById('avisoNube').hidden = true; }
+  let hayFocos = false;
+  escena.traverseVisible((o) => { if (o.isLight && !lucesPropias.has(o)) hayFocos = true; });
+  if (!hayFocos) return;
   const antes = new Set(render.info.programs);
   const destino = render.getRenderTarget();
   render.setRenderTarget(usarPostproceso() ? composer.renderTarget2 : null);   // el programa depende de si se pinta a un búfer
   render.compile(escena, camara);
   render.setRenderTarget(destino);
   const pendientes = new Set(render.info.programs.filter((p) => !antes.has(p)));
-  for (const l of nuevas) l.layers.set(CAPA_ESPERA);
+  if (!pendientes.size) return;
+  const aviso = document.getElementById('avisoNube');
+  document.getElementById('avisoNubeTxt').textContent = 'Preparando los trabajos…';
+  aviso.hidden = false;
+  compilandoTrabajo = true;
   const tope = performance.now() + 30000;
   const mirar = () => {
+    if (turno !== turnoTrabajo) return;   // se ha abierto otro trabajo: manda su espera
     const vivos = new Set(render.info.programs);   // alguno puede haberse liberado mientras tanto
     for (const p of pendientes) if (!vivos.has(p) || p.isReady()) pendientes.delete(p);
-    if (pendientes.size && performance.now() < tope) { setTimeout(mirar, 60); return; }
-    for (const l of nuevas) l.layers.set(0);
+    if (sigueActivo() && pendientes.size && performance.now() < tope) { setTimeout(mirar, 60); return; }
+    aviso.hidden = true;
+    compilandoTrabajo = false;
   };
   setTimeout(mirar, 60);
 }
@@ -2305,7 +2313,7 @@ function pintarMant() {
   const sel = lista.find((x) => x.clave === maquinaVista) || lista[0];
   const camaras = sel ? [...sel.camaras, [null, 'Libre']] : [];
   const cicloBateo = maquinaVista === 'bateadora' && eb?.activo ? `
-      <div class="mant-fases">${Object.entries(NOMBRE_FASE).map(([k, n]) => `<span class="${k === eb.fase ? 'on' : ''}" title="${n}">${n.split(' ')[0]}</span>`).join('')}</div>
+      <div class="mant-fases">${Object.entries(NOMBRE_FASE).map(([k, n]) => `<span class="${k === eb.fase ? 'on' : ''}" title="${n}">${n.split(/[ :]/)[0]}</span>`).join('')}</div>
       <div class="mant-dato"><b>${NOMBRE_FASE[eb.fase]}</b> · traviesa ${eb.bateadas + 1}</div>
       <div class="mant-dato">Levante ${eb.levanteMm >= 0 ? '+' : ''}${eb.levanteMm} mm · ripado ${eb.ripadoMm >= 0 ? '+' : ''}${eb.ripadoMm} mm</div>` : '';
   const cab = sel ? `
@@ -2315,7 +2323,7 @@ function pintarMant() {
     </div>` : '';
   elCuerpoMant.innerHTML = cab + lista.map((x) => `
     <button type="button" class="tr-item${x.clave === maquinaVista ? ' sel' : ''}" data-maq="${x.clave}">
-      <span class="tr-l1"><span class="tr-tipo">${escHtml(x.estado.split(' ')[0])}</span><b>${escHtml(x.nombre)}</b></span>
+      <span class="tr-l1"><span class="tr-tipo">${escHtml(x.estado.split(/[ :]/)[0])}</span><b>${escHtml(x.nombre)}</b></span>
       <span class="tr-l3">PK ${fmtPk(x.pk)} · ${(x.vel * 3.6).toFixed(1).replace('.', ',')} km/h · ${escHtml(x.tipo)}</span>
       ${x.clave === maquinaVista ? `<span class="tr-l2 mant-func">${escHtml(x.funcion)}</span>` : ''}
     </button>`).join('');
@@ -2334,7 +2342,7 @@ function activarMantenimiento(on = !mantenimiento.estado.activo) {
     aplicarTema();
     grupoFlota.visible = false;
     mantenimiento.montar(TAJO_MANT);
-    encenderFocosNuevos();
+    prepararTrabajo(() => mantenimiento.estado.activo);
     if (vistaActiva !== 'aerea') setModoVista('aerea');
     irAPk(TAJO_MANT.pkIni + 120, 'aerea');
     encuadrarMaquina('bateadora');
@@ -2408,7 +2416,7 @@ function activarSoldadura(on = !soldadura.estado.activo) {
     salirOtrosModos('sold');
     antesSold = entrarNoche();
     soldadura.montar(SITIO_SOLD);
-    encenderFocosNuevos();
+    prepararTrabajo(() => soldadura.estado.activo);
     if (vistaActiva !== 'aerea') setModoVista('aerea');
     irAPk(SITIO_SOLD.pk, 'aerea');
     camSold = 'general';
@@ -2486,7 +2494,7 @@ function activarInspeccion(on = !inspeccion.estado.activo) {
     salirOtrosModos('insp');
     antesInsp = entrarNoche();
     inspeccion.montar(SITIO_INSP);
-    encenderFocosNuevos();
+    prepararTrabajo(() => inspeccion.estado.activo);
     if (vistaActiva !== 'aerea') setModoVista('aerea');
     irAPk(SITIO_INSP.pk, 'aerea');
     camInsp = 'cine';
@@ -2522,7 +2530,7 @@ function activarEnergia(on = !energia.estado.activo) {
     salirOtrosModos('ener');
     antesEner = entrarNoche();
     energia.montar(SITIO_ENER);
-    encenderFocosNuevos();
+    prepararTrabajo(() => energia.estado.activo);
     if (vistaActiva !== 'aerea') setModoVista('aerea');
     irAPk(SITIO_ENER.pk, 'aerea');
     camEner = 'general';
@@ -4041,7 +4049,7 @@ actualizarVentanaTerreno(pIni.E, pIni.N);
 procesarColaTerreno(false);
 setModoVista(VISTAS.some((v) => v.id === vistaActiva) ? vistaActiva : 'viaducto');
 irAPk(pkArranque, vistaActiva, { inmediato: true });
-escena.traverse((o) => { if (o.isLight) lucesPropias.add(o); });   // las de siempre; las que lleguen después pasan por encenderFocosNuevos()
+escena.traverse((o) => { if (o.isLight) lucesPropias.add(o); });   // las de siempre; las que lleguen después pasan por prepararTrabajo()
 restaurarDesdeEnlace();
 
 if (params.has('esperarOrto') && ortofotoActiva) {
@@ -4454,6 +4462,7 @@ function fotograma(ahora) {
     }
   }
 
+  if (compilandoTrabajo) return;   // ver prepararTrabajo()
   renderizarEscena();
   renderEtq.render(escena, camara);
 }

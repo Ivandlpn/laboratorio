@@ -28,7 +28,16 @@ export function perfilBanqueta(u) {
   return u < 0 ? Math.max(y, -0.32) : Math.max(y, Z_PIE);
 }
 // Ruido determinista 2D (valor suavizado) para la piedra suelta
-function hash(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+// Los nudos del ruido se repiten de un fotograma a otro (el balasto se recalcula sin parar en la zona de trabajo): se guardan
+const N_HASH = 1 << 16;
+const claveHash = new Float64Array(N_HASH).fill(NaN), valorHash = new Float64Array(N_HASH);
+function hash(x, y) {
+  const clave = x * 1048576 + y, i = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663)) & (N_HASH - 1);
+  if (claveHash[i] === clave) return valorHash[i];
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  claveHash[i] = clave;
+  return (valorHash[i] = s - Math.floor(s));
+}
 export function ruido(x, y) {
   const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
   const sx = xf * xf * (3 - 2 * xf), sy = yf * yf * (3 - 2 * yf);
