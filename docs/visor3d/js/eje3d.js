@@ -160,6 +160,17 @@ export function crearEje3D(ejeDatos, ramalesReales) {
   if (idxInsert >= 0) saltos.splice(idxInsert, 0, hitoAti);
   else saltos.push(hitoAti);
 
+  /** Velocidad (km/h) a la que hay que ir ya para llegar a cada límite de los próximos 7 km sin rebasarlo, frenando a 0,5 m/s². */
+  function velocidadFrenado(pk, sentido) {
+    let v = velocidadLimite(pk);
+    for (let d = 100; d <= 7000; d += 100) {
+      const pkD = pk + sentido * d;
+      if (pkD < pkIni || pkD > pkIni + (n - 1) * paso) break;
+      const vl = velocidadLimite(pkD) / 3.6;
+      v = Math.min(v, Math.sqrt(vl * vl + 2 * 0.5 * (d - 100)) * 3.6);
+    }
+    return v;
+  }
   function velocidadLimite(pk) {
     const pkVal = Number.isFinite(pk) ? pk : pkIni;
     const i0 = Math.max(0, Math.min(n - 1, Math.round((pkVal - pkIni) / paso)));
@@ -217,5 +228,5 @@ export function crearEje3D(ejeDatos, ramalesReales) {
     };
   })();
 
-  return { marcoTerminal, pkIni, pkFin, paso, n, E, N, Z, S, CURV, tuneles, viaductos, viaductosInfo, edificios, subestaciones, bts, btsInfo, saltos, enPk, proyUTM, proximoHito, buscarViaductoInfo, velocidadLimite };
+  return { marcoTerminal, pkIni, pkFin, paso, n, E, N, Z, S, CURV, tuneles, viaductos, viaductosInfo, edificios, subestaciones, bts, btsInfo, saltos, enPk, proyUTM, proximoHito, velocidadFrenado, buscarViaductoInfo, velocidadLimite };
 }

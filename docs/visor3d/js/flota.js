@@ -605,7 +605,7 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
         continue;
       }
 
-      const vLimMs = (Eje3D.velocidadLimite ? Eje3D.velocidadLimite(tr.pk) : 300) / 3.6;
+      const vLimMs = Eje3D.velocidadFrenado(tr.pk, tr.sentido) / 3.6;
       let vObj = Math.min(tr.velBase, vLimMs);
       let proxParada = null;
 

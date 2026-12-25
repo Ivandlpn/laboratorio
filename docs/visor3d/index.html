@@ -428,11 +428,19 @@
   </div>
 </div>
 
-<script type="importmap">
-{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-} }
+<script>
+// Motor 3D: si su servidor no responde (corte de red, DNS, red de empresa que lo filtra) la página lo reintenta sola hasta tres
+// veces, alternando entre jsDelivr y unpkg, que sirven el mismo paquete. El import map tiene que ir antes que cualquier módulo.
+(function () {
+  var n = 0;
+  try { n = Number(sessionStorage.getItem('visor3d.intento')) || 0; } catch (e) { /* sin sessionStorage: solo el primer servidor */ }
+  window.__visorIntento = n;
+  var base = (n % 2 ? 'https://unpkg.com/' : 'https://cdn.jsdelivr.net/npm/') + 'three@0.160.0/';
+  var s = document.createElement('script');
+  s.type = 'importmap';
+  s.textContent = JSON.stringify({ imports: { three: base + 'build/three.module.js', 'three/addons/': base + 'examples/jsm/' } });
+  document.head.appendChild(s);
+})();
 </script>
 <script>
 (function () {
@@ -456,11 +464,22 @@
   var tid = setTimeout(function () {
     if (!listo) mostrarErrorArranque('Sin conexión o no se pudo cargar el motor 3D (Three.js).');
   }, 12000);
-  window.__visorArranqueOk = function () { listo = true; clearTimeout(tid); };
+  window.__visorArranqueOk = function () { listo = true; clearTimeout(tid); try { sessionStorage.removeItem('visor3d.intento'); } catch (e) { /* nada que borrar */ } };
+  window.__visorSinMotor = function () {
+    var n = window.__visorIntento + 1;
+    try {
+      if (n > 3) { sessionStorage.removeItem('visor3d.intento'); throw 0; }
+      sessionStorage.setItem('visor3d.intento', String(n));
+    } catch (e) { window.__visorErrorArranque('No se pudo cargar el motor 3D (Three.js). Comprueba tu conexión.'); return; }
+    listo = true; clearTimeout(tid);
+    var f = document.getElementById('cargandoFase');
+    if (f) f.textContent = 'La conexión falla. Reintentando (' + n + ' de 3)…';
+    setTimeout(function () { location.reload(); }, 1500 * n);
+  };
   window.__visorErrorArranque = function (msg) { listo = true; clearTimeout(tid); mostrarErrorArranque(msg); };
 })();
 </script>
-<script type="module" onerror="window.__visorErrorArranque && window.__visorErrorArranque('No se pudo cargar el motor 3D (Three.js). Comprueba tu conexión.')">
+<script type="module" onerror="window.__visorSinMotor && window.__visorSinMotor()">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -1986,7 +2005,7 @@ function ejecutarBusqueda(r) {
   inpPk.value = r.tipo === 'comando' || r.tipo === 'capa' ? '' : r.titulo.replace(/^Ir (?:al|a la) /, '');
   r.accion();
   // En el móvil el panel tapa la escena: se cierra para ver adónde se ha ido
-  if (matchMedia('(max-width: 760px)').matches) { panel.classList.add('cerrado'); btnAbrir?.setAttribute('aria-expanded', 'false'); inpPk.blur(); }
+  if (matchMedia('(max-width: 900px), (max-height: 500px)').matches) { panel.classList.add('cerrado'); btnAbrir?.setAttribute('aria-expanded', 'false'); inpPk.blur(); }
 }
 /** Ctrl K (o «/» fuera de un campo): abre el panel y deja el cursor en el buscador. */
 function enfocarBuscador() {
@@ -2193,7 +2212,7 @@ function abrirPanelTR(abrir = elPanelTR.hidden) {
 }
 function abrirDetalleTR(num) {
   detalleTR = num;
-  if (matchMedia('(max-width: 760px)').matches) {
+  if (matchMedia('(max-width: 900px), (max-height: 500px)').matches) {
     if (!document.body.classList.contains('m-trenes')) document.querySelector('#dockMovil [data-hoja="trenes"]')?.click();
   } else abrirPanelTR(true);
   pintarTrenesReales();
@@ -2319,7 +2338,7 @@ function activarMantenimiento(on = !mantenimiento.estado.activo) {
     if (vistaActiva !== 'aerea') setModoVista('aerea');
     irAPk(TAJO_MANT.pkIni + 120, 'aerea');
     encuadrarMaquina('bateadora');
-    if (!matchMedia('(max-width: 760px)').matches) abrirPanelMant(true);
+    if (!matchMedia('(max-width: 900px), (max-height: 500px)').matches) abrirPanelMant(true);
   } else {
     fijarCamMant(null);
     mantenimiento.desmontar();
@@ -2384,7 +2403,7 @@ function pintarSold() {
     ${soldadura.cuadrilla().map((c) => `<div class="tr-item"><span class="tr-l1"><b>${escHtml(c.nombre)}</b></span><span class="tr-l3">${escHtml(c.equipo)}</span></div>`).join('')}`;
 }
 function activarSoldadura(on = !soldadura.estado.activo) {
-  if (on === soldadura.estado.activo) { if (on && !matchMedia('(max-width: 760px)').matches) elPanelSold.hidden = false; return; }
+  if (on === soldadura.estado.activo) { if (on && !matchMedia('(max-width: 900px), (max-height: 500px)').matches) elPanelSold.hidden = false; return; }
   if (on) {
     salirOtrosModos('sold');
     antesSold = entrarNoche();
@@ -2393,7 +2412,7 @@ function activarSoldadura(on = !soldadura.estado.activo) {
     if (vistaActiva !== 'aerea') setModoVista('aerea');
     irAPk(SITIO_SOLD.pk, 'aerea');
     camSold = 'general';
-    if (!matchMedia('(max-width: 760px)').matches) elPanelSold.hidden = false;
+    if (!matchMedia('(max-width: 900px), (max-height: 500px)').matches) elPanelSold.hidden = false;
   } else {
     camSold = null;
     soldadura.desmontar();
@@ -2459,10 +2478,10 @@ function pintarInsp() {
       <span class="tr-l1"><span class="tr-tipo">${escHtml({ Walk_Track: 'Camina', NoteTaking: 'Anota', Crouch_Inspect: 'Revisa', Photograph: 'Foto', Drive: 'Conduce' }[g.estado] || g.estado)}</span><b>${escHtml(g.nombre)}</b><span class="tr-sent">${g.luz === 'frontal' ? 'frontal' : 'linterna'}</span></span>
       <span class="tr-l3">PK ${fmtPk(g.pk)} · ${escHtml(ESTADOS_INSP[g.estado])} · ${g.anotadas} anotadas</span></div>`).join('')}
     <div class="mant-dato insp-tit"><b>Incidencias registradas · ${inc.length}</b></div>
-    ${inc.slice(0, matchMedia('(max-width: 760px)').matches ? 3 : 8).map((x) => `<div class="tr-l3 insp-inc">${x.foto ? '📷' : '📝'} PK ${fmtPk(x.pk)} · ${escHtml(x.tipo)} · ${escHtml(x.quien)} ${x.hora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</div>`).join('') || '<p class="tr-vacio">Aún sin incidencias.</p>'}`;
+    ${inc.slice(0, matchMedia('(max-width: 900px), (max-height: 500px)').matches ? 3 : 8).map((x) => `<div class="tr-l3 insp-inc">${x.foto ? '📷' : '📝'} PK ${fmtPk(x.pk)} · ${escHtml(x.tipo)} · ${escHtml(x.quien)} ${x.hora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</div>`).join('') || '<p class="tr-vacio">Aún sin incidencias.</p>'}`;
 }
 function activarInspeccion(on = !inspeccion.estado.activo) {
-  if (on === inspeccion.estado.activo) { if (on && !matchMedia('(max-width: 760px)').matches) elPanelInsp.hidden = false; return; }
+  if (on === inspeccion.estado.activo) { if (on && !matchMedia('(max-width: 900px), (max-height: 500px)').matches) elPanelInsp.hidden = false; return; }
   if (on) {
     salirOtrosModos('insp');
     antesInsp = entrarNoche();
@@ -2471,7 +2490,7 @@ function activarInspeccion(on = !inspeccion.estado.activo) {
     if (vistaActiva !== 'aerea') setModoVista('aerea');
     irAPk(SITIO_INSP.pk, 'aerea');
     camInsp = 'cine';
-    if (!matchMedia('(max-width: 760px)').matches) elPanelInsp.hidden = false;
+    if (!matchMedia('(max-width: 900px), (max-height: 500px)').matches) elPanelInsp.hidden = false;
     else elPanelInsp.classList.add('plegado');   // en el móvil, plegado (solo la cabecera)
   } else {
     camInsp = null;
@@ -2498,7 +2517,7 @@ function pintarEner() {
     <div class="tr-l3 insp-inc">Dresina de catenaria con castillete de tijera, grúa-cesta plegada y pantógrafo de auscultación. Antes de tocar el hilo se pone a tierra con la pértiga; las péndolas se ajustan con la catenaria descargada.</div>`;
 }
 function activarEnergia(on = !energia.estado.activo) {
-  if (on === energia.estado.activo) { if (on && !matchMedia('(max-width: 760px)').matches) elPanelEner.hidden = false; return; }
+  if (on === energia.estado.activo) { if (on && !matchMedia('(max-width: 900px), (max-height: 500px)').matches) elPanelEner.hidden = false; return; }
   if (on) {
     salirOtrosModos('ener');
     antesEner = entrarNoche();
@@ -2507,7 +2526,7 @@ function activarEnergia(on = !energia.estado.activo) {
     if (vistaActiva !== 'aerea') setModoVista('aerea');
     irAPk(SITIO_ENER.pk, 'aerea');
     camEner = 'general';
-    if (!matchMedia('(max-width: 760px)').matches) elPanelEner.hidden = false;
+    if (!matchMedia('(max-width: 900px), (max-height: 500px)').matches) elPanelEner.hidden = false;
     else elPanelEner.classList.add('plegado');
   } else {
     camEner = null;
@@ -3083,7 +3102,7 @@ function abrirAmbiente(abrir, origen = document.getElementById('btnIslaSol')) {
   if (!solManual) horaManualMin = HORAS_TIPICAS[horaSol] ?? 780;
   pintarAmbiente();
   const r = origen.getBoundingClientRect();
-  if (matchMedia('(max-width: 760px)').matches) {
+  if (matchMedia('(max-width: 900px), (max-height: 500px)').matches) {
     const isla = document.getElementById('islaRapida').getBoundingClientRect();
     Object.assign(menuAmbiente.style, { left: '12px', right: '12px', top: 'auto', bottom: `${innerHeight - isla.top + 8}px` });
   } else {
@@ -3425,7 +3444,7 @@ function actualizarMinimapaOrbital(pkCentro, pendActual) {
 
 const panel = document.getElementById('panel'), btnAbrir = document.getElementById('abrir');
 // En móviles y tabletas (pantalla estrecha o táctil, también en apaisado) la tarjeta del corredor arranca plegada
-if (matchMedia('(max-width: 760px), (pointer: coarse)').matches) panel.classList.add('cerrado');
+if (matchMedia('(max-width: 900px), (max-height: 500px), (pointer: coarse)').matches) panel.classList.add('cerrado');
 btnAbrir.addEventListener('click', () => {
   const cerrado = panel.classList.toggle('cerrado');
   btnAbrir.setAttribute('aria-expanded', String(!cerrado));
@@ -3546,7 +3565,7 @@ function mostrarFicha(capa, nombre, info, filas = [], coord = null, og = null) {
     document.getElementById('lnkGeoLibre').href = urlGeoLibre({ pk: coord.pk, lat: coord.lat, lon: coord.lon, pkIni: Eje3D.pkIni, pkFin: Eje3D.pkFin });
   }
   // En móvil la ficha nace plegada (solo sello y nombre); en escritorio, abierta
-  plegarFicha(matchMedia('(max-width: 760px)').matches);
+  plegarFicha(matchMedia('(max-width: 900px), (max-height: 500px)').matches);
   const previo = document.activeElement;
   elFicha.hidden = false;
   elFicha.scrollTop = 0;
@@ -3616,7 +3635,7 @@ const audioObras = crearAudioObras();
   const menu = document.getElementById('menuTrabajos');
   const btn = document.getElementById('btnTrabajos'), btnDock = document.getElementById('dockTrabajos');
   const items = [...menu.querySelectorAll('button[role="menuitemcheckbox"]')];
-  const esMovil = () => matchMedia('(max-width: 760px)').matches;
+  const esMovil = () => matchMedia('(max-width: 900px), (max-height: 500px)').matches;
   function abrirMenu(abrir, origen = btn) {
     menu.hidden = !abrir;
     for (const b of [btn, btnDock]) b?.setAttribute('aria-expanded', String(abrir && b === origen));
@@ -4048,7 +4067,7 @@ if (!document.body.classList.contains('limpio')) mostrarGuiaCamara({ forzar: par
 // Mide el perfil (abajo), el panel lateral (izquierda), el cartel de PK y el radar (derecha) y deja en variables CSS
 // el hueco libre que usan la isla rápida, el radar y los mandos de cabina/dron (ver «Escritorio» en visor.css).
 function ajustarDisposicion() {
-  if (innerWidth <= 760) return;
+  if (matchMedia('(max-width: 900px), (max-height: 500px)').matches) return;
   const st = document.documentElement.style;
   const visible = (el) => Boolean(el) && !el.hidden && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0;
   const perfil = document.getElementById('barraPerfil');
@@ -4062,24 +4081,28 @@ function ajustarDisposicion() {
   const badge = document.getElementById('badgePkLinea');
   const rB = visible(badge) ? badge.getBoundingClientRect() : null;
   st.setProperty('--der-top', `${rB ? Math.round(innerWidth - rB.left + 12) : 12}px`);
-  st.setProperty('--top-radar', `${rB ? Math.round(rB.bottom + 12) : 12}px`);
-  const radar = document.getElementById('panelEmplazamientos');
-  const rR = visible(radar) ? radar.getBoundingClientRect() : null;
-  st.setProperty('--der-cab', `${rR && rR.right > innerWidth * 2 / 3 ? Math.round(innerWidth - rR.left + 12) : 12}px`);
   const isla = document.getElementById('islaRapida');
   const rIsla = visible(isla) ? isla.getBoundingClientRect() : null;
+  const radar = document.getElementById('panelEmplazamientos');
+  const rR = visible(radar) ? radar.getBoundingClientRect() : null;
+  // En ventanas estrechas la isla ocupa dos filas y puede llegar hasta encima del radar
+  const bajoIsla = rIsla && rR && rIsla.right > rR.left ? rIsla.bottom : 0;
+  st.setProperty('--top-radar', `${rB ? Math.round(Math.max(rB.bottom, bajoIsla) + 12) : 12}px`);
+  st.setProperty('--der-cab', `${rR && rR.right > innerWidth * 2 / 3 ? Math.round(innerWidth - rR.left + 12) : 12}px`);
+  const cab = document.getElementById('cab');
+  st.setProperty('--alto-cab', `${visible(cab) ? Math.round(cab.getBoundingClientRect().height + 10) : 0}px`);
   st.setProperty('--top-chips', `${rIsla ? Math.round(rIsla.bottom + 10) : 64}px`);
 }
 addEventListener('resize', ajustarDisposicion);
 if (typeof ResizeObserver !== 'undefined') {
   const roDisp = new ResizeObserver(ajustarDisposicion);
-  for (const id of ['barraPerfil', 'panel', 'abrir', 'badgePkLinea', 'panelEmplazamientos']) {
+  for (const id of ['barraPerfil', 'panel', 'abrir', 'badgePkLinea', 'panelEmplazamientos', 'cab', 'islaRapida']) {
     const el = document.getElementById(id);
     if (el) roDisp.observe(el);
   }
 }
 const moDisp = new MutationObserver(ajustarDisposicion);
-for (const id of ['barraPerfil', 'panel', 'abrir', 'badgePkLinea', 'panelEmplazamientos']) {
+for (const id of ['barraPerfil', 'panel', 'abrir', 'badgePkLinea', 'panelEmplazamientos', 'cab']) {
   const el = document.getElementById(id);
   if (el) moDisp.observe(el, { attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
 }
@@ -4235,11 +4258,11 @@ function fotograma(ahora) {
     const pkIniRec = Eje3D.pkIni + 80;
     const dTope = sentidoRecorrido > 0 ? Math.max(0, pkFinRec - pkRecorrido) : Math.max(0, pkRecorrido - pkIniRec);
     const vCurvaTopeKmh = dTope < 1800 ? Math.max(25, Math.sqrt(2 * 0.55 * dTope) * 3.6) : 300;
-    const vObjKmh = Math.max(25, Math.min(300, vLimKmh - Math.max(0, pPend) * 0.35, vCurvaTopeKmh));
+    const vObjKmh = Math.max(25, Math.min(300, Eje3D.velocidadFrenado(pkRecorrido, sentidoRecorrido) - Math.max(0, pPend) * 0.35, vCurvaTopeKmh));
     if (trRealSeguido) {
       velCabinaKmh = trRealSeguido.velActual * 3.6;
     } else {
-      velCabinaKmh += (vObjKmh - velCabinaKmh) * Math.min(1, dt * 1.4);
+      velCabinaKmh += (vObjKmh - velCabinaKmh) * Math.min(1, dt * 1.4 * Math.max(1, multVel));
     }
     const velBase = velCabinaKmh / 3.6;
     if (elDmiVmax) elDmiVmax.textContent = String(vLimKmh);

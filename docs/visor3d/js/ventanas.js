@@ -38,7 +38,7 @@ export function activarVentanaFlotante(el, { asa = null, botonPlegar = true, cla
 
   let drag = null;
   handle.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || window.innerWidth <= 760) return;   // en móvil son hojas fijas sobre la barra inferior
+    if (e.button !== 0 || matchMedia('(max-width: 900px), (max-height: 500px)').matches) return;   // en móvil son hojas fijas sobre la barra inferior
     if (e.target.closest('button, input, select, textarea, a, canvas, label')) return;
     const r = el.getBoundingClientRect();
     drag = {
