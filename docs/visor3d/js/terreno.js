@@ -138,6 +138,7 @@ export function crearTerreno({
   let pasosSupTerreno = [];
   const HUECOS = [];
   let rayosXActivo = false;
+  let lejano = null;
   let mallaRegional = null, bxRegPrev = -1e9, byRegPrev = -1e9;
   let bxObsActual = 0, byObsActual = 0;
   let genOrto = 0; // generación de la fuente de ortofoto; sube en cada reiniciarOrtofoto()
@@ -442,7 +443,31 @@ export function crearTerreno({
     }
   }
 
+  function colorSinFoto(c, z, pend) {
+    c.set('#a89371');
+    if (pend > 0.16) c.lerp(colMonte, Math.min(0.68, (pend - 0.16) * 2.1));
+    if (pend > 0.34) c.lerp(colRoca, Math.min(0.75, (pend - 0.34) * 2.2));
+    if (z > 760) c.lerp(colPinar, Math.min(0.45, (z - 760) / 500));
+  }
+  /** Paisaje lejano real; mientras carga, o si falta, queda la malla regional de color liso. */
+  function setPaisajeLejano(crear) {
+    lejano = crear({ cotaFina: MdtCorredor.cota, tenir: colorSinFoto, matSinFoto: matTerrenoRegional, alCambiar: () => {
+      if (mallaRegional) { escena.remove(mallaRegional.mesh); mallaRegional.mesh.geometry.dispose(); mallaRegional = null; }
+      programarRepintadoPausa();
+    } });
+    lejano.setFoto(getOrtofotoActiva());
+    lejano.setVisible(!rayosXActivo);
+    if (bxRegPrev > -1e8) { const b = [bxRegPrev, byRegPrev]; bxRegPrev = -1e9; actualizarMallaRegional(...b); }
+  }
+
   function actualizarMallaRegional(bx0, by0) {
+    if (lejano) {
+      if (bx0 !== bxRegPrev || by0 !== byRegPrev) {
+        bxRegPrev = bx0; byRegPrev = by0;
+        lejano.actualizar((bx0 - 2) * TAM_BLOQUE, (by0 - 2) * TAM_BLOQUE, (bx0 + 3) * TAM_BLOQUE, (by0 + 3) * TAM_BLOQUE);
+      }
+      return;
+    }
     if (bx0 === bxRegPrev && by0 === byRegPrev && mallaRegional) return;
     bxRegPrev = bx0; byRegPrev = by0;
     const PASO_P = 300, R_N = 34;
@@ -474,10 +499,7 @@ export function crearTerreno({
       const gx = (Z[j * nx + Math.min(nx - 1, i + 1)] - Z[j * nx + Math.max(0, i - 1)]) / (2 * PASO_P);
       const gy = (Z[Math.min(ny - 1, j + 1) * nx + i] - Z[Math.max(0, j - 1) * nx + i]) / (2 * PASO_P);
       const pend = Math.hypot(gx, gy);
-      tmpCol.set('#a89371');
-      if (pend > 0.16) tmpCol.lerp(colMonte, Math.min(0.68, (pend - 0.16) * 2.1));
-      if (pend > 0.34) tmpCol.lerp(colRoca, Math.min(0.75, (pend - 0.34) * 2.2));
-      if (z > 760) tmpCol.lerp(colPinar, Math.min(0.45, (z - 760) / 500));
+      colorSinFoto(tmpCol, z, pend);
       col[k * 3] = tmpCol.r; col[k * 3 + 1] = tmpCol.g; col[k * 3 + 2] = tmpCol.b;
     }
     const idx = [];
@@ -590,6 +612,7 @@ export function crearTerreno({
       b.mesh.position.copy(W(b.anclaE, b.anclaN, b.anclaZ));
       b.mesh.updateMatrix();
     }
+    lejano?.reubicar();
     if (mallaRegional) {
       mallaRegional.mesh.position.copy(W(mallaRegional.anclaE, mallaRegional.anclaN, mallaRegional.anclaZ));
       mallaRegional.mesh.updateMatrix();
@@ -603,12 +626,14 @@ export function crearTerreno({
     matTerrenoTopo.depthWrite = !rayosXActivo;
     matTerrenoTopo.needsUpdate = true;
     if (mallaRegional) mallaRegional.mesh.visible = !rayosXActivo;
+    lejano?.setVisible(!rayosXActivo);
     for (const b of bloquesTerreno.values()) actualizarMaterialBloque(b);
   }
 
   function reiniciarOrtofoto() {
     const orto = getOrtofotoActiva();
     genOrto++;
+    lejano?.setFoto(orto);
     // Los bloques con descarga en vuelo no se encolan aquí: al llegar, su respuesta (ya obsoleta)
     // se descarta y el propio bloque se vuelve a encolar, sin duplicar descargas.
     for (const [k, b] of bloquesTerreno) {
@@ -635,5 +660,8 @@ export function crearTerreno({
     reubicarTerreno,
     setRayosX,
     reiniciarOrtofoto,
+    setPaisajeLejano,
+    /** Todo lo que se ve del terreno tiene ya su foto (para las capturas de comprobación). */
+    terrenoListo: () => (!lejano || lejano.listo()) && !colaBloques.size && ![...bloquesTerreno.values()].some((b) => b.cargandoOrto),
   };
 }

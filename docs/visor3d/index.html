@@ -496,6 +496,7 @@ import { crearMatTejaArabe, rectMinimo } from './js/geometria.js';
 import { crearMdtCorredor, crearHashCotas } from './js/mdt.js';
 import { crearOrtofoto3D } from './js/ortofoto.js';
 import { crearPosproceso, marcarColorDefinitivo } from './js/postproceso.js';
+import { cargarPaisajeLejano, crearPaisajeLejano } from './js/lejano.js';
 import { COLOR_ORTO, conHuecos, crearTerreno, setDetalleSuelo } from './js/terreno.js';
 import { crearMateriales } from './js/materiales.js';
 import { cargarTexturasMundo, crearCielosReflejo, setNocheFachadas, setRelieveMundo } from './js/pbr-mundo.js';
@@ -643,7 +644,7 @@ const UTMdeMundo = (v) => ({ E: origen.E + v.x, N: origen.N - v.z, Z: origen.Z +
 // ---- Escena, renderizadores, iluminación física PBR y mapa de entorno atmosférico ----
 const cont = document.getElementById('lienzo');
 const escena = new THREE.Scene();
-const camara = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.2, 14000);
+const camara = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.2, 50000);
 const render = new THREE.WebGLRenderer({ antialias: window.Rend3D ? window.Rend3D.antialias() : true, powerPreference: 'high-performance' });
 const esGpuSoftware = (() => {
   try {
@@ -754,6 +755,7 @@ const hhmm = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String
 let meteoViva = null;
 let rayosXActivo = false;
 let expBaseSol = 1.07;
+let paisajeLejano = false;
 let _matCarrilCabezaRef = null;
 let conosCamaraActivos = false;
 let fpsSuave = 60;
@@ -775,6 +777,7 @@ escena.add(sol, sol.target);
 const uCieloDefinitivo = { value: 0 };   // 1 con el cielo azul pintado, que ya trae su color
 const matCupulaCielo = marcarColorDefinitivo(new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false }), uCieloDefinitivo);
 const cupulaCielo = new THREE.Mesh(new THREE.SphereGeometry(12500, 48, 28), matCupulaCielo);
+cupulaCielo.scale.setScalar(3.8);   // más allá de las sierras del fondo
 cupulaCielo.renderOrder = -10;
 cupulaCielo.frustumCulled = false;
 escena.add(cupulaCielo);
@@ -961,7 +964,8 @@ function aplicarTema() {
   matCupulaCielo.needsUpdate = true;
   escena.background = c;
   const fNear = modoNoche ? Math.min(550, cl.fogNear) : cl.fogNear;
-  const fFar = modoNoche ? Math.min(4200, cl.fogFar) : cl.fogFar;
+  // Con el paisaje lejano real, en día despejado se ven las sierras a 30 km
+  const fFar = modoNoche ? Math.min(4200, cl.fogFar) : climaActual === 'despejado' && paisajeLejano ? 38000 : cl.fogFar;
   escena.fog = new THREE.Fog(c, fNear, fFar);
   luzHemi.intensity = tm.hemiInt * cl.hemiMult * (cieloAzul ? 1.12 : 1);
   // Ortofoto: la foto ya está iluminada; de día se ve tal cual y se apaga con la hora y las nubes
@@ -1244,7 +1248,7 @@ const {
   grupoTerrenoMalla, bloquesTerreno, cotaTerrenoUTM, setPlataforma,
   actualizarVentanaTerreno, invalidarTerrenoEnCaja, actualizarHuecos,
   procesarColaTerreno, procesarUnBloque, reubicarTerreno,
-  setRayosX, reiniciarOrtofoto, setPasosInfTerreno, setPasosSupTerreno, registrarHuecos,
+  setRayosX, reiniciarOrtofoto, setPasosInfTerreno, setPasosSupTerreno, registrarHuecos, setPaisajeLejano, terrenoListo,
 } = crearTerreno({
   escena, Eje3D, MdtCorredor, HashCotas, Ortofoto3D,
   W, UTMdeMundo, camara,
@@ -4017,6 +4021,15 @@ if (params.has('esperarOrto') && ortofotoActiva) {
     await new Promise((r) => setTimeout(r, 60));
   }
 }
+// Sierras y llanura reales más allá del entorno cercano (?sinLejano compara con la malla de color liso)
+if (!params.has('sinLejano')) {
+  cargarPaisajeLejano().then((datos) => {
+    if (!datos) return;
+    paisajeLejano = true;
+    setPaisajeLejano((op) => crearPaisajeLejano({ datos, escena, W, pxMedia: window.Rend3D?.movil() || calidadGrafica === 'baja' ? 1024 : 2048, ...op }));
+    aplicarTema();
+  });
+}
 Carga.cerrar();
 // Primera visita: cómo mover la cámara (ratón en el PC, dedos en el móvil). ?guia la vuelve a mostrar
 if (!document.body.classList.contains('limpio')) mostrarGuiaCamara({ forzar: params.has('guia'), retraso: reducido ? 300 : 2300 });
@@ -4420,7 +4433,7 @@ if (params.has('pausaLoop')) {
 
 window.__env = {
   camara, controles, escena, render, renderEtq, Eje3D, MdtCorredor, aplicarTema,
-  irAPk, setModoVista, teselasCargadas, bloquesTerreno, flota, dibujarPerfil, fotograma,
+  irAPk, setModoVista, teselasCargadas, bloquesTerreno, terrenoListo, flota, dibujarPerfil, fotograma,
   CENTROS_TRACCION_CORREDOR, W, Catenaria, mantenimiento, activarMantenimiento, inspeccion, activarInspeccion, energia, activarEnergia, soldadura, activarSoldadura,
   avanzar: (dt = 0.06) => fotograma(tPrev + dt * 1000),
 };

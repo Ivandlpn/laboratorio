@@ -284,7 +284,7 @@ export function crearMateriales({ conHuecos }) {
     return new THREE.MeshStandardMaterial({ map: t, roughness: 0.72, metalness: 0.08, side: THREE.DoubleSide });
   })();
 
-  const matCarrilAlma = mat('#6e4a34', 1, { metalness: 0.35, roughness: 0.78 });   // óxido de alma, patín y costados de cabeza
+  const matCarrilAlma = mat('#5c4537', 1, { metalness: 0.35, roughness: 0.78 });   // óxido de alma, patín y costados de cabeza
   const matCarrilCabeza = mat('#e5ebf0', 1, { metalness: 0.92, roughness: 0.14 }); // banda de rodadura pulida por las ruedas
   // Sujeción de carril: grapa elástica en verde Adif, placa guía y placa de asiento negras, tirafondo oxidado
   const MAT_GRAPA = new THREE.MeshStandardMaterial({ color: '#1f7a3e', roughness: 0.45, metalness: 0.15 });
@@ -309,7 +309,9 @@ export function crearMateriales({ conHuecos }) {
     extruirSeccion(mOxido, pts, PERFIL_UIC60, true, 0.5);
     extruirSeccion(mPulido, pts, PERFIL_RODADURA, false, 0.5);
   }
-  const matTraviesa = mat('#beb9b0', 1, { roughness: 0.88, metalness: 0.04 });
+  // Material propio (no el de mat(), que se comparte por color): lleva colores de vértice
+  const matTraviesa = new THREE.MeshStandardMaterial({ color: '#a39e95', roughness: 0.92, metalness: 0, vertexColors: true });
+  matTraviesa.userData.compartida = true;
 
   // Canaleta prefabricada de hormigón gris con tapas de 50 cm (1 repetición V = 0,50 m con uvEscala = 2.0 en cinta)
   const matCanaleta = (() => {
@@ -349,12 +351,26 @@ export function crearMateriales({ conHuecos }) {
   const GEO = {
     // Traviesa monobloque de hormigón pretensado AI-04 con cintura central
     traviesa: (() => {
-      // Cara de apoyo del carril en y = 0 (bajo el patín y la placa de asiento de 10 mm)
-      const extI = new THREE.BoxGeometry(0.26, 0.21, 0.92).translate(0, -0.105, -0.84);
-      const cen = new THREE.BoxGeometry(0.21, 0.17, 0.92).translate(0, -0.125, 0);
-      const extD = new THREE.BoxGeometry(0.26, 0.21, 0.92).translate(0, -0.105, 0.84);
-      const g = mergeGeometries([extI, cen, extD], false);
-      extI.dispose(); cen.dispose(); extD.dispose();
+      // Cara de apoyo del carril en y = 0 (bajo el patín y la placa de asiento de 10 mm). Sección trapezoidal, rebajada en el
+      // centro y con las cabezas achaflanadas; [z, cota de la cara, semiancho arriba, semiancho abajo, tono]. El tono (óxido
+      // del carril y polvo de freno junto a los asientos) es SUPUESTO.
+      const medias = [[1.30, -0.055, 0.095, 0.135, 0], [1.24, -0.004, 0.105, 0.148, 0], [0.96, 0, 0.110, 0.150, 0.15], [0.80, 0, 0.110, 0.150, 0.75], [0.63, 0, 0.110, 0.150, 0.75],
+        [0.50, -0.002, 0.108, 0.148, 0.3], [0.30, -0.038, 0.092, 0.125, 0.12]];
+      const est = [...medias.map(([z, ...r]) => [-z, ...r]), ...medias.slice().reverse()], pos = [], col = [];
+      const limpio = new THREE.Color('#ffffff'), sucio = new THREE.Color('#a88468'), c = new THREE.Color();
+      const v = (e, k) => { const [z, y, a, b, t] = e; pos.push([-b, -a, a, b][k], k === 0 || k === 3 ? -0.215 : y, z); c.copy(limpio).lerp(sucio, t); col.push(c.r, c.g, c.b); };
+      for (let q = 0; q + 1 < est.length; q++) for (let k = 0; k < 3; k++) {
+        const a = est[q], b = est[q + 1];
+        v(a, k); v(b, k); v(b, k + 1); v(a, k); v(b, k + 1); v(a, k + 1);
+      }
+      const p0 = est[0], p1 = est[est.length - 1];
+      for (const k of [0, 1, 2, 0, 2, 3]) v(p0, k);
+      for (const k of [0, 2, 1, 0, 3, 2]) v(p1, k);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      g.computeVertexNormals();
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
       g.userData.compartida = true;
       return g;
     })(),
@@ -429,22 +445,23 @@ export function crearMateriales({ conHuecos }) {
     placaPoste: (() => { const g = new THREE.BoxGeometry(0.34, 0.44, 0.34).translate(0, 3.6, 0); g.userData.compartida = true; return g; })(),
     // Equipo de compensación mecánica por contrapesos y polea en seccionamientos de catenaria EAC-350
     contrapeso: (() => {
-      const guia = new THREE.CylinderGeometry(0.03, 0.03, 4.8, 6).translate(0.34, 3.2, 0);
-      const pesas = new THREE.CylinderGeometry(0.22, 0.22, 1.85, 10).translate(0.34, 2.35, 0);
-      const polea = new THREE.CylinderGeometry(0.28, 0.28, 0.09, 10).rotateX(Math.PI / 2).translate(0.28, 5.85, 0);
-      const g = mergeGeometries([guia, pesas, polea], false);
-      guia.dispose(); pesas.dispose(); polea.dispose();
-      g.userData.compartida = true;
-      return g;
-    })(),
-    mensula: (() => {
-      // Brazo horizontal + tirante diagonal superior + brazo de atirantado EAC-350 (longitud unitaria en +X)
-      const h = new THREE.BoxGeometry(1, 0.072, 0.072);
-      const d = new THREE.BoxGeometry(1.09, 0.052, 0.052);
-      d.rotateZ(-0.38); d.translate(0, 0.56, 0);
-      const at = new THREE.BoxGeometry(0.42, 0.04, 0.04).translate(0.29, -0.22, 0);
-      const g = mergeGeometries([h, d, at], false);
-      h.dispose(); d.dispose(); at.dispose();
+      // Forma habitual, SUPUESTA: rueda con garganta, cable, pila de pesas de fundición y dos guías sujetas al poste
+      const X = 0.40, v = (r, y) => new THREE.Vector2(r, y);
+      const perfil = [v(0, 1.30)];
+      for (let k = 0; k < 22; k++) { const y = 1.30 + k * 0.078; perfil.push(v(0.185, y), v(0.185, y + 0.062), v(0.155, y + 0.066), v(0.155, y + 0.078)); }
+      perfil.push(v(0, 1.30 + 22 * 0.078));
+      const garganta = [v(0.06, -0.05), v(0.31, -0.045), v(0.31, -0.03), v(0.275, 0), v(0.31, 0.03), v(0.31, 0.045), v(0.06, 0.05)];
+      const partes = [
+        new THREE.LatheGeometry(perfil, 14).translate(X, 0, 0),
+        new THREE.LatheGeometry(garganta, 24).rotateX(Math.PI / 2).translate(X - 0.275, 6.05, 0.17),
+        new THREE.CylinderGeometry(0.03, 0.03, 0.42, 8).rotateX(Math.PI / 2).translate(X - 0.275, 6.05, 0.02),
+        new THREE.CylinderGeometry(0.009, 0.009, 3.1, 5).translate(X, 4.55, 0.1),
+        new THREE.CylinderGeometry(0.016, 0.016, 0.5, 6).translate(X, 3.2, 0),
+        ...[-0.24, 0.24].map((z) => new THREE.CylinderGeometry(0.014, 0.014, 4.5, 6).translate(X, 2.85, z)),
+        ...[0.62, 5.08].map((y) => new THREE.BoxGeometry(0.34, 0.05, 0.54).translate(X - 0.14, y, 0)),
+      ].map((g) => { const h = g.index ? g.toNonIndexed() : g; if (h !== g) g.dispose(); return h; });
+      const g = mergeGeometries(partes, false);
+      for (const q of partes) q.dispose();
       g.userData.compartida = true;
       return g;
     })(),

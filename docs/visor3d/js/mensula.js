@@ -62,6 +62,25 @@ export function crearTendedorMensulas(inst, L) {
     if (conAbrazadera) for (const h of [H_ROTULA, hAlta]) abrazadera(poste[0], poste[1], Z + h, -uE, -uN);
   }
 
+  /**
+   * Ménsula de dos vías (estaciones): brazo alto desde el poste con tirante, y de él una bajante junto a cada vía con su
+   * ménsula corta. `hilos`: los dos hilos de contacto, del más cercano al poste al más lejano.
+   */
+  function mensulaDoble({ poste, hilos, Z }) {
+    const lejos = hilos[1], D = Math.hypot(lejos[0] - poste[0], lejos[1] - poste[1]), uE = (lejos[0] - poste[0]) / D, uN = (lejos[1] - poste[1]) / D;
+    const P = (t, h) => punto(poste[0] + uE * t, poste[1] + uN * t, Z + h);
+    const H_BRAZO = 7.25, BAJANTE = 1.75, tFin = D - BAJANTE;
+    tubo(P(0.12, H_BRAZO), P(tFin + 0.15, H_BRAZO), 0.055);
+    tubo(P(0.12, H_BRAZO + 0.75), P(tFin * 0.72, H_BRAZO), 0.02);
+    for (const h of [H_BRAZO, H_BRAZO + 0.75]) abrazadera(poste[0], poste[1], Z + h, uE, uN);
+    for (const hilo of hilos) {
+      const t = Math.hypot(hilo[0] - poste[0], hilo[1] - poste[1]) - BAJANTE;
+      if (t < 0.4) { mensula({ poste, hilo, Z }); continue; }
+      tubo(P(t, H_BRAZO + 0.06), P(t, H_ROTULA - 0.25), 0.045);
+      mensula({ poste: [poste[0] + uE * t, poste[1] + uN * t], hilo, Z, rotula: 0.05, conAbrazadera: false });
+    }
+  }
+
   /** Aislador inclinado que sujeta el feeder por el lado de campo del poste (si la separación lo permite). */
   function soporteFeeder(poste, feeder, Z, hFeeder) {
     const g = Math.hypot(feeder[0] - poste[0], feeder[1] - poste[1]) - 0.12;
@@ -70,5 +89,5 @@ export function crearTendedorMensulas(inst, L) {
     aislador(punto(poste[0] + (feeder[0] - poste[0]) * k, poste[1] + (feeder[1] - poste[1]) * k, Z + h), punto(feeder[0], feeder[1], Z + hFeeder));
   }
 
-  return { mensula, abrazadera, soporteFeeder };
+  return { mensula, mensulaDoble, abrazadera, soporteFeeder };
 }

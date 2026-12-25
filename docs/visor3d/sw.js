@@ -7,7 +7,7 @@
  */
 const CACHE = 'visor3d-v1';
 const PESADO = /\/ortofotos\//;
-const ESTABLE = /\/(datos\/albali\/(km|mdt|mdt5|entorno)|modelos|comun\/(modelos|texturas))\//;
+const ESTABLE = /\/(datos\/albali\/(km|mdt|mdt5|entorno|lejano)|modelos|comun\/(modelos|texturas))\//;
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {

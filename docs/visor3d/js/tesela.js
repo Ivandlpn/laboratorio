@@ -33,6 +33,7 @@ export function crearGestorTeselas(ctx) {
   };
   const anchoPlataforma = new Map((viasCartografia?.plataforma || []).map(([pk, izq, der]) => [pk, [izq, der]]));
   const GEO_TRAVIESA_LEJOS = new THREE.BoxGeometry(0.25, 0.2, 2.6).translate(0, -0.1, 0);
+  GEO_TRAVIESA_LEJOS.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(GEO_TRAVIESA_LEJOS.attributes.position.count * 3).fill(0.88), 3));
   GEO_TRAVIESA_LEJOS.userData.compartida = true;
   const matConoCamara = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false });
   matConoCamara.userData.compartida = true;
@@ -264,7 +265,7 @@ export function crearGestorTeselas(ctx) {
       const linSeg = (arr, a, b) => { arr.push(a[0], a[1], a[2], b[0], b[1], b[2]); };
 
       const inst = {
-        traviesa: [], traviesaLejos: [], placaAsiento: [], poste: [], cimientoPoste: [], placaPoste: [], contrapeso: [], mensula: [], tuboMensula: [], abrazadera: [], grapaSust: [], aislador: [],
+        traviesa: [], traviesaLejos: [], placaAsiento: [], poste: [], cimientoPoste: [], placaPoste: [], contrapeso: [], tuboMensula: [], abrazadera: [], grapaSust: [], aislador: [],
         senalPoste: [], senalFoco: [], baculoCamara: [], casetaVia: [], baliza: [], armario: [], arqueta: [], hitoPk: [],
         tronco: [], copa: [], copaOlivo: [], farola: [], foco: [], posteValla: [], lumTunel: [], cartelTunel: [],
         torreElectrica: [], sujecion: new Map(),
@@ -1222,11 +1223,9 @@ export function crearGestorTeselas(ctx) {
           // Apoyo en cada vía alcanzada (las que casi coinciden con otra son ramas del mismo desvío)
           for (const c of cortes) if (c.t <= tFin + 1.5) c.via.apoyos.push(c.d);
           const zHilo = enVia(cortes[0].via, cortes[0].d)[2];
-          inst.mensula.push(matInst(L(E + dx * tFin * 0.5, N + dy * tFin * 0.5, zHilo + 5.55), ang + Math.PI, tFin, 1, 1));
-          for (const h of [5.55, 6.32]) {
-            inst.aislador.push(matInst(L(E + dx * 0.42, N + dy * 0.42, zHilo + h), ang));
-            tendedor.abrazadera(E, N, zHilo + h, dx, dy);
-          }
+          const enBrazo = (t) => [E + dx * t, N + dy * t];
+          if (segunda) tendedor.mensulaDoble({ poste: [E, N], hilos: [enBrazo(t1), enBrazo(tFin)], Z: zHilo });
+          else tendedor.mensula({ poste: [E, N], hilo: enBrazo(t1), Z: zHilo });
         };
         // lado: +1 izquierda del sentido creciente de PK, −1 derecha. Supuesto: vía 1 a la derecha y vía 2 a la izquierda.
         const agregarPlacaPkPoste = (E, N, zBase, tx, ty, yaw, pkM, lado = -1) => {
@@ -2878,8 +2877,7 @@ export function crearGestorTeselas(ctx) {
         addInst(inst.cimientoPoste, GEO.cimientoPoste, mat('#b8b4aa'), 'catenaria', '040242');
         addInst(inst.placaPoste, GEO.placaPoste, mat('#1d4ed8', 1, { roughness: 0.4 }), 'catenaria', '040242');
       }
-      addInst(inst.contrapeso, GEO.contrapeso, mat('#475569', 1, { metalness: 0.62, roughness: 0.38 }), 'catenaria', '040242');
-      addInst(inst.mensula, GEO.mensula, mat('#9aa5b1', 1, { metalness: 0.72, roughness: 0.28 }), 'catenaria', '040242');
+      addInst(inst.contrapeso, GEO.contrapeso, mat('#62645f', 1, { metalness: 0.3, roughness: 0.7 }), 'catenaria', '040242');
       const matTuboMensula = mat('#8d969e', 1, { metalness: 0.55, roughness: 0.42 });
       const fichaMensula = (im) => {
         if (!im) return;
