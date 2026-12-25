@@ -1,6 +1,20 @@
 {
-  "actualizado": "2026-12-25T13:07:57.670Z",
+  "actualizado": "2026-12-25T18:44:45.728Z",
   "noticias": [
+    {
+      "titulo": "Tres Cantos Norte ya tiene contrato de obras, pero no fecha para el tren",
+      "medio": "Aquí Madrid",
+      "enlace": "https://news.google.com/rss/articles/CBMidEFVX3lxTFBWRlF3a01QNzF4dW14T09ESzkteUlyVExTS0dIYkY2MGtOTmNZX0x5Yk9GQnVUS2tRdEExYXhIVnRRbkFMeDZWaXBJcnZfX1p6YzY3WElXWVE4bmllMlJCWkp3LXVpM1NnQUQ5cUpsT09HZFlK?oc=5",
+      "fecha": "2026-12-25T17:45:00.000Z",
+      "tema": "zona"
+    },
+    {
+      "titulo": "A la venta los abonos de Renfe para viajar entre Cuenca, Madrid, Valencia, Albacete y Requena en 2027",
+      "medio": "Voces de Cuenca",
+      "enlace": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxOT3dxdllKWVZwZnBDMFNSSXFBWk9tOHdXb2I5bDc1MkU4azhRajdjTWhzTHV2QWc4N09ucXRjZHJveUZvSVcyVTNGOUIzRkh6MnFmbmFhY29aWjNIaDR4ek5ubVVkdVhVaFN2NkVTdm50YjVBVEFQWWVMN2k4RUZicUxyN3d5YVpSRC1ybHZXcXN3TnFHR0p1UmhkRHkzMEpidldOWDFUSDI1VU4yTGhETVJqeWlYTGNVbkF4U0J2b2g1M0FMXzFpWHI5cHVjcEJ2anc?oc=5",
+      "fecha": "2026-12-25T16:47:44.000Z",
+      "tema": "zona"
+    },
     {
       "titulo": "Adif anuncia la rehabilitación de la cubierta de la sala hipóstila de Atocha",
       "medio": "Gacetín Madrid",
@@ -30,6 +44,13 @@
       "tema": "zona"
     },
     {
+      "titulo": "Retrasos de Cercanías en Nochebuena: cancelaciones en Cantabria, Valencia y el tren a Madrid",
+      "medio": "Qué.es",
+      "enlace": "https://news.google.com/rss/articles/CBMif0FVX3lxTFB1VjNTVVNPY2lLY1kzUnBHR1c4dWNPR1FJNUx5R0Z1RWpWdVlleThvbE5MU3dQT0JjNmhVTmxEZWoyQ3dwbnpiZFhya25BTjVJUmdTdW5NLVZ1VGpuSGY5c0o1R05GMDR6aDRSTk05QVFsU1FLWjBWa3JONDIzMm8?oc=5",
+      "fecha": "2026-12-24T19:20:22.000Z",
+      "tema": "zona"
+    },
+    {
       "titulo": "CCOO solicita el abono de los incrementos salariales de 2026 y 2027 a las Direcciones de Adif, Adif AV, Grupo Renfe y Logirail",
       "medio": "FSC-CCOO Ferroviario",
       "enlace": "https://news.google.com/rss/articles/CBMitwJBVV95cUxNVHZyRDNNb195YmZwendqUndPbVNCZWJLQi1tcGRITzExYTBpZGdRT1Q2ZTRSRi1QVTdXYlZxbk43d0VrbGZyZEJoU1hHcGFobk1xYUk3RU9TUE10YU9ySUZfcVpHbjNad1piVnBwdVdkZVQzWVdhMEMzak5EOFRpcHVJUnpfektOMnk2UHJZeTRzbC1vOW1EN09mNmZGRGVheElfYU1Ib1VaNmFpZ1c5UnRjMWR0QlhrLUdVYXZNdFRYd1NNSy1ZVHNRSE8zQkVieldhWnQ4S0dhSTJ6cWpDMlNVRDhPcWxicXM2NDhlUVJldDZnSHg1NjU3VW1YdFZrSGdoV3E4Nkx3VERBc1lBVkZtN0xVd0FWalotMUdiTkotbUpnd3doN2FPcHNRSURuNHhNbXhwVQ?oc=5",
@@ -41,27 +62,6 @@
       "medio": "La Gaceta de la Iberosfera",
       "enlace": "https://news.google.com/rss/articles/CBMigAJBVV95cUxOeVJmNi0zS0dSaVhwZVBCTzBUOGVpYWZVc196UXFVN0R0WGl5YVU0aGJ3QnE3azFGMUhQaXdoU1FreEt4S2hZcFBJenZKNEI2RmszVXpIOEpVQlFiZXdCemlyYlhJVkgxY2RfMVUwRGN0QTFVUVNtZ1Nuc0RLSFFDU3g4eU02V3hvRFFNd1NQM1JBWnRFNnAxdGUyRV9pSXRXSk90enlrejFsY2ZXR3VzLXRoVFVmYWVVeUloNndjSm5nT3hXeWxPWTQ3aWJzZzFDVmhPR0lMdW1FbDdsdzdEQXZKZTVrTEpxeGE5eGEtNmJ3SnZKbENCYWFaZ3JwQzhv0gHAAkFVX3lxTFBnYU1oVlF6S1NDWlBXZ0ZZRU5IMDNyeGh2SlZqTTI5cXdFMU5YQnFwLWVYMkwxckNlOUVmN21JbC1OQk56Wm9lX3dVbUxFWWhvaG5xRHNvV09nWVV2WUJZcnRlaFFvY09mRWltallHdl9aeGVlaUI2bUJXeC1BbWNsWFlGV0N2WWdkcHV2SnRzTlIzNWtkdHBSRi16SXZKc1ljNGZqRUVWS1YzVEFyM19FQUs1WnJwLVVoRkhvRTRIb2lYZVBRX1N5d0tiZ0ZqTk84M1FCX1k2Umlja0RJS2Z1YVlZNU5OZ3VjRHZLalhUc1g2M1VsMGVKcDRLbUgtYzdvcDExSnJiT0phN3JqSXhOcHNiYS1VeTBfZmFKMldHYXI1WGp0MjN4NkdpR05fZm1Rd1pncWNVbUN6eVY5OXpr?oc=5",
       "fecha": "2026-12-24T17:23:23.000Z",
-      "tema": "zona"
-    },
-    {
-      "titulo": "Días de reencuentro en la estación del AVE de Ciudad Real",
-      "medio": "cmmedia.es",
-      "enlace": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOcVhaNmh3WXBEZmN5SjQ3SF8yNFI2RkthRERlTUQwSTNQSVhxNnlOZXJScXg0UVhiYVo2SEZjWU1UTUxfUDRnV1NLR1NWRi1sdldpX0h5VmYtRmNkZUJOVHF1NDdMbDVibWR6LU5FbUllMEdOUlVwazYycjYtcjc5QjJLQnRWS1ZHZmRBZXlhZjVuSTdnVXJaWl9aZTNJODlaUWd1d29GOGJDbFplenB4Nm15TQ?oc=5",
-      "fecha": "2026-12-24T12:15:00.000Z",
-      "tema": "zona"
-    },
-    {
-      "titulo": "Un nuevo robo de cable castiga a los usuarios de Cercanías de Valencia en plena Nochebuena",
-      "medio": "EDATV News",
-      "enlace": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNX3J1U3RaXy1vUENzTmx5aDFVVzBfeWgycjM2VGxRSDlxUnJwNVQyVmgwV1cybDdyYThvV0swNUo0M2IwS0o0eGhvdEg5dkVmQjhtLUliSkZlUjI2RTlLMm1oaWM5VmltVVN3aDBmVWZjU1Z1UFNrMTZrV2h1dS1DRF9BdE0yWGE0UzFaZkFXN09EQnZRdlRzRnZzLWQ?oc=5",
-      "fecha": "2026-12-24T12:00:00.000Z",
-      "tema": "zona"
-    },
-    {
-      "titulo": "El robo de cobre retrasa los trenes de la C3 entre Cheste y Loriguilla",
-      "medio": "Actualidad Valencia",
-      "enlace": "https://news.google.com/rss/articles/CBMifEFVX3lxTE9VbDhDUVNJMWIyazgwZkNFWEZkQzk3aDNJX1lzeU9JQW12aGRpUmRzWUxmZWpTUWZScHRFanhmZ042aTB0c1hoVU9qOVRCRnNEVDJpdGN0d3BDaEZMbTZuR042WmRxeXF2T1VPUzBqYmx1QUZjYU02T2tsc0Q?oc=5",
-      "fecha": "2026-12-24T11:13:05.000Z",
       "tema": "zona"
     },
     {
@@ -79,11 +79,32 @@
       "tema": "adif"
     },
     {
+      "titulo": "Los ingenieros denuncian al Gobierno por el dedazo a Ineco en el proyecto para conectar el metro y el Cercanías en Sevilla",
+      "medio": "ABC",
+      "enlace": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPOHFfTXQxWHMtakxubU9GUm85WmQwZ0c2VlhULTQwNm5ZOW82SVBwVlAxYk14QTdXanh0Qm1PMWJwMnFWSmxzVEZNVVllZ0pJWUZXQ0hUaDB3aWRHbUNlS1hnVE1NTUtJTDFfS2hCY1ZiVG5wenotMGo2RU1CdTRlNjdrN1M1WXczS0NSX0d6N1o0T2xNa25rOTE2VmtnQnVKTzJQOVNlN3ZVYmxZd2k5MVMzaU5SeDVaNEZ3M1EyOGnSAcYBQVVfeXFMUFAxclpvaFRGb3R1YW82dkdZRjdWd3QwX3lodlNxRDAzS2NRNnpWUVBFWFZPRUtBTXBKU18xVGtTcDVaelJjSkZpM3RERF9FWnlSWWEtQUZhdnp0OWpzS2dfU0g4Q2IwYnAwdmJfUm9oNUZuSERsSjVZU21KWHRKem5YZmhrV2xFelFjb3VQVGZJWVpiTmhfUW1jdDc5dzgwSHV5cTVlQTE0dEtFS21oVmNmWkFubms3Qnp6bVNqbnNuTGFlVnJ3?oc=5",
+      "fecha": "2026-12-24T06:03:20.000Z",
+      "tema": "ineco"
+    },
+    {
       "titulo": "Adif revoluciona su estructura de operaciones y explotación con 36 cambios tras el accidente de Urda",
       "medio": "El Economista",
       "enlace": "https://news.google.com/rss/articles/CBMiiAJBVV95cUxNdFJkYkNCYXNqbXdRb2NmQzZtYjh4WUFHdnBySmNMTm5YLU1NRTl3cEtXMEV5YmxnTl9LNzZ5cFFIMVBmeU9YdlJjSl9kZTE4MW5zT0lLUTFTcThEVTh2QTRiRmFJcGdtLVlCbTlqVGRTc1kyMHdXVTU4YWdGdUxxc3EtVnk3NjFJVDEtVDIxcXVnX1RmRUxOcDltakdGUjdhb2M3cVdIRVNfWU9fblMweFU0TlY4R1o3NTlpZnlQNXpZYTUyWUtxbTY2VEV3WWZzQ0REUVBaZmdfQ1Z4ZVJ6YlNOd0ZPbFd3LUpIRzdfWFVfcWJUZ21OdjJrbmljSzBpaVZ4ejd6bkTSAfMBQVVfeXFMTk1rRndoUTRmcTdwaEtLQWExUUtZZjZiMEwzbVZsaFJjeGZmZ1FFSXN0TU5yZWcxVEwyOWhxUmNsYzFHSzd3ZVZRNkc4NjhHVlBUd2YtUnBzMmVmR1pCeGRtUVRnb2JpTlBHdXVYOHhlczRWOWRsTHBhZGEwVzJqSkE3dFlKR1FxbWRWcFRYV1NJS2p2WXdEak0wbVNBUTNfY1ZtRUc4NW9jVHozMW83UXhwMkdCS2hvQXdqd3hVVVdva1dCb2U3bFVxSmtCWk5YaWZVNFZrQXYwQk85YjJfYktNbTlnejlDeG1hd0tmVXBrNlZJ?oc=5",
       "fecha": "2026-12-24T05:00:07.000Z",
       "tema": "adif"
+    },
+    {
+      "titulo": "El talento de la nueva generación de ingenieros, reconocido por Ineco en la UPM",
+      "medio": "Ineco",
+      "enlace": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxQNmczRmt3dzIxSmQ4dzA0UzZQNXRSVGxuQ3RQQm9RSzl4UEw4X3VJTHZZUWthV3lxeUp2bFBqcG04ZFN0RlpNdXBWeWpaMHNBUkVZcDltYTAtSTFQRGxlQmJTb2dDa0N4dG13TGEzQjYySWdLRGQ1R251ZklJMUwwVVBrTjNnaXZlbDRDMExhLTdhNmdUYmFoUUFEOW5YVE82T1RhSDhGdFhGNUNnWm1KTGpDcjI4enUyRG9SNUppWWdPZw?oc=5",
+      "fecha": "2026-12-18T14:22:12.000Z",
+      "tema": "ineco"
+    },
+    {
+      "titulo": "El camarero del cuarto oscuro gay al que Bono pidió colocar en Ineco se defiende: \"Yo no soy una Jésica\"",
+      "medio": "ESdiario",
+      "enlace": "https://news.google.com/rss/articles/CBMifEFVX3lxTE5OUEtOVTJnbkpaaEluSnhId3czTEU2aUh5RlQ1Z1VmY2lqYkxoTmd4X0dfN3JHOEpZTlVkaFd0LUVJSlV5VzkwbVRvdkVYb2NVYk1lWHA4blp1eVJid0lBcWktOUo1SUxIV21uX1hCckZWeXpsRFc5cmJ6eHLSAYIBQVVfeXFMT2N1Vk9YcnN3cDFXcGdkRi00WFZrUERsc2JSYXNvemhOWUdHMnR1bGlMRmV1NDlMWmctc2Vuc2Q1THhMSk4wYXdCcWM2M21PZ2IyLVJzSlhJbWIyVzI1OHRmUmZTSHJ0M2NZeWFEdlE3UlV0UE5QMVhxdDMwcDdPZEozdw?oc=5",
+      "fecha": "2026-12-16T08:00:00.000Z",
+      "tema": "ineco"
     }
   ]
 }
