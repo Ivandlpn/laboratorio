@@ -304,6 +304,7 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
 
     const matAceroRueda = mat('#777a7d', 1, { roughness: 0.45, metalness: 0.6 });
     const matBastidorBogie = mat('#1e232b', 1, { roughness: 0.64, metalness: 0.45 });
+    const matBanda = mat('#0c111b', 1, { roughness: 0.22, metalness: 0.4 });
     const matLuna = mat('#10161e', 1, { roughness: 0.05, metalness: 0.9, envMapIntensity: 1.6 });
     const matFuelle = mat('#16191f', 1, { roughness: 0.88, metalness: 0.05 });
     const matPanto = mat('#64748b', 1, { roughness: 0.30, metalness: 0.80 });
@@ -497,6 +498,7 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
         cabeza.add(chapa, new THREE.Mesh(morro.luna, matLuna), new THREE.Mesh(morro.faldon, matBajos));
         for (const g of morro.faros) cabeza.add(new THREE.Mesh(g, i === 0 ? matFoco : matPilotoRojo));
         for (const g of morro.franja) cabeza.add(new THREE.Mesh(g, matFranja));
+        if (morro.librea) cabeza.add(new THREE.Mesh(morro.librea.techo, matTecho), new THREE.Mesh(morro.librea.banda, matBanda), new THREE.Mesh(morro.librea.filetes, matFranja));
         carroceria.add(cabeza);
         if (i === nCoches - 1) {
           const panto = crearPantografo(altoMotriz + 0.28);
