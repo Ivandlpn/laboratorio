@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { suavizarPerfil } from './viales.js';
 
 /*
  * Tráfico en las carreteras y caminos que cruzan la línea (SUPUESTO: la cartografía no dice el tipo de vía).
@@ -131,6 +132,9 @@ export function crearTrafico({ escena, W, cotaTerrenoUTM, PASOS_SUP, PASOS_INF }
       const E = pi.E + pi.ax * s, N = pi.N + pi.ay * s;
       eje.push([E, N, cotaTerrenoUTM(E, N) + 0.04]);
     }
+    // Rasante suave: sin esto los coches cabeceaban con el ruido del terreno a la salida del paso
+    const zs = suavizarPerfil(eje.map((_, i) => i * 2), eje.map((q) => q[2]), 14);
+    eje.forEach((q, i) => { q[2] = Math.max(q[2] - 0.05, zs[i]); });
     rutas.push({ id: `pi-${pi.pk}`, pk: pi.pk, tipo, ancho: pi.ancho, sobre: false, bajo: pi.galibo < 2.6, eje });
   }
   for (const r of rutas) {

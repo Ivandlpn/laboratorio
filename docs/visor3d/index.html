@@ -486,6 +486,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { crearFlota, setNocheTrenes } from './js/flota.js';
+import { alisarTableros } from './js/viales.js';
 import { crearPergolas } from './js/pergola.js';
 import { crearCatenaria } from './js/catenaria.js';
 import { crearMantenimiento } from './js/mantenimiento.js';
@@ -1280,7 +1281,7 @@ const {
   grupoTerrenoMalla, bloquesTerreno, cotaTerrenoUTM, setPlataforma,
   actualizarVentanaTerreno, invalidarTerrenoEnCaja, actualizarHuecos,
   procesarColaTerreno, procesarUnBloque, reubicarTerreno,
-  setRayosX, reiniciarOrtofoto, setPasosInfTerreno, setPasosSupTerreno, setPergolasTerreno, registrarHuecos, setPaisajeLejano, terrenoListo,
+  setRayosX, reiniciarOrtofoto, setPasosInfTerreno, setPasosSupTerreno, setPergolasTerreno, registrarHuecos, setPaisajeLejano, terrenoListo, asientoViales,
 } = crearTerreno({
   escena, Eje3D, MdtCorredor, HashCotas, Ortofoto3D,
   W, UTMdeMundo, camara,
@@ -1367,6 +1368,7 @@ const PASOS_SUP = (pasosSupReales?.pasos || []).filter((p) => {
   for (const q of p.p) { if (q[4] < minD) minD = q[4]; if (q[4] > maxD) maxD = q[4]; }
   return minD < -7 && maxD > 7;
 });
+alisarTableros(PASOS_SUP);
 setPasosSupTerreno(PASOS_SUP);
 const pasosSupPorKm = new Map();
 for (const ps of PASOS_SUP) {
@@ -1417,7 +1419,7 @@ const { MODELOS, pModelos } = cargarCatalogoModelos(params.has('sinModelos'));
 const { teselasCargadas, caminosPorKm, grupoTeselas, cargarTeselaKm, gestionarStreaming } = crearGestorTeselas({
   RUTA, meta, capasMeta, gruposVisibles, entornoKms,
   escena, Eje3D, Catenaria, MdtCorredor, HashCotas, W,
-  cotaTerrenoUTM, actualizarVentanaTerreno, invalidarTerrenoEnCaja,
+  cotaTerrenoUTM, asientoViales, actualizarVentanaTerreno, invalidarTerrenoEnCaja,
   MODELOS, ARB, matTejaArabe, matFachada, texturizar: mundo.texturizar,
   PK_TERMINAL, viasCartografia, VIADUCTOS_REALES, viaductoReal, PERFIL_VIADUCTO, PERFIL_CAJON_VIAD,
   ESTACION_VILLENA, enZonaEstacion, PASOS_INF, PASOS_SUP, enPasoSuperior, PERGOLAS, RAMALES,
@@ -4477,6 +4479,7 @@ window.__env = {
   camara, controles, escena, render, renderEtq, Eje3D, MdtCorredor, aplicarTema,
   irAPk, setModoVista, teselasCargadas, bloquesTerreno, terrenoListo, flota, dibujarPerfil, fotograma,
   CENTROS_TRACCION_CORREDOR, W, Catenaria, mantenimiento, activarMantenimiento, inspeccion, activarInspeccion, energia, activarEnergia, soldadura, activarSoldadura,
+  cotaTerrenoUTM, caminosPorKm, PASOS_SUP,
   avanzar: (dt = 0.06) => fotograma(tPrev + dt * 1000),
 };
 </script>

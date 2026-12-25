@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { crearAsientoViales } from './viales.js';
 import { marcarShader } from './postproceso.js';
 
 const MAX_HUECOS = 24;
@@ -243,6 +244,7 @@ export function crearTerreno({
     return false;
   }
 
+  const asientoViales = crearAsientoViales();
   let pergolas = null;
   function setPergolasTerreno(p) { pergolas = p.lista.length ? p : null; }
   function cotaTerrenoUTM(E, N, sinPasoSup = false) {
@@ -261,12 +263,14 @@ export function crearTerreno({
     const qT = q.pk > PK_TERMINAL - 30 ? Eje3D.marcoTerminal.proyUTM(E, N) : null;
     if (qT && qT.pk > PK_TERMINAL && qT.pk < Eje3D.pkFin - 190 && qT.of > -82 && qT.of < 86) {
       const zM = MdtCorredor.cota(E, N);
-      return Math.min(zM !== null ? zM : q.Z, q.Z - 0.5);
+      const zP = Math.min(zM !== null ? zM : q.Z, q.Z - 0.5);
+      return Math.min(asientoViales.asentar(E, N, zP), q.Z - 0.5);
     }
     const mDxf = q.d < 210 ? HashCotas.interpolar(E, N) : null;
     const zMdt = MdtCorredor.cota(E, N);
     const zBasePaisaje = zMdt !== null ? zMdt : (q.Z - 0.56);
-    const zNat = mDxf ? mDxf.z * mDxf.confianza + zBasePaisaje * (1 - mDxf.confianza) : zBasePaisaje;
+    const zMedida = mDxf ? mDxf.z * mDxf.confianza + zBasePaisaje * (1 - mDxf.confianza) : zBasePaisaje;
+    const zNat = asientoViales.asentar(E, N, zMedida);
 
     if (q.enTunel) {
       const { pkIni, pkFin } = q.enTunel;
@@ -274,12 +278,11 @@ export function crearTerreno({
       // Solo lo justo para tapar la bóveda (clave a 7,92 m): en los cuatro túneles el relieve real ya la cubre casi siempre.
       // Junto a las bocas, 9,65 m para que el terreno llegue a la boquilla.
       const cobMin = 9.65 - 1.05 * Math.min(1, Math.max(0, dBoca / 60));
-      if (q.d <= 13.5) return Math.max(zNat, q.Z + cobMin);
-      if (q.d < 30) {
-        const k = (q.d - 13.5) / 16.5, s = k * k * (3 - 2 * k);
-        return Math.max(zNat, q.Z + cobMin) * (1 - s) + zNat * s;
-      }
-      return zNat;
+      if (q.d >= 30) return zNat;
+      const k = Math.max(0, (q.d - 13.5) / 16.5), s = k * k * (3 - 2 * k);
+      const zCob = Math.max(zNat, q.Z + cobMin) * (1 - s) + zNat * s;
+      // Una calle encima (la glorieta de Alicante, PK 485+3) manda sobre la cobertura, sin destapar la bóveda
+      return Math.max(asientoViales.asentar(E, N, zCob), Math.min(zCob, q.Z + 8.2));
     }
     for (const t of Eje3D.tuneles) {
       const dFuera = q.pk < t.pkIni ? t.pkIni - q.pk : q.pk > t.pkFin ? q.pk - t.pkFin : 999;
@@ -310,7 +313,10 @@ export function crearTerreno({
     if (q.d <= sa) return q.Z - 0.56;
     if (q.d < sa + 17) {
       const u = (q.d - sa) / 17.0, s = u * u * (3 - 2 * u);
-      return (q.Z - 0.56) * (1 - s) + zNat * s;
+      const zTalud = (q.Z - 0.56) * (1 - s) + zNat * s;
+      // Una carretera al pie corta el talud de la vía; el borde de la explanada no se toca
+      const zVial = asientoViales.asentar(E, N, zTalud, zMedida), kv = Math.min(1, (q.d - sa) / 2.5);
+      return zTalud + (zVial - zTalud) * kv;
     }
     return zNat;
   }
@@ -657,7 +663,7 @@ export function crearTerreno({
     setPasosInfTerreno,
     setPasosSupTerreno,
     registrarHuecos,
-    cotaTerrenoUTM, setPergolasTerreno, setPlataforma,
+    cotaTerrenoUTM, asientoViales, setPergolasTerreno, setPlataforma,
     actualizarVentanaTerreno,
     invalidarTerrenoEnCaja,
     actualizarHuecos,

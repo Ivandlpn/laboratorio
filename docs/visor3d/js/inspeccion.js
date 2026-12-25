@@ -16,6 +16,7 @@
 //   bajo viendo los haces).
 
 import * as THREE from 'three';
+import { trazarVial } from './viales.js';
 import { crearAudioObras } from './audio-obras.js';
 import { crearPolvo } from './pbr-maquinas.js';
 
@@ -250,10 +251,14 @@ export function crearInspeccion({ escena, Eje3D, W, cotaTerrenoUTM }) {
     const pkA = pk - 160, pkB = pk + 900;
     const gC = new THREE.BufferGeometry(), pos = [], uv = [], idx = [];
     let n = 0;
+    const ejeC = [];
+    for (let p = pkA; p <= pkB; p += 2.5) { const q = enVia(p, 0, sit.latCamino); ejeC.push([q.E, q.N]); }
+    const rasante = trazarVial(ejeC, 3.4, cotaTerrenoUTM);
+    sit.cotaCamino = (p) => { const u = Math.max(0, Math.min(ejeC.length - 1.001, (p - pkA) / 2.5)), i = Math.floor(u); return rasante[i].Z + (rasante[i + 1].Z - rasante[i].Z) * (u - i); };
     for (let p = pkA; p <= pkB; p += 2.5) {
       for (const d of [-1.7, 1.7]) {
         const q = enVia(p, 0, sit.latCamino + d);
-        q.Z = cotaTerrenoUTM(q.E, q.N) + 0.04;
+        q.Z = sit.cotaCamino(p) + 0.04;
         const v = aLocal(q); pos.push(v.x, v.y, v.z); uv.push(d > 0 ? 1 : 0, (p - pkA) / 3);
       }
       if (n) idx.push((n - 1) * 2, n * 2, (n - 1) * 2 + 1, (n - 1) * 2 + 1, n * 2, n * 2 + 1);
@@ -520,7 +525,7 @@ export function crearInspeccion({ escena, Eje3D, W, cotaTerrenoUTM }) {
     co.vel += (vObj - co.vel) * Math.min(1, dt * 0.8);
     co.pk += co.vel * dt;
     const pc = enVia(co.pk, 0, sit.latCamino), pc2 = enVia(co.pk + 2, 0, sit.latCamino);
-    pc.Z = cotaTerrenoUTM(pc.E, pc.N) + 0.04; pc2.Z = cotaTerrenoUTM(pc2.E, pc2.N) + 0.04;
+    pc.Z = sit.cotaCamino(co.pk) + 0.04; pc2.Z = sit.cotaCamino(co.pk + 2) + 0.04;
     const a = aLocal(pc), b = aLocal(pc2);
     co.obj.position.copy(a);
     co.obj.rotation.set(0, Math.atan2(-(b.z - a.z), b.x - a.x), Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z)));

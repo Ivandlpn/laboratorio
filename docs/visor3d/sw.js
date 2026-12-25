@@ -5,7 +5,7 @@
  *  - three.js (URL con versión) y tipografías: lo guardado primero.
  *  - Ortofotos, ficheros grandes y peticiones que no son GET: no se guardan.
  */
-const CACHE = 'visor3d-v1';
+const CACHE = 'visor3d-v2';
 const PESADO = /\/ortofotos\//;
 const ESTABLE = /\/(datos\/albali\/(km|mdt|mdt5|entorno|lejano)|modelos|comun\/(modelos|texturas))\//;
 

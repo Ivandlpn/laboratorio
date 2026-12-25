@@ -5,7 +5,7 @@ export function crearMdtCorredor({ RUTA, mdtIndex, mdt5Index }) {
   const disponibles = new Set(mdtIndex?.teselas || []);
   const tamM = mdtIndex?.tamMacro || 4800;
   const cargadas = new Map();
-  const enVuelo = new Set();
+  const enVuelo = new Map();
 
   let reg = null;
   if (mdtIndex?.regional) {
@@ -24,20 +24,26 @@ export function crearMdtCorredor({ RUTA, mdtIndex, mdt5Index }) {
     return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
   }
 
-  async function pedirMacro(bx, by, alCargar) {
+  // Quien pide una tesela que ya viene de camino espera a esa misma descarga (antes volvía sin ella y calculaba con el relieve basto)
+  const compartir = (mapa, k, bajar, alCargar) => {
+    if (!mapa.has(k)) mapa.set(k, bajar());
+    return mapa.get(k).then((caja) => { if (caja && alCargar) alCargar(...caja); });
+  };
+  function pedirMacro(bx, by, alCargar) {
     const k = `${bx}_${by}`;
-    if (!disponibles.has(k) || cargadas.has(k) || enVuelo.has(k)) return;
-    enVuelo.add(k);
+    return !disponibles.has(k) || cargadas.has(k) ? null : compartir(enVuelo, k, () => bajarMacro(k, bx, by), alCargar);
+  }
+  async function bajarMacro(k, bx, by) {
     try {
       const r = await fetch(`${RUTA}/mdt/${k}.json`);
-      if (!r.ok) return;
+      if (!r.ok) return null;
       const d = await r.json();
       const u16 = b64Int16(d.z, true), f32 = new Float32Array(u16.length);
       for (let i = 0; i < u16.length; i++) f32[i] = (d.zMinDm + u16[i]) * 0.1;
       cargadas.set(k, { bx, by, e0: d.e0, n0: d.n0, paso: d.paso, n: d.n, Z: f32 });
       if (cargadas.size > 18) cargadas.delete(cargadas.keys().next().value);
-      if (alCargar) alCargar(d.e0, d.n0, d.e0 + tamM, d.n0 + tamM);
-    } catch {} finally {
+      return [d.e0, d.n0, d.e0 + tamM, d.n0 + tamM];
+    } catch { return null; } finally {
       enVuelo.delete(k);
     }
   }
@@ -45,23 +51,24 @@ export function crearMdtCorredor({ RUTA, mdtIndex, mdt5Index }) {
   const tamF = mdt5Index?.tam || 480;
   const finasDisp = new Set(mdt5Index?.teselas || []);
   const finas = new Map();
-  const finasEnVuelo = new Set();
+  const finasEnVuelo = new Map();
   const FUNDIDO_F = 140;
 
-  async function pedirFina(bx, by, alCargar) {
+  function pedirFina(bx, by, alCargar) {
     const k = `${bx}_${by}`;
-    if (!finasDisp.has(k) || finas.has(k) || finasEnVuelo.has(k)) return;
-    finasEnVuelo.add(k);
+    return !finasDisp.has(k) || finas.has(k) ? null : compartir(finasEnVuelo, k, () => bajarFina(k), alCargar);
+  }
+  async function bajarFina(k) {
     try {
       const r = await fetch(`${RUTA}/mdt5/${k}.json`);
-      if (!r.ok) return;
+      if (!r.ok) return null;
       const d = await r.json();
       const u16 = b64Int16(d.z, true), f32 = new Float32Array(u16.length);
       for (let i = 0; i < u16.length; i++) f32[i] = (d.zMinDm + u16[i]) * 0.1;
       finas.set(k, { e0: d.e0, n0: d.n0, paso: d.paso, n: d.n, Z: f32 });
       if (finas.size > 64) finas.delete(finas.keys().next().value);
-      if (alCargar) alCargar(d.e0 - FUNDIDO_F, d.n0 - FUNDIDO_F, d.e0 + tamF + FUNDIDO_F, d.n0 + tamF + FUNDIDO_F);
-    } catch {} finally {
+      return [d.e0 - FUNDIDO_F, d.n0 - FUNDIDO_F, d.e0 + tamF + FUNDIDO_F, d.n0 + tamF + FUNDIDO_F];
+    } catch { return null; } finally {
       finasEnVuelo.delete(k);
     }
   }
@@ -89,14 +96,14 @@ export function crearMdtCorredor({ RUTA, mdtIndex, mdt5Index }) {
     return Promise.all(proms);
   }
 
-  function asegurarCaja(minE, minN, maxE, maxN) {
+  function asegurarCaja(minE, minN, maxE, maxN, alCargar) {
     const proms = [];
     for (let bx = Math.floor(minE / tamM); bx <= Math.floor(maxE / tamM); bx++) {
-      for (let by = Math.floor(minN / tamM); by <= Math.floor(maxN / tamM); by++) proms.push(pedirMacro(bx, by));
+      for (let by = Math.floor(minN / tamM); by <= Math.floor(maxN / tamM); by++) proms.push(pedirMacro(bx, by, alCargar));
     }
     if (finasDisp.size) {
-      for (let bx = Math.floor(minE / tamF); bx <= Math.floor(maxE / tamF); bx++) {
-        for (let by = Math.floor(minN / tamF); by <= Math.floor(maxN / tamF); by++) proms.push(pedirFina(bx, by));
+      for (let bx = Math.floor((minE - FUNDIDO_F) / tamF); bx <= Math.floor((maxE + FUNDIDO_F) / tamF); bx++) {
+        for (let by = Math.floor((minN - FUNDIDO_F) / tamF); by <= Math.floor((maxN + FUNDIDO_F) / tamF); by++) proms.push(pedirFina(bx, by, alCargar));
       }
     }
     return Promise.all(proms);
