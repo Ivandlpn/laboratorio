@@ -1,11 +1,46 @@
 {
-  "actualizado": "2026-12-24T17:28:06.723Z",
+  "actualizado": "2026-12-25T11:32:35.665Z",
   "noticias": [
     {
-      "titulo": "Caos ferroviario en Nochebuena: una incidencia en una catenaria de Cantabria retrasa más de dos horas un tren Santander-Madrid-Alicante",
-      "medio": "LA GACETA",
-      "enlace": "https://news.google.com/rss/articles/CBMigAJBVV95cUxOeVJmNi0zS0dSaVhwZVBCTzBUOGVpYWZVc196UXFVN0R0WGl5YVU0aGJ3QnE3azFGMUhQaXdoU1FreEt4S2hZcFBJenZKNEI2RmszVXpIOEpVQlFiZXdCemlyYlhJVkgxY2RfMVUwRGN0QTFVUVNtZ1Nuc0RLSFFDU3g4eU02V3hvRFFNd1NQM1JBWnRFNnAxdGUyRV9pSXRXSk90enlrejFsY2ZXR3VzLXRoVFVmYWVVeUloNndjSm5nT3hXeWxPWTQ3aWJzZzFDVmhPR0lMdW1FbDdsdzdEQXZKZTVrTEpxeGE5eGEtNmJ3SnZKbENCYWFaZ3JwQzhv0gGGAkFVX3lxTE5EQXlxQlR1NHI0Q1BkZ0NGOU1yaklvdWZXLUkxYm1GQWdoUGg2TjBnSnN3a3RCQXMzYnhkUlE2RzNaTkVRWU5ENklibjZmYlZ4b2p1ZEttblhnM0VQUDlrcGpGN0tJNFVFczR5aF9oY0pXbnNMajlBSjdodGNIdk5jVXNuQXJGTm5OR09EbllFd3FVMTdzRTlxUklKcjBHaUFoQVg4Q3AwaVVuRXFITXhQRExwZ1BlWVowTHRRTWdRTU1hWjU4SEU2UGE1T3FSSzEwZnhEN2xteW9BR1dHSnptZHhjQno2dXZyNm5LUU9meUhfZ0t1RXZsRXhRTWdjMGpWVDJfZnc?oc=5",
-      "fecha": "2026-12-24T17:19:43.000Z",
+      "titulo": "Adif anuncia la rehabilitación de la cubierta de la sala hipóstila de Atocha",
+      "medio": "Gacetín Madrid",
+      "enlace": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxQc01hVnhPcW92M1loelNwLTBfVHJZTG14Ukl4R0lPWThlcjNTQmYtZEh5REZFMElGYVVHMFV1YU94S2RKWnJNVzZVM3Z5Q3hrYXFlVk1pbUh4SjdHU1NLZHR3QWJ2NTJZdDBvZUpUZmZEOU12RWNrTlVJNFlTTTdLSnNFNVlJNWNRQ3ZV?oc=5",
+      "fecha": "2026-12-25T09:33:27.000Z",
+      "tema": "adif"
+    },
+    {
+      "titulo": "Cercanías C-5: 90 millones para mejorar sus túneles con nuevas salidas de emergencia",
+      "medio": "es por madrid",
+      "enlace": "https://news.google.com/rss/articles/CBMihAFBVV95cUxQd3VqNVVMZlo0dzdaZ3ZBY0U4REE3c2pZMmZmdEdfNzhzV295LUJzZVI1UV9JT3hIQnNwbU0zUS1DUTlhd2NkcXR1ZzVCdXhIWEFXd3VFMEx6dmt3QWw2VXNZMXVLZC16RTVJaWRvS1FsbWNTbWw2UXUtWUwwZkR2U3puc1c?oc=5",
+      "fecha": "2026-12-25T07:00:00.000Z",
+      "tema": "zona"
+    },
+    {
+      "titulo": "Adif adjudica por casi 29 millones de euros la construcción en Níjar de una base de mantenimiento del AVE Murcia-Almería",
+      "medio": "La Crónica del Parque",
+      "enlace": "https://news.google.com/rss/articles/CBMi_gFBVV95cUxPZjQ0c3ZvZmNHMEtnaEU4Tjl2RFlpZ2hRM1RGQmhOOEpITTVYamxkamctM1J4MHV2VXk1RHBUeU1zZ0pjNTZjOVJXWXZZUWVpUzE4MWpESXo0VmFLNmxlQmtfXzB1VVNjSmRSZkROc3dNOGdnS3U4VDNhUHBScV8zQmQ4am5JT2s4WXdrQjJtaHg0akdJeDFVM1FOWkRrT05YX3VkNGY0V2VxT2s1MEViMHBzUEd4QmJVaTBHNkpDU1gyalVwWk9yWnVaZFVXYWpVeGpRT3VFVXNTdXk4QmI2WHdBSmtRUlpGMUVyeUZGTF9ZdUFRNFI2QURXZmNXUQ?oc=5",
+      "fecha": "2026-12-24T23:20:20.000Z",
+      "tema": "adif"
+    },
+    {
+      "titulo": "Tres accidentes y 116 muertos: 2026, el año que descarriló la alta velocidad y se llevó por delante a Óscar Puente",
+      "medio": "El Español",
+      "enlace": "https://news.google.com/rss/articles/CBMi9wFBVV95cUxQYlpxbkl0VkhpeGlsM21aTWM0b2dzOFVEVDZ6THE2WG84dHFpNldzLThYMHJOVmY1VHBPZV9rblF1OXNFRkxGT0hKNGpjSjdqbVFGR2tONzhWVlVzZ1hkZ0d0XzV0X0l4UFNVdUZCSmE3UDZyV2FwT1VkdlJrTVllTHE0UEFXNGdETklCZC1SVlNFaWw2NWM1cS1oMHdhb2hRcm9IaVFJN2dieU9rMGFsZlVvWHdFa3FmQXhNTlctblpDbWZ0RUEyMFc2Si1jS0hhaDdHb3duM0JpbWI2VzZCeHUtV0xFdXd4ZW5yeUpzYjc0Ny01aW5F0gH8AUFVX3lxTE8zYnVnRFVCZS1qb3ZpTTFLTFhPWHFwX1ZRTFl1RHg4UG9lVFVwaFRJaHNQVjYzejQzNTJHbzhGMHFfbkx3cUNpcDh6Y1p6MTJhYno2OFhSczNjUXJCZ1lJYnBJYlJXRFpuQm0tMURmTmZ1MVROYkZHdnMyb2p3ZWU5OU9SWi1YdGszVklvRWlBY2gwaHJuSHRmTEZYX0cyNHRFbHMzRGFQQ0xWSl9HSG1VQm5mMFZHZVFLTUlBSHh6R2lMalZvenlhck9zTURkdWpjeTg3TzJmSUV3NXYxRFRNclFBeExzTGVBVnJlNkxiLTlsdnk4dlpFRHk3bw?oc=5",
+      "fecha": "2026-12-24T19:53:00.000Z",
+      "tema": "zona"
+    },
+    {
+      "titulo": "CCOO solicita el abono de los incrementos salariales de 2026 y 2027 a las Direcciones de Adif, Adif AV, Grupo Renfe y Logirail",
+      "medio": "FSC-CCOO Ferroviario",
+      "enlace": "https://news.google.com/rss/articles/CBMitwJBVV95cUxNVHZyRDNNb195YmZwendqUndPbVNCZWJLQi1tcGRITzExYTBpZGdRT1Q2ZTRSRi1QVTdXYlZxbk43d0VrbGZyZEJoU1hHcGFobk1xYUk3RU9TUE10YU9ySUZfcVpHbjNad1piVnBwdVdkZVQzWVdhMEMzak5EOFRpcHVJUnpfektOMnk2UHJZeTRzbC1vOW1EN09mNmZGRGVheElfYU1Ib1VaNmFpZ1c5UnRjMWR0QlhrLUdVYXZNdFRYd1NNSy1ZVHNRSE8zQkVieldhWnQ4S0dhSTJ6cWpDMlNVRDhPcWxicXM2NDhlUVJldDZnSHg1NjU3VW1YdFZrSGdoV3E4Nkx3VERBc1lBVkZtN0xVd0FWalotMUdiTkotbUpnd3doN2FPcHNRSURuNHhNbXhwVQ?oc=5",
+      "fecha": "2026-12-24T18:57:10.000Z",
+      "tema": "adif"
+    },
+    {
+      "titulo": "Caos ferroviario en Nochebuena: una incidencia en una catenaria de Cantabria retrasa más de dos horas un tren...",
+      "medio": "La Gaceta de la Iberosfera",
+      "enlace": "https://news.google.com/rss/articles/CBMigAJBVV95cUxOeVJmNi0zS0dSaVhwZVBCTzBUOGVpYWZVc196UXFVN0R0WGl5YVU0aGJ3QnE3azFGMUhQaXdoU1FreEt4S2hZcFBJenZKNEI2RmszVXpIOEpVQlFiZXdCemlyYlhJVkgxY2RfMVUwRGN0QTFVUVNtZ1Nuc0RLSFFDU3g4eU02V3hvRFFNd1NQM1JBWnRFNnAxdGUyRV9pSXRXSk90enlrejFsY2ZXR3VzLXRoVFVmYWVVeUloNndjSm5nT3hXeWxPWTQ3aWJzZzFDVmhPR0lMdW1FbDdsdzdEQXZKZTVrTEpxeGE5eGEtNmJ3SnZKbENCYWFaZ3JwQzhv0gHAAkFVX3lxTFBnYU1oVlF6S1NDWlBXZ0ZZRU5IMDNyeGh2SlZqTTI5cXdFMU5YQnFwLWVYMkwxckNlOUVmN21JbC1OQk56Wm9lX3dVbUxFWWhvaG5xRHNvV09nWVV2WUJZcnRlaFFvY09mRWltallHdl9aeGVlaUI2bUJXeC1BbWNsWFlGV0N2WWdkcHV2SnRzTlIzNWtkdHBSRi16SXZKc1ljNGZqRUVWS1YzVEFyM19FQUs1WnJwLVVoRkhvRTRIb2lYZVBRX1N5d0tiZ0ZqTk84M1FCX1k2Umlja0RJS2Z1YVlZNU5OZ3VjRHZLalhUc1g2M1VsMGVKcDRLbUgtYzdvcDExSnJiT0phN3JqSXhOcHNiYS1VeTBfZmFKMldHYXI1WGp0MjN4NkdpR05fZm1Rd1pncWNVbUN6eVY5OXpr?oc=5",
+      "fecha": "2026-12-24T17:23:23.000Z",
       "tema": "zona"
     },
     {
@@ -30,17 +65,10 @@
       "tema": "adif"
     },
     {
-      "titulo": "El nuevo plan de seguridad ferroviaria señala prioridades que también afectan a Extremadura",
-      "medio": "La Portada de Extremadura",
-      "enlace": "https://news.google.com/rss/articles/CBMi7gFBVV95cUxPU3VEQVp3NXk4dGk5MWVKQmI4X1Fvb3hsZjk2NW1wYWk5dWhrSGluYlctRkZtdVNQeUxzQzhHa0N1VGxkMGx2WUwyYnZRVngzTmV5elFUMDBUdlMtTThpRmlVQVMwVTBMa3FrMmtBRGxzQ25oRVRSOTRFYjNPRThmM19QZTBQenBVSVUzNkVjN0hCdHMyNkJ0b2YxNXRaS1o4Z3NFckQ3OHhfWjNtSW5lSkVidHlNaFpsMkZRdWtwWThoNFN1MWdNeVkwZU03RWNja0FvdVd3aTBnQV9xcmdBREpTREZ2NnNBNG56M1d3?oc=5",
-      "fecha": "2026-12-24T10:04:08.000Z",
-      "tema": "zona"
-    },
-    {
-      "titulo": "Arrancan las obras de duplicación de vía en la línea Granada-Antequera",
-      "medio": "Ideal",
-      "enlace": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNZzBlR1BTbmIwM2VmX0k2RDlvQmc0YjJwemlLbWRaNXZrMGFDUVotajZtazlBclNVYnpIaTA4cWd6RWl3SG93OXpCb0NIMHhGOEJfT1pHRlZVZkJBZzVWcGhCUHNPRktwU3Y0a180YkVGRkFlNHB6cExzcnFlQkFGVWZ4YWZqU05May1jRU9HQU9CbERwTkFHNXpmQU1tWHNpaUpuYmZadHTSAa4BQVVfeXFMUGI3M1Y3NFFuYUJaSUFmVy1nUlc1R082b3ZuSWx1bVF2ZUcteHFRbUl0Y2RleW9BSEljN2VyS0d2STFUS1hHdUhMRW9rSWlpMVlpekZYOE54VGYxTFlhZVNjOWlqem1ITEI0Z3JySDZKWU1HSVRPNGduQUhMV1Btd1JvM3A1VEh6T2lpNjNrZUJGVkpSV0V4RXFFX2VqRDlBVEJCbzhZRGlaRGtORXdR?oc=5",
-      "fecha": "2026-12-24T09:36:30.000Z",
+      "titulo": "Ciberataque a Renfe: qué hacer si has comprado billetes y qué se ha filtrado",
+      "medio": "Blogthinkbig.com",
+      "enlace": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxOQTdiWnlBRl9tTFpVLU1PZVNJeUk1UDhsaExuazJSLXdHeVFEVTFTd3NSX2hpNTZtUlVZcXJ3SjFxMEc5WjR6ZS1jQ1JPMlJsOUhjS0g2WWJDOU5NTHdNVXFsR2VIZENZVExOSzZXMkFBNEtNN1ZJMkJkZ2J3eEZkYU5EOENONzZR?oc=5",
+      "fecha": "2026-12-24T10:17:04.000Z",
       "tema": "zona"
     },
     {
@@ -49,13 +77,6 @@
       "enlace": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNQkdlclcwMkdHc3V4NjJQcXZCU3loMW1LTTJxc0pkWHBrTTItanZHbVZGSlVMMVpweUhRU0FQLUpMYTJEdXR0UkVxTkMtT2lzZlphcEYzS19aYlZUUzlfMFBWRU1HOXViaVBaclFfWHNkSU1MTjRoNVRDX2dvSTQwY1NXVFMzVHVJV3hWV1BOT2E1eDRTUzk4dEY3S0dPNUxyRXlSNmlIV1FfVjR5VnI2REx4Zk4wMTZVRnhJWE1R?oc=5",
       "fecha": "2026-12-24T09:03:53.000Z",
       "tema": "adif"
-    },
-    {
-      "titulo": "El Gobierno autoriza una inversión de 287 millones de euros para completar la estación de La Sagrera",
-      "medio": "Noticias Logística y Transporte",
-      "enlace": "https://news.google.com/rss/articles/CBMihgJBVV95cUxPSkFWZTlTNHUwYlhBRTZyNDFScmx4Vi1zblloVWx4bU1QZ3k3RVhXWU9zeXVYUWxSZ0FtRUFCTnY2YVNJcXVNWWU4VS16SmhRbUxvUG9tRVRfdlVZWDJQT0p5SUtCY2dfYjlfZFlkMzIxZHZnd0dVUzY3aDVQT0MxSlFrOUVyTGQ2bWEzdGZYMzlEQUJZUVRIcVZUUXI0c2pxbDFLcHRidGM0OFlEMnlETzRtUGgycGJxcHhubWIzQmVsTWRYQ0dFalVnMDF4YVVqVzhFUUNPZFZiSjRBU0x1cFduQXhiWmdNRUJsQ0RhZmJheWRRd2txQmY2V25IbUc1dVVGdnh3?oc=5",
-      "fecha": "2026-12-24T08:23:09.000Z",
-      "tema": "zona"
     },
     {
       "titulo": "Los ingenieros denuncian al Gobierno por el dedazo a Ineco en el proyecto para conectar el metro y el Cercanías en Sevilla",
@@ -72,27 +93,6 @@
       "tema": "adif"
     },
     {
-      "titulo": "El ADIF y Renfe pagaron 45.000 euros de multa a la Xunta por tirar dos vagones al río Sil",
-      "medio": "La Voz de Galicia",
-      "enlace": "https://news.google.com/rss/articles/CBMiigJBVV95cUxPX3dudzJ1ZWVlcm1tb1Raa0NQUnhZbzhNLXdnRFhucGk4Q3pJV21TcUZfSHo5SHVWejFyanpYTFc5LU9IRFFRTktWdnhyeUlXcTlMU1JQV0lCSVpycnBpVDhmYy13em9ub3Yza2RkdDYzQU8xcnZTZThoTGNEdkZuSWhydkdxWktMdEJ1alBiUmdmR3FGZnJZMnNTQTZuTzNsVzgxRldDVXh0Z1pCT0otTUg5d1VZbWRWUW5BcmFMMzBMOWRrUDYtdElGcE9wYjhhV3ZXeFVYcU9pWWlXLTZsSXd6NzV2SWJqNTgweDdydW1hemZfWHotVTlKRVo3c2Zja3haZnBSRHdkUQ?oc=5",
-      "fecha": "2026-12-24T04:00:43.000Z",
-      "tema": "adif"
-    },
-    {
-      "titulo": "Aviso de Afecciones al Tráfico por Obras de Adif en el Puente de la Estación de la Calle Toledo en Aranjuez",
-      "medio": "Espacio Diario",
-      "enlace": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPQktmQVZCbWVkNDg2dHlkYUJ4ZXFYak5jYzB6NHlkbW1xbzRTaFM4RlUzMUtOSkpxOFBFTUxyMDlSektaQnFxdUlHa0g1WE5ITXpVSmxzTVg5aEtjbmFGSW9HMnJ1WldaVEdmUmlUU2xqWVlRWUpONlY4UXhWUmFNVGQ1MTJuempUOEVzSzMweTBYQXdoci1lQVUzbzJ0X1EtN1ZiSkdTQTBhclhHQzRNY21BeEhFLVZvamdvSUtNU3ljMndnb1RHTkkycHRIcmM?oc=5",
-      "fecha": "2026-12-23T23:47:02.000Z",
-      "tema": "adif"
-    },
-    {
-      "titulo": "Adif acelera las obras del tren a Zaragoza pero sigue sin fijar fecha de reapertura tras casi dos años cerrado",
-      "medio": "Las Provincias",
-      "enlace": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxQRkJvSzkyUTdOVTdEZmh2LUx1VEtvQm1PNkVOVnJsQW9ObUpUcllZaVlaajdfR29jOEx2NVBCem9DTkZKSHJab0ZOUkdhX25KNG4wZWNUSTJVMnBUZ0FmRWxUSFctajQ1OWdRdzVZLXRuNjcza2N2UG4taXJrOGFiNVNqQmhIam9mOTVaTmN1dDVGZ1dhY0dGeC1ybmZ6MlNlRG1zU0F1RjfSAa4BQVVfeXFMUGo2dWdELVBwaWpBNS1IbVFJcGhoa3JESnF2QVhQQm9wNTZUWURDcWl4TmExY1Q5Yi10RVdBZm1UWjFGUDhvWnIwV2RIYUNrQy1zbU44Vm8zRGplekRXdk5TcmtMLVNsaGIzcGxrZTJYQnFmQ1BoZTJyS1pneW5JQVJEWW4tbnlsVGd1dXVheUpxY2xHeFU0SHVWbEtIaHBETVdENmFjV0ZoOW5WUk5R?oc=5",
-      "fecha": "2026-12-23T23:07:37.000Z",
-      "tema": "adif"
-    },
-    {
       "titulo": "El talento de la nueva generación de ingenieros, reconocido por Ineco en la UPM",
       "medio": "Ineco",
       "enlace": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxQNmczRmt3dzIxSmQ4dzA0UzZQNXRSVGxuQ3RQQm9RSzl4UEw4X3VJTHZZUWthV3lxeUp2bFBqcG04ZFN0RlpNdXBWeWpaMHNBUkVZcDltYTAtSTFQRGxlQmJTb2dDa0N4dG13TGEzQjYySWdLRGQ1R251ZklJMUwwVVBrTjNnaXZlbDRDMExhLTdhNmdUYmFoUUFEOW5YVE82T1RhSDhGdFhGNUNnWm1KTGpDcjI4enUyRG9SNUppWWdPZw?oc=5",
@@ -103,7 +103,7 @@
       "titulo": "El camarero del cuarto oscuro gay al que Bono pidió colocar en Ineco se defiende: \"Yo no soy una Jésica\"",
       "medio": "ESdiario",
       "enlace": "https://news.google.com/rss/articles/CBMifEFVX3lxTE5OUEtOVTJnbkpaaEluSnhId3czTEU2aUh5RlQ1Z1VmY2lqYkxoTmd4X0dfN3JHOEpZTlVkaFd0LUVJSlV5VzkwbVRvdkVYb2NVYk1lWHA4blp1eVJid0lBcWktOUo1SUxIV21uX1hCckZWeXpsRFc5cmJ6eHLSAYIBQVVfeXFMT2N1Vk9YcnN3cDFXcGdkRi00WFZrUERsc2JSYXNvemhOWUdHMnR1bGlMRmV1NDlMWmctc2Vuc2Q1THhMSk4wYXdCcWM2M21PZ2IyLVJzSlhJbWIyVzI1OHRmUmZTSHJ0M2NZeWFEdlE3UlV0UE5QMVhxdDMwcDdPZEozdw?oc=5",
-      "fecha": "2026-12-16T09:38:39.000Z",
+      "fecha": "2026-12-16T08:00:00.000Z",
       "tema": "ineco"
     }
   ]
