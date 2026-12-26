@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { trazarVial } from './viales.js';
+import { crucesDeCaminos, leerViales, suavizarPerfil } from './viales.js';
 import { GEO_TUBO, crearTendedorMensulas } from './mensula.js';
 import { datosFachada, marcarEdificio, vestirFachada } from './pbr-mundo.js';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -12,7 +12,7 @@ import { construirCentroTraccion } from './centros-traccion.js';
 import { origen as declarar } from './origen.js';
 
 // Ancho supuesto del firme de cada tipo de vial (la cartografía trae el eje)
-const ANCHO_VIAL = { '040031': 9.5, '040217': 6.4, '030197': 6.4 };
+
 // Puntos cada 3 m como mucho: los recortes miran punto a punto, y un tramo largo con un vértice a cada lado de la
 // vía la cruzaba a ras de suelo sin que ninguno de los dos cayera dentro del gálibo
 const densificar = (coords) => {
@@ -40,10 +40,11 @@ export function crearGestorTeselas(ctx) {
   const matFirme = texturizar(new THREE.MeshStandardMaterial({ color: '#4a4b4c', roughness: 0.92, side: THREE.DoubleSide }), 'asfalto', { color: 0.9 });
   const matAsfalto = matFirme.clone();
   Object.assign(matAsfalto, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
-  const matZahorraPI = texturizar(new THREE.MeshStandardMaterial({ color: '#a8987c', roughness: 0.95, side: THREE.DoubleSide }), 'zahorra');
+  const matCamino = texturizar(new THREE.MeshStandardMaterial({ color: '#a8987c', roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'zahorra');
+  const matMarca = new THREE.MeshStandardMaterial({ color: '#dfe1df', roughness: 0.7, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 });
   const matGravaCT = texturizar(new THREE.MeshStandardMaterial({ color: '#a99d87', roughness: 1, side: THREE.DoubleSide }), 'zahorra');
   const matBancal = texturizar(new THREE.MeshStandardMaterial({ color: '#94866f', roughness: 1, side: THREE.DoubleSide }), 'zahorra');
-  for (const m of [matHormigonPila, matFirme, matAsfalto, matZahorraPI, matGravaCT, matBancal]) m.userData.compartida = true;
+  for (const m of [matHormigonPila, matFirme, matAsfalto, matCamino, matMarca, matGravaCT, matBancal]) m.userData.compartida = true;
   const cacheMatHilos = new Map();
   // Eje de vía más alejado a cada lado (cada 10 m de PK) donde hay apartados: scripts/derivar-ejes-via.mjs
   const distASegmento = (E, N, a, b) => {
@@ -61,7 +62,7 @@ export function crearGestorTeselas(ctx) {
   for (let k = Math.floor(Eje3D.pkIni / 1000); k <= Math.floor(Eje3D.pkFin / 1000); k++) teselasDisponibles.add(k);
   const teselasCargadas = new Map();
   const teselasEnVuelo = new Set();
-  const caminosPorKm = new Map();
+  const caminosPorKm = new Map(), vialesPorKm = new Map();
   const grupoTeselas = new THREE.Group();
   escena.add(grupoTeselas);
   const MAX_TESELAS_CACHE = 12;
@@ -146,14 +147,31 @@ export function crearGestorTeselas(ctx) {
     return g;
   })();
 
+  // Cota de carril medida de las vías que no son las generales (scripts/importar-cotas-otras-vias.py), una sola descarga
+  let pOtrasVias = null;
+  const otrasVias = (km) => (pOtrasVias ||= fetch(`${RUTA}/cotas-otras-vias.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null))
+    .then((j) => (j?.km?.[km] || []).map((d) => {
+      const P = [], s = [];
+      let E = 0, N = 0, Z = 0;
+      for (let i = 0; i + 2 < d.length; i += 3) {
+        E += d[i]; N += d[i + 1]; Z += d[i + 2];
+        s.push(i ? s[s.length - 1] + Math.hypot(d[i], d[i + 1]) / 100 : 0);
+        P.push([E / 100, N / 100, Z / 100]);
+      }
+      const z = suavizarPerfil(s, P.map((p) => p[2]), 20);
+      return P.map((p, i) => ({ E: p[0], N: p[1], Z: z[i], s: s[i] }));
+    }));
+
   async function cargarTeselaKm(km) {
     if (!teselasDisponibles.has(km) || teselasCargadas.has(km) || teselasEnVuelo.has(km)) return;
     teselasEnVuelo.add(km);
     try {
-      const [rGeo, rTer, rEnt] = await Promise.all([
+      const [rGeo, rTer, rEnt, { viales, marcas, biondas }, viasMedidas] = await Promise.all([
         fetch(`${RUTA}/km/${km}.geojson`).then((r) => (r.ok ? r.json() : { features: [] })).catch(() => ({ features: [] })),
         fetch(`${RUTA}/km/${km}-terreno.geojson`).then((r) => (r.ok ? r.json() : { features: [] })).catch(() => ({ features: [] })),
         entornoKms.has(km) ? fetch(`${RUTA}/entorno/${km}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null) : null,
+        fetch(`${RUTA}/viales/${km}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null).then(leerViales),
+        otrasVias(km),
       ]);
       // Con entorno real (Catastro + LiDAR) no se siembran los árboles genéricos de la cartografía
       const entornoReal = !!rEnt;
@@ -193,38 +211,31 @@ export function crearGestorTeselas(ctx) {
         HashCotas.insertarKm(km, ptsCota);
         invalidarTerrenoEnCaja(minE, minN, maxE, maxN);
       }
-      // 1 bis. El terreno se asienta a las carreteras, que traen su cota de la cartografía (scripts/importar-cotas-viales.py)
-      const viales = [];
-      // Bajo los viaductos la cartografía corta el eje de la carretera: se empalman los dos extremos si están alineados (tramo supuesto)
-      {
-        const cabos = [], hechos = new Set();
-        for (const f of rGeo.features || []) {
-          const c = f.properties?.c, P = f.geometry?.coordinates;
-          if (!ANCHO_VIAL[c] || f.geometry.type !== 'LineString' || P.length < 2 || !P.every((q) => q[2] > 5)) continue;
-          for (const [q, r] of [[P[0], P[1]], [P[P.length - 1], P[P.length - 2]]]) {
-            const [E, N] = lonlatAUTM(q[0], q[1]), [Er, Nr] = lonlatAUTM(r[0], r[1]), l = Math.hypot(E - Er, N - Nr) || 1;
-            cabos.push({ f, c, q, E, N, ux: (E - Er) / l, uy: (N - Nr) / l });
-          }
-        }
-        for (const a of cabos) for (const b of cabos) {
-          if (a.f === b.f || a.c !== b.c) continue;
-          const dE = b.E - a.E, dN = b.N - a.N, d = Math.hypot(dE, dN);
-          if (d < 4 || d > 40 || (dE * a.ux + dN * a.uy) / d < 0.985 || (-dE * b.ux - dN * b.uy) / d < 0.985) continue;
-          const m = Eje3D.proyUTM((a.E + b.E) / 2, (a.N + b.N) / 2), clave = [a.q, b.q].map((q) => `${q[0]},${q[1]}`).sort().join('|');
-          if (!m.enViaducto || m.d > 45 || hechos.has(clave)) continue;
-          hechos.add(clave);
-          rGeo.features.push({ type: 'Feature', properties: { ...a.f.properties }, geometry: { type: 'LineString', coordinates: [a.q, b.q] } });
-        }
+      // Un retal de margen entre las dos calzadas de la pérgola no es una carretera: ahí solo pasa la autovía
+      for (let i = viales.length - 1; i >= 0; i--) { const { t, V } = viales[i], q = V[V.length >> 1]; if (t !== 'a' && PERGOLAS.dentro(q.E, q.N)) viales.splice(i, 1); }
+      // ¿Cae el punto en el firme de un vial? (árboles del LiDAR y vallas no van en medio de la carretera)
+      // Explanadas donde se juntan los caminos: nunca sobre la vía ni en el corte entre dos kilómetros (allí el camino sigue)
+      const explanadasCruce = crucesDeCaminos(viales, (E, N) => { const q = Eje3D.proyUTM(E, N); return q.d > 8.5 && Math.min(q.pk - km * 1000, km * 1000 + 1000 - q.pk) > 8; });
+      const tramosCruce = explanadasCruce.flatMap((x) => x.V.map((V) => ({ V })));
+      const rejaFirme = new Map();
+      for (const { V } of [...viales, ...tramosCruce]) for (const v of V) {
+        const k = `${Math.floor(v.E / 12)},${Math.floor(v.N / 12)}`;
+        if (!rejaFirme.has(k)) rejaFirme.set(k, []);
+        rejaFirme.get(k).push(v);
       }
+      const enFirme = (E, N, margen = 0) => {
+        const cx = Math.floor(E / 12), cy = Math.floor(N / 12);
+        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const v of rejaFirme.get(`${cx + i},${cy + j}`) || []) {
+          const dE = E - v.E, dN = N - v.N, lat = dE * v.nx + dN * v.ny;
+          if (Math.abs(dE * v.ny - dN * v.nx) < 1.8 && lat < v.wi + margen && lat > -v.wd - margen) return v;
+        }
+        return null;
+      };
+
+      // 1 bis. El terreno se asienta a las carreteras y caminos, con la rasante medida por Adif (scripts/generar-viales.py)
       {
         let e0 = 1e15, e1 = -1e15, n0 = 1e15, n1 = -1e15;
-        for (const f of rGeo.features || []) {
-          const ancho = ANCHO_VIAL[f.properties?.c];
-          if (!ancho || f.geometry?.type !== 'LineString' || !f.geometry.coordinates.every((c) => c[2] > 5)) continue;
-          const V = trazarVial(densificar(f.geometry.coordinates).map((c) => [...lonlatAUTM(c[0], c[1]), c[2]]), ancho, cotaTerrenoUTM);
-          viales.push({ V, ancho });
-          for (const v of V) { e0 = Math.min(e0, v.E); e1 = Math.max(e1, v.E); n0 = Math.min(n0, v.N); n1 = Math.max(n1, v.N); }
-        }
+        for (const { V } of viales) for (const v of V) { e0 = Math.min(e0, v.E); e1 = Math.max(e1, v.E); n0 = Math.min(n0, v.N); n1 = Math.max(n1, v.N); }
         // Las cabezas de los pasos superiores también asientan el terreno: si no, asomaba unos centímetros por su firme
         const cabezas = [];
         for (const ps of PASOS_SUP) {
@@ -237,10 +248,25 @@ export function crearGestorTeselas(ctx) {
             for (const v of V) { e0 = Math.min(e0, v.E); e1 = Math.max(e1, v.E); n0 = Math.min(n0, v.N); n1 = Math.max(n1, v.N); }
           }
         }
-        if (viales.length || cabezas.length) {
+        // Explanada y taludes de las otras vías a su cota medida: el relieve del IGN no trae el terraplén de la línea paralela
+        const explanadas = [];
+        for (const P of viasMedidas) {
+          let V = [];
+          const cierra = () => { if (V.length > 1) explanadas.push({ V, ancho: 4, via: true }); V = []; };
+          P.forEach((p, i) => {
+            const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b.E - a.E, b.N - a.N) || 1;
+            const v = { ...p, Z: p.Z - 0.6, nx: -(b.N - a.N) / l, ny: (b.E - a.E) / l }, bajo = enFirme(p.E, p.N, 3);
+            // Ni sobre un tablero, ni donde pasa una carretera por debajo, ni junto a la vía general (tiene su explanada)
+            if (Eje3D.proyUTM(p.E, p.N).d < 18 || RAMALES.cotaCarril(p.E, p.N) !== null || (bajo && p.Z - bajo.Z > 2.5)) { cierra(); return; }
+            V.push(v);
+            e0 = Math.min(e0, p.E); e1 = Math.max(e1, p.E); n0 = Math.min(n0, p.N); n1 = Math.max(n1, p.N);
+          });
+          cierra();
+        }
+        if (viales.length || cabezas.length || explanadas.length) {
           // Con el relieve fino ya bajado: con el provisional, un vial podría parecer un puente
           await MdtCorredor.asegurarCaja(e0 - 20, n0 - 20, e1 + 20, n1 + 20, invalidarTerrenoEnCaja);
-          asientoViales.ponerKm(km, [...viales, ...cabezas]);
+          asientoViales.ponerKm(km, [...viales, ...tramosCruce, ...cabezas, ...explanadas]);
           invalidarTerrenoEnCaja(e0 - 20, n0 - 20, e1 + 20, n1 + 20);
         }
       }
@@ -288,7 +314,7 @@ export function crearGestorTeselas(ctx) {
       const mPilaGris = new Malla(); // pilas de viaductos y pasos superiores: hormigón gris
       const mTunelBoveda = new Malla(), mTunelAcera = new Malla(), mBarandillaTunel = new Malla();
       const mHormigonObra = new Malla(), mBancal = new Malla(), mCanaleta = new Malla(), mCuneta = new Malla();
-      const mAsfalto = new Malla(), mMarcaVial = new Malla(), mMallaAntivand = new Malla(), mBionda = new Malla(), mZahorraPI = new Malla();
+      const mAsfalto = new Malla(), mMarcaVial = new Malla(), mMallaAntivand = new Malla(), mBionda = new Malla(), mCamino = new Malla(), mMarca = new Malla(), mMarcaSup = new Malla();
       const mPantalla = new Malla(), mValla = new Malla(), mPuerta = new Malla(), mAlambreValla = new Malla();
       const mEdif = new Malla(), mEdifTec = new Malla(), mCubierta = new Malla(), mTejaAdif = new Malla(), mMarquesina = new Malla(), mAnden = new Malla();
       const mArmarioVia = new Malla(), mSubest = new Malla(), mTrafo = new Malla(), mAisladorAT = new Malla(), mCajaControl = new Malla(), mAgua = new Malla();
@@ -562,12 +588,16 @@ export function crearGestorTeselas(ctx) {
           // Sección de losa de vía única (canto 1,8 m supuesto) escalada al ancho medido entre impostas
           const perfil = [[-a, -0.45], [a, -0.45], [a - 0.05, -0.7], [a * 0.55, -0.95], [a * 0.42, -2.25], [-a * 0.42, -2.25], [-a * 0.55, -0.95], [-a + 0.05, -0.7]];
           extruirSeccion(mViadTablero, pts, perfil, true, 0.08);
-          cinta(mBal, pts, 3.4, -0.45, -0.18, 0.5, 0.25);
+          if (!r.vias) cinta(mBal, pts, 3.4, -0.45, -0.18, 0.5, 0.25);   // con vías propias, el balasto va con cada una
           // Pilas cada 32 m (separación supuesta), corridas al punto más próximo que no caiga en la plataforma de la vía
           // principal (donde el ramal la cruza por encima)
           const pilas = new Set();
           for (let i = 12; i < r.p.length - 5; i += 8) {
-            const j = [i, i + 1, i - 1, i + 2, i - 2, i + 3, i - 3].find((k) => Eje3D.proyUTM(r.p[k][0], r.p[k][1]).d >= 7);
+            const j = [i, i + 1, i - 1, i + 2, i - 2, i + 3, i - 3].find((k) => {
+              const [E, N] = r.p[k];
+              // Ni en la vía principal ni en la calzada (o el tablero) de una carretera que pase por debajo
+              return Eje3D.proyUTM(E, N).d >= (r.vias ? 8.5 : 7) && !enFirme(E, N, 2.2) && !PASOS_SUP.some((ps) => ps.p.some((q) => Math.hypot(q[0] - E, q[1] - N) < q[3] / 2 + 3));
+            });
             if (j !== undefined) pilas.add(j);
           }
           for (let i = 0; i < r.p.length; i++) {
@@ -598,7 +628,7 @@ export function crearGestorTeselas(ctx) {
         // 2c ter. Pasos superiores reconstruidos: tablero, calzada, pretiles, malla antivandálica, pilas y estribos
         for (const ps of PASOS_SUP) {
           if (ps.km !== km) continue;
-          const mTab = new Malla(), mFirme = new Malla(), mPret = new Malla(), mMarcas = new Malla(), mPilaPs = new Malla();
+          const mTab = new Malla(), mPret = new Malla(), mPilaPs = new Malla();
           // Detector de caída de objetos (DCO), como en el entorno 3D «paso-superior»: panel de lamas, malla, panel superior
           // inclinado hacia la vía, montantes verdes, dos tubos con fibra óptica y cajas terminales
           const mDcoLamas = new Malla(), mDcoMalla = new Malla(), mDcoVerde = new Malla(), mFibraA = new Malla(), mFibraB = new Malla(), mCajaDco = new Malla(), mFarola = new Malla(), mLed = new Malla();
@@ -661,20 +691,7 @@ export function crearGestorTeselas(ctx) {
               prev = v;
             });
           }
-          // El firme sigue sobre el estribo hasta la carretera: 3,2 m, o hasta 14 si empieza más lejos o pasa cruzada por delante
-          const prolonga = (p, q) => {
-            const l = Math.hypot(p[0] - q[0], p[2] - q[2]) || 1, ux = (p[0] - q[0]) / l, uz = (p[2] - q[2]) / l;
-            let largo = 14.1, yVial = null;
-            for (const { V } of viales) for (const v of V) {
-              const r = L(v.E, v.N, v.Z), s = (r[0] - p[0]) * ux + (r[2] - p[2]) * uz;
-              if (s < largo && s > -4 && Math.abs((r[0] - p[0]) * uz - (r[2] - p[2]) * ux) < Math.max(3, ps.ancho / 2) && Math.abs(r[1] - p[1]) < 1.5) { largo = s; yVial = r[1] + 0.03; }
-            }
-            largo = largo > 14 ? 3.2 : Math.max(3.2, largo + 0.5);
-            const fin = [p[0] + ux * largo, yVial ?? p[1] + (p[1] - q[1]) / l * largo, p[2] + uz * largo];
-            if (largo > 4) cinta(mTab, [p, fin], ps.ancho - 0.6, -1.2, -0.12);   // losa de transición: ahí el terreno baja hacia el estribo
-            return fin;
-          };
-          cinta(mFirme, [prolonga(pts[0], pts[1]), ...pts, prolonga(pts[pts.length - 1], pts[pts.length - 2])], ps.ancho - 1.3, 0.0, 0.07, 0, 0.12);
+          // El firme y sus marcas los pone la carretera, que cruza el tablero sin cortes (js/viales.js)
           const tangente = (i) => {
             const q1 = P[Math.min(i + 1, P.length - 1)], q0 = P[Math.max(i - 1, 0)];
             const tx = q1[0] - q0[0], ty = q1[1] - q0[1], l = Math.hypot(tx, ty) || 1;
@@ -688,18 +705,10 @@ export function crearGestorTeselas(ctx) {
             P.forEach((_, i) => { if (cond(i)) { if (!cur) out.push(cur = []); cur.push(i); } else cur = null; });
             return out.filter((t) => t.length >= 2);
           };
-          // Línea discontinua del eje de la calzada (3 m de trazo cada 6 m)
-          {
-            let dist = 0;
-            const marcas = [];
-            P.forEach((q, i) => { if (i) dist += Math.hypot(q[0] - P[i - 1][0], q[1] - P[i - 1][1]); marcas.push(dist % 6 < 3); });
-            for (const t of tramos((i) => marcas[i])) cinta(mMarcas, t.map((i) => L(P[i][0], P[i][1], zTab(P[i]) + 0.075)), 0.15, 0.0, 0.01, 0, 0.2);
-          }
           for (const s of [-1, 1]) {
             const pt = (i, off, dz = 0) => { const q = P[i], [tx, ty] = tangente(i); return L(q[0] - ty * s * off, q[1] + tx * s * off, zTab(q) + dz); };
-            const borde = (off, dz = 0) => P.map((_, i) => pt(i, off, dz));
+
             const off = a - 0.25;
-            cinta(mMarcas, borde(a - 0.95, 0.075), 0.15, 0.0, 0.01, 0, 0.2);
             // Pretil de hormigón y bionda metálica de contención fuera de la zona del DCO
             for (const t of tramos((i) => !enZona[i])) {
               cinta(mPret, t.map((i) => pt(i, off)), 0.42, 0.0, 1.05, 0, 0.2);
@@ -816,8 +825,8 @@ export function crearGestorTeselas(ctx) {
               + `Sobre las vías (proyección de la plataforma más 8 m a cada lado), detector de caída de objetos (DCO): panel de lamas, malla, panel superior inclinado hacia la vía y dos circuitos de fibra óptica que se cortan si un objeto abate la barrera.`,
           };
           for (const [m, material, sombra] of [
-            [mTab, matHormigonPila, true], [mPilaPs, matHormigonPila, true], [mFirme, matFirme, false], [mPret, matHormigonViad, true],
-            [mMarcas, mat('#f1f5f9', 1, { roughness: 0.5 }), false],
+            [mTab, matHormigonPila, true], [mPilaPs, matHormigonPila, true], [mPret, matHormigonViad, true],
+
             [mDcoLamas, mat('#2f4d3b', 1, { roughness: 0.6, metalness: 0.3 }), true],
             [mDcoMalla, mat('#cfd6d8', 0.32, { roughness: 0.6, depthWrite: false }), false],
             [mDcoVerde, mat('#2d4a3a', 1, { metalness: 0.3, roughness: 0.6 }), true],
@@ -868,8 +877,20 @@ export function crearGestorTeselas(ctx) {
           // Solera y camino a lo largo de todo el paso
           const sc = (-pi.finIzq - 1 + pi.finDer + 1) / 2, largoTot = pi.finIzq + pi.finDer + 2;
           const pc = punto(sc, 0);
-          cajaOrientada(mHormigonObra, pc[0], pc[2], yS - 0.45, yS + 0.02, ux, uz, largoTot, pi.ancho + 1.0);
-          cajaOrientada(mZahorraPI, pc[0], pc[2], yS + 0.02, yS + 0.07, ux, uz, largoTot, Math.max(2.5, pi.ancho - 1.2));
+          // Bajo un puente ancho el suelo que sobra a los lados de la carretera es tierra; en un marco estrecho, la solera de hormigón
+          const mSuelo = pi.ancho > 9 ? mCamino : mHormigonObra;
+          cajaOrientada(mSuelo, pc[0], pc[2], yS - 0.45, yS + 0.02, ux, uz, largoTot, pi.ancho + 1.0);
+          // De hastial a hastial, junto al camino y a su rasante
+          for (const { V } of viales) {
+            let prev = null;
+            for (const q of V) {
+              const s = (q.E - pi.E) * pi.ax + (q.N - pi.N) * pi.ay, l = (q.E - pi.E) * pi.tx + (q.N - pi.N) * pi.ty;
+              if (Math.abs(l) > hw || s < -pi.finIzq - 1 || s > pi.finDer + 1 || Math.abs(q.Z - pi.suelo) > 3) { prev = null; continue; }
+              const v = [-1, 1].map((e) => { const p = punto(s, e * (hw + 0.05)), y = q.Z - anclaZ + 0.02; return mSuelo.v(p[0], y, p[2], e, s * 0.25); });
+              if (prev) { if ((q.E - prev.E) * pi.ax + (q.N - prev.N) * pi.ay > 0) mSuelo.quad(prev.v[0], v[0], v[1], prev.v[1]); else mSuelo.quad(prev.v[1], v[1], v[0], prev.v[0]); }
+              prev = { v, E: q.E, N: q.N };
+            }
+          }
           // Marco bajo la plataforma
           const pm = punto((sIzq + sDer) / 2, 0), largoM = sDer - sIzq;
           for (const s of [-1, 1]) {
@@ -1446,65 +1467,83 @@ export function crearGestorTeselas(ctx) {
       }
 
       // 3. Cartografía vectorial 3D de Adif (201 teselas DXF: viales, drenaje, estructuras, BTS, subestaciones, señalización, cultivos…)
-      // Cota del firme en el extremo de un paso superior reconstruido, para que la carretera enlace con el tablero sin escalón
-      const cotaTablero = (E, N) => {
-        let mejor = null, dMin = 22;
-        for (const ps of PASOS_SUP) {
-          if (Math.abs(ps.km - km) > 1) continue;
-          for (const q of [ps.p[0], ps.p[ps.p.length - 1]]) {
-            const d = Math.hypot(q[0] - E, q[1] - N);
-            if (d < dMin) { dMin = d; mejor = q[2] - 0.12; }
-          }
-        }
-        return mejor;
-      };
-      // Punto sobre el tablero de un paso superior reconstruido (su firme ya está dibujado); la carretera entra 2 m para solapar
-      const sobreTablero = (E, N) => PASOS_SUP.some((ps) => {
-        if (Math.abs(ps.km - km) > 1) return false;
-        const P = ps.p, n = P.length;
-        let i = -1, d = P[0][3] / 2 + 6;
-        P.forEach((q, k) => { const dk = Math.hypot(q[0] - E, q[1] - N); if (dk < d) { d = dk; i = k; } });
-        if (i < 0) return false;
-        for (const [k, m] of [[0, 1], [n - 1, n - 2]]) {
-          const tx = P[k][0] - P[m][0], ty = P[k][1] - P[m][1], l = Math.hypot(tx, ty) || 1;
-          if ((Math.abs(i - k) <= 4 || Math.hypot(P[k][0] - E, P[k][1] - N) < 14) && ((E - P[k][0]) * tx + (N - P[k][1]) * ty) / l > -2) return false;
-        }
-        return true;
-      });
-      const vial = (seg, ancho) => trazarVial(densificar(seg).map((c) => [...lonlatAUTM(c[0], c[1]), c[2]]), ancho, cotaTerrenoUTM, cotaTablero);
-      // Calzada nivelada de lado a lado sobre la rasante del vial (js/viales.js). Los laterales bajan en talud hasta el terreno; donde
-      // va a más de 2,6 m del suelo es un puente: losa de 1,1 m y pilas (supuestas) cada 22 m, lejos de la vía
-      const calzada = (malla, V, ancho, alzado = 0.1, faldon = 0.4, conPilas = false) => {
-        const h = ancho / 2;
+      // Carreteras y caminos (js/viales.js): firme de ancho medido, nivelado de lado a lado. Los laterales bajan en talud hasta el terreno;
+      // donde va a más de 2,6 m del suelo es un puente: losa de 1,1 m y pilas (supuestas) cada 22 m, lejos de la vía
+      const ALZA = { a: 0.06, c: 0.06, r: 0.045 };
+      const enTablero = (q) => PASOS_SUP.some((ps) => Math.abs(ps.km - km) < 2 && ps.p.some((p) => Math.abs(p[2] - q.Z) < 1.5 && Math.hypot(p[0] - q.E, p[1] - q.N) < p[3] / 2));
+      const calzada = (malla, V, alzado, extra = 0, losa = false) => {
         let prev = null, sPila = -11;
         for (const q of V) {
-          const alto = q.Z - cotaTerrenoUTM(q.E, q.N), puente = alto > 2.6;
           const borde = (s) => {
-            const Eb = q.E + q.nx * h * s, Nb = q.N + q.ny * h * s;
-            const pie = puente ? q.Z - Math.max(faldon, conPilas ? 1.1 : 0) : Math.min(q.Z, cotaTerrenoUTM(Eb, Nb)) - faldon;
-            const sale = puente ? 0 : 0.3 + Math.min(2, Math.max(0, q.Z - pie - faldon));
+            const h = (s > 0 ? q.wi : q.wd) + extra, Eb = q.E + q.nx * h * s, Nb = q.N + q.ny * h * s;
+            const pie = q.tablero ? q.Z - 0.05 : q.puente ? q.Z - (losa ? 1.1 : 0.05) : Math.min(q.Z, cotaTerrenoUTM(Eb, Nb)) - 0.35;
+            const sale = q.tablero || q.puente ? 0 : 0.25 + Math.min(2, Math.max(0, q.Z - pie - 0.5));
             return { sup: L(Eb, Nb, q.Z + alzado), inf: L(Eb + q.nx * s * sale, Nb + q.ny * s * sale, pie) };
           };
           const u = q.s * 0.15, bi = borde(1), bd = borde(-1);
           const v = {
-            puente,
             ti: malla.v(bi.sup[0], bi.sup[1], bi.sup[2], 0, u), td: malla.v(bd.sup[0], bd.sup[1], bd.sup[2], 1, u),
+            si: malla.v(bi.sup[0], bi.sup[1], bi.sup[2], 0, u), sd: malla.v(bd.sup[0], bd.sup[1], bd.sup[2], 1, u),
             bi: malla.v(bi.inf[0], bi.inf[1], bi.inf[2], -0.3, u), bd: malla.v(bd.inf[0], bd.inf[1], bd.inf[2], 1.3, u),
           };
           if (prev) {
             malla.quad(prev.ti, prev.td, v.td, v.ti);
-            malla.quad(prev.bi, prev.ti, v.ti, v.bi);
-            malla.quad(prev.td, prev.bd, v.bd, v.td);
-            if (puente || prev.puente) malla.quad(prev.bd, prev.bi, v.bi, v.bd);
+            malla.quad(prev.bi, prev.si, v.si, v.bi);
+            malla.quad(prev.sd, prev.bd, v.bd, v.sd);
+            if (losa) malla.quad(prev.bd, prev.bi, v.bi, v.bd);
           }
           prev = v;
-          if (conPilas && alto > 3.5 && q.s - sPila >= 22 && Eje3D.proyUTM(q.E, q.N).d > 9.8) {
+          if (losa && q.alto > 3.5 && q.s - sPila >= 22 && Eje3D.proyUTM(q.E, q.N).d > 9.8) {
             sPila = q.s;
             const p = L(q.E, q.N, q.Z);
-            cajaOrientada(mPilaGris, p[0], p[2], p[1] - alto - 0.8, p[1] - 0.9, q.ny, q.nx, 1.1, ancho * 0.6);
+            cajaOrientada(mPilaGris, p[0], p[2], p[1] - q.alto - 0.8, p[1] - 0.9, q.ny, q.nx, 1.1, (q.wi + q.wd) * 0.6);
           }
         }
       };
+      for (const { t, V } of viales) {
+        for (const q of V) { q.alto = q.Z - cotaTerrenoUTM(q.E, q.N); q.tablero = PERGOLAS.pisa(q.E, q.N) || (q.alto > 1 && enTablero(q)); q.puente = !q.tablero && q.alto > 2.6; }
+        calzada(t === 'r' ? mCamino : mAsfalto, V, ALZA[t]);
+        let tr = [];
+        const cierra = () => { if (tr.length > 1) calzada(mHormigonObra, tr, 0.02, 0.5, true); tr = []; };
+        for (const q of V) { if (q.puente) tr.push(q); else cierra(); }
+        cierra();
+        const medio = V[V.length >> 1];
+        if (t === 'r' && Eje3D.proyUTM(medio.E, medio.N).d < 90) registrarCamino(V, ALZA.r);
+      }
+      for (const { borde, c } of explanadasCruce) {
+        const y = ALZA.r - 0.012, centro = mCamino.v(...L(c[0], c[1], c[2] + y)), puntos = () => borde.map(([E, N, Z]) => mCamino.v(...L(E, N, Z + y))), alto = puntos(), canto = puntos(), pie = borde.map(([E, N, Z]) => mCamino.v(...L(E, N, Math.min(Z, cotaTerrenoUTM(E, N)) - 0.3)));
+        borde.forEach((_, i) => { const k = (i + 1) % borde.length; mCamino.tri(centro, alto[i], alto[k]); mCamino.quad(canto[i], pie[i], pie[k], canto[k]); });
+      }
+      // Señalización horizontal: líneas de 12 cm y figuras (flechas, cebreados, cedas)
+      for (const { relleno, supuesta, P } of marcas) {
+        const malla = supuesta ? mMarcaSup : mMarca, y = ALZA.c + 0.012, Q = P.map(([E, N, Z]) => L(E, N, Z + y));
+        if (relleno) {
+          Q.pop();
+          const v = Q.map((q) => malla.v(...q));
+          for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(Q.map((q) => new THREE.Vector2(q[0], q[2])), [])) malla.tri(v[a], v[c], v[b]);
+          continue;
+        }
+        let prev = null;
+        Q.forEach((q, i) => {
+          const a = Q[Math.max(0, i - 1)], b = Q[Math.min(Q.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, nx = -(b[2] - a[2]) / l * 0.06, nz = (b[0] - a[0]) / l * 0.06;
+          const v = [malla.v(q[0] - nx, q[1], q[2] - nz), malla.v(q[0] + nx, q[1], q[2] + nz)];
+          if (prev) malla.quad(prev[0], prev[1], v[1], v[0]);
+          prev = v;
+        });
+      }
+      // Biondas: valla de doble onda (simplificada) y postes cada 4 m. Sobre los pasos reconstruidos y la pérgola ya están sus pretiles
+      for (const B of biondas) {
+        let tr = [];
+        const cierra = () => {
+          if (tr.length > 1) {
+            cinta(mBionda, tr, 0.07, 0.46, 0.76, 0, 0.4);
+            tr.forEach((q, i) => { const r = tr[i + 1] || tr[i - 1], l = Math.hypot(r[0] - q[0], r[2] - q[2]) || 1; cajaOrientada(mBionda, q[0], q[2], q[1] - 0.4, q[1] + 0.7, (r[0] - q[0]) / l, (r[2] - q[2]) / l, 0.1, 0.13); });
+          }
+          tr = [];
+        };
+        for (const [E, N, Z] of B) { if (enPasoSuperior(E, N, km) || PERGOLAS.dentro(E, N)) cierra(); else tr.push(L(E, N, Z)); }
+        cierra();
+      }
       // Capas de puente (040011, 050235): son los bordes del tablero, partidos en trozos, no su eje. Los que van pegados a la vía son las
       // impostas del viaducto ferroviario, que ya está construido; los contornos cerrados se dibujan como losa y los sueltos como imposta
       const bordesPuente = [];
@@ -1533,14 +1572,6 @@ export function crearGestorTeselas(ctx) {
           });
         }
       };
-      // Losa de hormigón bajo los tramos de carretera que van en puente
-      const losaPuente = (V, ancho) => {
-        let t = [];
-        const cierra = () => { if (t.length > 1) calzada(mHormigonObra, t, ancho + 1, 0.04, 1.1, true); t = []; };
-        for (const q of V) { if (q.Z - cotaTerrenoUTM(q.E, q.N) > 2.6) t.push(q); else cierra(); }
-        cierra();
-      };
-
       // zProp: la cota (o el rango [mín, máx]) que trae la línea en la cartografía, para no subir al tablero de un ramal
       // las vías que pasan por debajo de él
       const aLoc = (cs, modoZ = 'terreno', zExtra = 0, zProp = null) => cs.map((c) => {
@@ -1824,7 +1855,12 @@ export function crearGestorTeselas(ctx) {
         };
         const deCapa = (c) => featuresGeo.filter((f) => f.properties?.c === c && f.geometry?.type === 'LineString' && f.geometry.coordinates.length > 1);
         const rango = (z) => { const a = [].concat(z ?? []).filter(Number.isFinite); return a.length ? [Math.min(...a), Math.max(...a)] : null; };
-        /** Cota de carril a lo largo de una vía: la de la línea si va por su explanada, la del tablero en un ramal y, lejos, el relieve alisado. */
+        const rejMedida = rejilla();
+        for (const P of viasMedidas) for (let i = 1; i < P.length; i++) {
+          const a = P[i - 1], b = P[i], n = Math.max(1, Math.ceil((b.s - a.s) / 1.2));
+          for (let k = i > 1 ? 1 : 0; k <= n; k++) rejMedida.meter([a.E + (b.E - a.E) * k / n, a.N + (b.N - a.N) * k / n, a.Z + (b.Z - a.Z) * k / n]);
+        }
+        /** Cota de carril a lo largo de una vía: la medida por Adif; si falta, la de la línea en su explanada, la del tablero en un ramal y, lejos, el relieve alisado. */
         const cotasDeVia = (pts, z) => {
           const zr = rango(z), n = pts.length, zt = new Float32Array(n), w = new Float32Array(n), zv = new Float32Array(n), ram = [];
           for (let i = 0; i < n; i++) {
@@ -1837,6 +1873,8 @@ export function crearGestorTeselas(ctx) {
           }
           const VENT = Math.round(20 / PASO_EJE);
           return pts.map((p, i) => {
+            const med = w[i] < 1 && (ram[i] === undefined || RAMALES.propias(p[0], p[1])) ? rejMedida.cerca(p[0], p[1], 1.3) : null;
+            if (med) return med[2] + (zv[i] - med[2]) * w[i];
             if (ram[i] !== undefined) return ram[i];
             if (w[i] >= 1) return zv[i];
             // Ventana simétrica: en los extremos se estrecha, para que dos tramos (o dos kilómetros) seguidos casen en cota
@@ -1873,7 +1911,7 @@ export function crearGestorTeselas(ctx) {
             const p3 = idx.map((i) => L(pts[i][0], pts[i][1], zs[i]));
             const [Em, Nm] = pts[(i0 + i1) >> 1], qm = Eje3D.proyUTM(Em, Nm), lejos = qm.d > 20;
             const enTablero = Boolean(qm.enViaducto) || (RAMALES.lista.length && RAMALES.cotaCarril(Em, Nm) !== null);
-            cinta(mBal, p3, 3.45, enTablero ? -0.44 : lejos ? -0.95 : -0.6, -0.23, lejos ? 1.3 : 0.85, 0.25);
+            cinta(mBal, p3, 3.45, enTablero ? (RAMALES.propias(Em, Nm) ? -1.2 : -0.44) : lejos ? -0.95 : -0.6, -0.23, lejos ? 1.3 : 0.85, 0.25);
             if (!lejos && !enTablero && !qm.enTunel) cinta(mSubbal, p3, 5.6, -0.62, -0.445, 0.6, 0.14);
             let resto = 0;
             for (let i = i0; i < i1; i++) {
@@ -2150,7 +2188,7 @@ export function crearGestorTeselas(ctx) {
               const qv = Eje3D.proyUTM(Ev, Nv);
               const cercaBocaValla = Eje3D.tuneles.some((t) => Math.min(Math.abs(qv.pk - t.pkIni), Math.abs(qv.pk - t.pkFin)) < 24);
               const cercaPSValla = PASOS_SUP.some((ps) => Math.abs(ps.pk - qv.pk) < 18);
-              const libreDeVia = !PERGOLAS.dentro(Ev, Nv) && qv.d >= 7.8 && !cercaBocaValla && !(cercaPSValla && qv.d < 12);
+              const libreDeVia = !PERGOLAS.dentro(Ev, Nv) && !enFirme(Ev, Nv, -0.4) && qv.d >= 7.8 && !cercaBocaValla && !(cercaPSValla && qv.d < 12);
               if (libreDeVia) {
                 seg.push(ptsV[i]);
               } else {
@@ -2166,17 +2204,7 @@ export function crearGestorTeselas(ctx) {
             const uG = ptsG[ptsG.length - 1];
             cajaOrientada(mAceroGalv, uG[0], uG[2], uG[1] - 0.1, uG[1] + 2.4, 1, 0, 0.22, 0.22);
           } else if (id === '040243') {
-            // La bionda viene sin cota: sobre un paso superior reconstruido quedaba a la altura del relieve (que bajo el puente
-            // sube con el tablero) y cruzaba la vía como un tubo flotando bajo el tablero. El paso ya dibuja su propia bionda,
-            // así que ahí se quitan los vértices de esta capa y se dibuja solo lo que queda fuera.
-            let tramo = [];
-            const tramos = [];
-            for (const c of (PERGOLAS.lista.some((g) => Math.abs(g.km - km) < 2) ? densificar(cs) : cs)) {
-              const [Eb, Nb] = lonlatAUTM(c[0], c[1]);
-              if ((PASOS_SUP.length && enPasoSuperior(Eb, Nb, km)) || PERGOLAS.dentro(Eb, Nb)) { if (tramo.length) tramos.push(tramo); tramo = []; } else tramo.push(c);
-            }
-            if (tramo.length) tramos.push(tramo);
-            for (const t of tramos) if (t.length >= 2) cinta(mBionda, aLoc(t, 'terreno'), 0.14, 0.38, 0.76, 0, 0.4);
+            continue;      // con su cota medida, en `biondas` (scripts/generar-viales.py)
           } else if (id === '050197') {
             // Los pasos reconstruidos (pasos-superiores.json) se dibujan enteros en 2c ter; aquí solo los que no lo están
             const [Em, Nm] = lonlatAUTM(cs[cs.length >> 1][0], cs[cs.length >> 1][1]);
@@ -2184,6 +2212,7 @@ export function crearGestorTeselas(ctx) {
             // Si cualquier vértice cae sobre un paso reconstruido, es ese mismo paso: no se dibuja otro tablero (antes
             // solo se miraba el punto medio y quedaba un segundo tablero a la cota del terreno, bajo el del DCO)
             if (PASOS_SUP.length && cs.some((c) => enPasoSuperior(...lonlatAUTM(c[0], c[1]), km))) continue;
+            if (viales.some(({ V }) => V.some((v) => Math.hypot(v.E - Em, v.N - Nm) < Math.max(v.wi, v.wd) + 2.5))) continue;   // el tablero de esa carretera ya está hecho
             const qm = Eje3D.proyUTM(Em, Nm);
             // Descartar fragmentos cortos o pegados a una boca de túnel (ej. pretil sobre boca de Alicante PK 485+327)
             if (Eje3D.tuneles.some((t) => Math.min(Math.abs(qm.pk - t.pkIni), Math.abs(qm.pk - t.pkFin)) < 32)) continue;
@@ -2234,32 +2263,7 @@ export function crearGestorTeselas(ctx) {
           } else if (id === '040011' || id === '050235') {
             bordesPuente.push(cs.map((c) => [...lonlatAUTM(c[0], c[1]), c[2]]));
           } else if (id === '040031' || id === '040217' || id === '030197') {
-            const partirFueraGalibo = (coords) => {
-              const out = []; let cur = [];
-              for (const c of densificar(coords)) {
-                const [Ev, Nv] = lonlatAUTM(c[0], c[1]);
-                const qv = Eje3D.proyUTM(Ev, Nv);
-                const cercaBoca = Eje3D.tuneles.some((t) => Math.min(Math.abs(qv.pk - t.pkIni), Math.abs(qv.pk - t.pkFin)) < 24);
-                const cercaPS = PASOS_SUP.some((ps) => Math.abs(ps.pk - qv.pk) < 18);
-                // Sobre el tablero de un paso superior reconstruido la calzada ya la dibuja el paso
-                const sobrePS = sobreTablero(Ev, Nv);
-                const porEncima = c[2] > qv.Z + 5.5 || (qv.enViaducto && c[2] > 5 && c[2] < qv.Z - 4.5);   // cruza la vía en puente o bajo un viaducto
-                if ((porEncima || (qv.d >= 4.9 && !cercaBoca && !(cercaPS && qv.d < 5.8))) && !sobrePS && !PERGOLAS.pisa(Ev, Nv)) {
-                  cur.push(c);
-                } else {
-                  if (cur.length >= 2) out.push(cur);
-                  cur = [];
-                }
-              }
-              if (cur.length >= 2) out.push(cur);
-              return out;
-            };
-            for (const seg of partirFueraGalibo(cs)) {
-              const ancho = id === '040031' ? 9.5 : 6.4, v = vial(seg, ancho);
-              calzada(mAsfalto, v, ancho, 0.1, 0.4);
-              losaPuente(v, ancho);
-              registrarCamino(v, 0.1);
-            }
+            continue;      // ya dibujadas con `viales`
           } else if (id === '010127' || id === '050021' || id === '010047') {
             const partirFueraGalibo = (coords) => {
               const out = []; let cur = [];
@@ -2720,7 +2724,7 @@ export function crearGestorTeselas(ctx) {
         });
         for (let i = 0; i < n; i++) {
           const E = e0 + dat[i * 4] * 0.1, N = n0 + dat[i * 4 + 1] * 0.1, r = dat[i * 4 + 3] * 0.1;
-          if (viasTerminal.length && sobreVia(E, N)) continue;
+          if ((viasTerminal.length && sobreVia(E, N)) || enFirme(E, N, 0.4)) continue;
           const qArb = Eje3D.proyUTM(E, N);
           if (qArb.d < 7.2 || qArb.enTunel || qArb.enViaducto || PERGOLAS.dentro(E, N, 60, 4.5)) continue;
           const cercaBocaArb = Eje3D.tuneles.some((t) => Math.min(Math.abs(qArb.pk - t.pkIni), Math.abs(qArb.pk - t.pkFin)) < 30);
@@ -2880,8 +2884,16 @@ export function crearGestorTeselas(ctx) {
       addMalla(mCanaleta, matCanaleta, 'plataforma', '050150', false, true);
       addMalla(mCuneta, mat('#9ba3ab'), 'plataforma', '010127', false, true);
       // Desfase de profundidad: el asfalto se dibuja sobre el terreno coplanario sin que este asome a trozos
-      addMalla(mAsfalto, matAsfalto, 'viales', '050197', false, true);
-      addMalla(mZahorraPI, matZahorraPI, 'estructuras', '050135', false, true);
+      addMalla(mAsfalto, matAsfalto, 'viales', '040217', false, true);
+      for (const [malla, material, nombre, info, org] of [
+        [mAsfalto, null, 'Carretera', 'Firme con la planta, el ancho y la rasante de la cartografía. Los tramos que la cartografía corta bajo las estructuras se han unido.', declarar('adif', 'Cartografía 3D de Adif: ejes, márgenes y cotas (040217, 040031, 030197, 040001, 040006)', 'tramos tapados por estructuras, textura del firme y pilas de los puentes')],
+        [mCamino, matCamino, 'Camino', 'Camino con la planta, el ancho y la rasante de la cartografía.', declarar('adif', 'Cartografía 3D de Adif: márgenes y cotas (040002)', 'firme de zahorra, tramos tapados por estructuras y explanada donde se juntan varios caminos')],
+        [mMarca, matMarca, 'Señalización horizontal', 'Marcas viales dibujadas en la cartografía.', declarar('adif', 'Cartografía 3D de Adif · capa 040245', 'ancho de línea de 12 cm')],
+        [mMarcaSup, matMarca, 'Señalización horizontal supuesta', 'La cartografía no dibuja marcas en esta carretera: bordes continuos y eje discontinuo tipo (2 m de trazo y 5,5 m de vano).', declarar('supuesto', 'Marcas tipo de la norma 8.2-IC', 'bordes y eje')],
+      ]) {
+        if (material) addMalla(malla, material, 'viales', '040217', false, true);
+        if (!malla.vacia && grupos.viales) grupos.viales.children[grupos.viales.children.length - 1].userData = { capa: 'Viales', nombre, info, origen: org };
+      }
       addMalla(mMarcaVial, mat('#f1f5f9', 1, { roughness: 0.5 }), 'viales', '050197');
       addMalla(mMallaAntivand, mat('#1d4ed8', 0.62, { metalness: 0.3, roughness: 0.4 }), 'estructuras', '050197');
       addMalla(mBionda, mat('#aeb7c2', 1, { metalness: 0.72, roughness: 0.32 }), 'viales', '040243');
@@ -3025,6 +3037,7 @@ export function crearGestorTeselas(ctx) {
         });
       }
       caminosPorKm.set(km, caminosKm);
+      vialesPorKm.set(km, viales);
       if (ultimoKmCentral >= 0) recortarCacheTeselas(ultimoKmCentral);
     } catch (err) {
       console.error('Error al construir tesela ' + km + ':', err);
@@ -3056,6 +3069,7 @@ export function crearGestorTeselas(ctx) {
       grupoTeselas.remove(t.raiz);
       teselasCargadas.delete(kmBorrar);
       caminosPorKm.delete(kmBorrar);
+      vialesPorKm.delete(kmBorrar);
       HashCotas.quitarKm(kmBorrar);
       asientoViales.quitarKm(kmBorrar);
     }
@@ -3079,6 +3093,7 @@ export function crearGestorTeselas(ctx) {
   return {
     teselasCargadas,
     caminosPorKm,
+    vialesPorKm,
     grupoTeselas,
     cargarTeselaKm,
     recortarCacheTeselas,

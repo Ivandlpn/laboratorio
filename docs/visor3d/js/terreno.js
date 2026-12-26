@@ -60,6 +60,8 @@ function crearTexDetalle() {
   t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
   return t;
 }
+/** Fuerza de las sombras sobre la ortofoto: 1 con sol, menos con nubes, 0 de noche. */
+export const U_SOMBRA_ORTO = { value: 1 };
 const U_DETALLE = { value: null }, U_FUERZA_DETALLE = { value: 1 };
 /** 0 apaga el detalle del suelo (calidad baja, GPU por software o ?sinDetalle). */
 export function setDetalleSuelo(fuerza) { U_FUERZA_DETALLE.value = fuerza; }
@@ -68,7 +70,7 @@ export function setDetalleSuelo(fuerza) { U_FUERZA_DETALLE.value = fuerza; }
  * Inyecta el detalle del suelo de cerca y el recorte de cajas de hueco en el shader de un material de terreno
  * (necesario para pasos inferiores y bocas de túnel). `definitivo`: el color no pasa por el mapeo de tonos (postproceso.js).
  */
-export function conHuecos(material, { definitivo = false } = {}) {
+export function conHuecos(material, { definitivo = false, sombraPropia = false } = {}) {
   material.onBeforeCompile = (sh) => {
     U_DETALLE.value ??= crearTexDetalle();
     sh.uniforms.uDetalle = U_DETALLE;
@@ -107,9 +109,20 @@ for (int i = 0; i < ${MAX_HUECOS}; i++) {
   vec3 q = (uHuecos[i] * vec4(vPosHueco, 1.0)).xyz;
   if (abs(q.x) < 0.5 && abs(q.y) < 0.5 && abs(q.z) < 0.5) discard;
 }`);
+    if (sombraPropia) {     // la foto no se ilumina, pero sí la oscurecen las sombras de lo construido
+      sh.uniforms.uSombraOrto = U_SOMBRA_ORTO;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSombraOrto;')
+        .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
+        .replace('#include <opaque_fragment>', `float sombraO = 1.0;
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+  sombraO = getShadowMask();
+#endif
+outgoingLight = diffuseColor.rgb * mix(vec3(1.0), mix(vec3(0.40, 0.45, 0.56), vec3(1.0), sombraO), uSombraOrto);
+#include <opaque_fragment>`);
+    }
     if (definitivo) marcarShader(sh);
   };
-  material.customProgramCacheKey = () => (definitivo ? 'huecos-terreno-foto' : 'huecos-terreno');
+  material.customProgramCacheKey = () => (sombraPropia ? 'huecos-terreno-foto-sombra' : definitivo ? 'huecos-terreno-foto' : 'huecos-terreno');
   return material;
 }
 
@@ -249,14 +262,16 @@ export function crearTerreno({
   function setPergolasTerreno(p) { pergolas = p.lista.length ? p : null; }
   function cotaTerrenoUTM(E, N, sinPasoSup = false) {
     const q = Eje3D.proyUTM(E, N), z = cotaSinPergolas(E, N, sinPasoSup, q);
-    return pergolas ? pergolas.terreno(E, N, q, z) : z;
+    if (!pergolas) return z;
+    const zp = pergolas.terreno(E, N, q, z);
+    return zp > z ? asientoViales.asentar(E, N, zp) : zp;      // el terraplén de la autovía no tapa la carretera de al lado
   }
   function cotaSinPergolas(E, N, sinPasoSup, q) {
     // Bajo un paso superior, como bajo los viaductos: el terreno no sube al tablero. Sigue el talud que hay a ambos lados
     // del paso (a lo largo de la vía) y bajo la calzada queda al menos a 3,2 m (canto del tablero y holgura).
     if (!sinPasoSup && pasosSupTerreno.length && q.d > 7.4) {
       const z = terrenoBajoPaso(E, N, q);
-      if (z !== null) return z;
+      if (z !== null) return asientoViales.asentar(E, N, z);   // los caminos que pasan por debajo, a su cota
     }
     if (pasosInfTerreno.length) { const zF = fondoPasoInferior(E, N, q); if (zF !== null) return zF; }
     // Playa de vías de Alicante (PK y desplazamiento en el marco de la terminal): el terreno queda bajo el carril
@@ -300,7 +315,7 @@ export function crearTerreno({
       if (dEst > 6) {
         // En viaducto el terreno queda por debajo del tablero (canto + gálibo inferior, adaptado al relieve real)
         const profMin = Math.min(16, fondo + 0.9 + Math.min(dEst, 80) * 0.12);
-        const zHondonada = Math.min(zNat, q.Z - profMin);
+        const zHondonada = asientoViales.asentar(E, N, Math.min(zNat, q.Z - profMin), zMedida);
         if (q.d < 8.5) return zHondonada;
         if (q.d < 22) {
           const u = (q.d - 8.5) / 13.5, s = u * u * (3 - 2 * u);
@@ -326,12 +341,12 @@ export function crearTerreno({
     if (getOrtofotoActiva() && entry.texOrto) {
       if (!entry.matOrto) {
         // La ortofoto ya trae la luz y las sombras del día del vuelo: se dibuja tal cual (sin volver a iluminarla ni
-        // pasarla por el mapeo de tonos, que la blanqueaban) y solo se atenúa con la hora y el tiempo (COLOR_ORTO).
-        entry.matOrto = conHuecos(new THREE.MeshBasicMaterial({
+        // pasarla por el mapeo de tonos, que la blanqueaban) y solo se atenúa con la hora y el tiempo (COLOR_ORTO). Lo que sí se le añade es la sombra de las estructuras del modelo.
+        entry.matOrto = conHuecos(new THREE.MeshLambertMaterial({
           map: entry.texOrto,
           side: THREE.DoubleSide,
           toneMapped: false,
-        }), { definitivo: true });
+        }), { definitivo: true, sombraPropia: true });
         entry.matOrto.color = COLOR_ORTO;
       }
       entry.matOrto.transparent = rayosXActivo;

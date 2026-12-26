@@ -17,7 +17,8 @@ const interp = (t, x) => {
   return t[t.length - 1][1];
 };
 
-export function crearPergolas(datos, Eje3D) {
+export function crearPergolas(datos, Eje3D, cruces) {
+  (datos?.pergolas || []).forEach((g, k) => g.calzadas.forEach((c, i) => c.forEach((q, j) => { q[2] = cruces?.pergolas?.[k]?.[i]?.[j] ?? q[2]; })));
   const lista = (datos?.pergolas || []).map((g) => {
     let E0 = Infinity, E1 = -Infinity, N0 = Infinity, N1 = -Infinity;
     for (const c of g.calzadas) for (const q of c) { E0 = Math.min(E0, q[0]); E1 = Math.max(E1, q[0]); N0 = Math.min(N0, q[1]); N1 = Math.max(N1, q[1]); }
@@ -76,7 +77,7 @@ export function crearPergolas(datos, Eje3D) {
   function construir(km, { grupo, L, anclaZ, cotaTerrenoUTM, mats }) {
     for (const g of lista) {
       if (g.km !== km || !grupo) continue;
-      const mHorm = new Malla(), mViga = new Malla(), mFirme = new Malla(), mMarca = new Malla(), mBalasto = new Malla(), mTrav = new Malla(), mCarril = new Malla(), mAcera = new Malla();
+      const mHorm = new Malla(), mViga = new Malla(), mBalasto = new Malla(), mTrav = new Malla(), mCarril = new Malla(), mAcera = new Malla();
       const en = (pk, of) => { const m = Eje3D.enPk(pk); return { E: m.E - m.ty * of, N: m.N + m.tx * of, tx: m.tx, ty: m.ty, Z: m.Z }; };
       for (const c of g.cajas) {
         const suelo = (pk, of) => { const p = en(pk, of); return sueloCaja(g, c, { pk, of, Z: p.Z, E: p.E, N: p.N }); };
@@ -134,13 +135,10 @@ const enObra = dentro(q[0], q[1], 9.5, 9.5);
           const izq = desp(ancho / 2 + 0.9, -0.3), der = desp(-ancho / 2 - 0.9, -0.3);
           let prev = null;
           izq.forEach((p, i) => { const v = [mHorm.v(...p), mHorm.v(...der[i])]; if (prev) mHorm.quad(prev[0], v[0], v[1], prev[1]); prev = v; });
-          cinta(mFirme, desp(0, 0), ancho, -0.02, 0.05, 0, 0.15);
+          // El asfalto y sus marcas los pone la carretera, que pasa por encima sin cortes (js/viales.js)
           for (const s of [-1, 1]) {
             cinta(mHorm, desp(s * (ancho / 2 + 0.6), 0), 0.42, 0, 0.85, 0.06);
-            cinta(mMarca, desp(s * (ancho / 2 - (s > 0 ? 1.0 : 2.4)), 0), 0.15, 0.05, 0.062);
           }
-          const eje = desp(-0.7, 0);
-          for (let i = 0; i + 2 < eje.length; i += 5) cinta(mMarca, eje.slice(i, i + 3), 0.12, 0.05, 0.062);
         }
       }
       // Vías del ramal bajo su caja
@@ -159,7 +157,7 @@ const enObra = dentro(q[0], q[1], 9.5, 9.5);
       const est = ficha('Pérgola de vigas de hormigón.', 'vigas centrales, muros, aletas, canto de las vigas y pretiles');
       const via = ficha('Vía del ramal bajo la pérgola.', 'trazado recto entre los ejes cartografiados a cada lado');
       for (const [m, material, datosFicha] of [
-        [mHorm, mats.hormigon, est], [mViga, mats.viga, est], [mAcera, mats.hormigon, est], [mFirme, mats.firme, est], [mMarca, mats.marca, est],
+        [mHorm, mats.hormigon, est], [mViga, mats.viga, est], [mAcera, mats.hormigon, est], 
         [mBalasto, mats.balasto, via], [mTrav, mats.traviesa, via], [mCarril, mats.carril, via],
       ]) {
         if (m.vacia) continue;

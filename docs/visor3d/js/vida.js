@@ -1,9 +1,8 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { crearVehiculo, rodar } from './vehiculos.js';
 
 // Vida dinámica de la escena: lluvia, nieve, tormenta con relámpagos, pájaros, aviones y coches blancos de servicio
 export function crearVidaEscena({ escena, Eje3D, W, cotaTerrenoUTM, caminosPorKm }) {
-  const gltfLoader = new GLTFLoader();
   const grupo = new THREE.Group();
   grupo.name = 'vidaEscena';
   escena.add(grupo);
@@ -276,106 +275,20 @@ export function crearVidaEscena({ escena, Eje3D, W, cotaTerrenoUTM, caminosPorKm
     }
   }
 
-  // ---- 4. Vehículos blancos de mantenimiento (SUV/Pickup 4x4 realista estilo Principled BSDF + Bevel) ----
+  // ---- 4. Todoterrenos blancos de mantenimiento (js/vehiculos.js) ----
   const grupoCoches = new THREE.Group();
-  const matBlanco = new THREE.MeshPhysicalMaterial({
-    color: 0xf8fafc, roughness: 0.22, metalness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.08,
-  });
   const matPlastico = new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.78, metalness: 0.12 });
-  const matCristal = new THREE.MeshPhysicalMaterial({
-    color: 0x0f172a, roughness: 0.05, metalness: 0.12, clearcoat: 1.0, clearcoatRoughness: 0.04,
-  });
-  const matRueda = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.88 });
-  const matLlanta = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.24, metalness: 0.86 });
-  const matFranjaVeh = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.42, metalness: 0.18 });
-  const matFaroCoche = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
-  const matPilotoCoche = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+  const matRojoJalon = new THREE.MeshStandardMaterial({ color: 0xb3181b, roughness: 0.55 });
   const matBalizaAmbar = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
-
-  // Silueta lateral automotriz suave con bevel (estilo Blender Subsurf/Bevel)
-  const formaVeh = new THREE.Shape();
-  formaVeh.moveTo(-2.15, 0.34);
-  formaVeh.lineTo(2.10, 0.34);
-  formaVeh.quadraticCurveTo(2.26, 0.42, 2.24, 0.74);
-  formaVeh.lineTo(2.12, 0.96);
-  formaVeh.quadraticCurveTo(1.62, 1.06, 1.18, 1.08);
-  formaVeh.lineTo(0.48, 1.62);
-  formaVeh.quadraticCurveTo(0.32, 1.68, -0.05, 1.68);
-  formaVeh.lineTo(-1.82, 1.66);
-  formaVeh.quadraticCurveTo(-2.10, 1.60, -2.18, 1.15);
-  formaVeh.lineTo(-2.22, 0.50);
-  formaVeh.closePath();
-  const gCarroceriaVeh = new THREE.ExtrudeGeometry(formaVeh, {
-    depth: 1.66, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.10, bevelSegments: 4,
-  });
-  gCarroceriaVeh.translate(0, 0, -0.83);
-
-  const gParachoque = new THREE.BoxGeometry(0.24, 0.24, 1.84);
-  const gParrilla = new THREE.BoxGeometry(0.08, 0.26, 1.18);
-  const gParabrisasVeh = new THREE.BoxGeometry(0.82, 0.06, 1.54);
-  gParabrisasVeh.rotateZ(-0.62);
-  const gVentLat = new THREE.BoxGeometry(1.98, 0.44, 1.82);
-  const gLunaTras = new THREE.BoxGeometry(0.10, 0.42, 1.44);
-  gLunaTras.rotateZ(0.25);
-  const gRetro = new THREE.BoxGeometry(0.14, 0.12, 0.20);
-  const gBarraTecho = new THREE.BoxGeometry(1.45, 0.06, 0.07);
-  const gFranjaVeh = new THREE.BoxGeometry(3.85, 0.12, 1.94);
-  const gNeumatico = new THREE.CylinderGeometry(0.37, 0.37, 0.24, 18).rotateX(Math.PI / 2);
-  const gLlanta = new THREE.CylinderGeometry(0.22, 0.22, 0.255, 12).rotateX(Math.PI / 2);
-  const gCubo = new THREE.BoxGeometry(0.06, 0.36, 0.265);
-
+  const gDestello = new THREE.BoxGeometry(1.1, 0.07, 0.16);
   function crearCocheBlanco() {
-    const g = new THREE.Group();
-    const cuerpo = new THREE.Mesh(gCarroceriaVeh, matBlanco);
-    const paraDel = new THREE.Mesh(gParachoque, matPlastico); paraDel.position.set(2.22, 0.44, 0);
-    const paraTras = new THREE.Mesh(gParachoque, matPlastico); paraTras.position.set(-2.18, 0.44, 0);
-    const parrilla = new THREE.Mesh(gParrilla, matPlastico); parrilla.position.set(2.28, 0.72, 0);
-    const parab = new THREE.Mesh(gParabrisasVeh, matCristal); parab.position.set(0.86, 1.38, 0);
-    const ventLat = new THREE.Mesh(gVentLat, matCristal); ventLat.position.set(-0.75, 1.36, 0);
-    const lunaTras = new THREE.Mesh(gLunaTras, matCristal); lunaTras.position.set(-2.12, 1.38, 0);
-    const franja = new THREE.Mesh(gFranjaVeh, matFranjaVeh); franja.position.set(-0.1, 0.84, 0);
-    g.add(cuerpo, paraDel, paraTras, parrilla, parab, ventLat, lunaTras, franja);
-
-    for (const sz of [-0.98, 0.98]) {
-      const retro = new THREE.Mesh(gRetro, matPlastico);
-      retro.position.set(0.88, 1.14, sz);
-      const barra = new THREE.Mesh(gBarraTecho, matPlastico);
-      barra.position.set(-0.85, 1.78, sz * 0.62);
-      g.add(retro, barra);
-    }
-
-    // Puente rotativo / baliza ámbar de mantenimiento en techo
-    const puenteBase = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.96), matPlastico);
-    puenteBase.position.set(-0.22, 1.80, 0);
-    const baliza = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.10, 0.88), matBalizaAmbar);
-    baliza.position.set(-0.22, 1.86, 0);
-    g.add(puenteBase, baliza);
-
-    const ruedas = [];
-    for (const sx of [-1.36, 1.38]) {
-      for (const sz of [-0.88, 0.88]) {
-        const rGrp = new THREE.Group();
-        rGrp.position.set(sx, 0.37, sz);
-        const neum = new THREE.Mesh(gNeumatico, matRueda);
-        const llanta = new THREE.Mesh(gLlanta, matLlanta);
-        const radio1 = new THREE.Mesh(gCubo, matPlastico);
-        const radio2 = new THREE.Mesh(gCubo, matPlastico);
-        radio2.rotation.z = Math.PI * 0.5;
-        rGrp.add(neum, llanta, radio1, radio2);
-        g.add(rGrp);
-        ruedas.push(rGrp);
-      }
-    }
-    for (const sz of [-0.66, 0.66]) {
-      const f = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.14, 0.30), matFaroCoche);
-      f.position.set(2.26, 0.78, sz);
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, 0.26), matPilotoCoche);
-      p.position.set(-2.22, 0.88, sz);
-      g.add(f, p);
-    }
-    g.traverse((n) => { if (n.isMesh) { n.castShadow = true; n.receiveShadow = true; } });
-    g.userData.ruedas = ruedas;
-    g.userData.baliza = baliza;
+    const g = crearVehiculo('servicio');
+    const destello = new THREE.Mesh(gDestello, matBalizaAmbar);
+    destello.position.set(0, 1.79, -0.3);
+    g.add(destello);
+    const ficha = { capa: 'Mantenimiento ferroviario', nombre: 'Vehículo de servicio', info: 'Todoterreno de mantenimiento e inspección que circula por los caminos paralelos a la plataforma. Supuesto: modelo genérico.' };
+    g.traverse((n) => { if (n.isMesh) n.userData = { ...ficha, R: n.userData.R }; });
+    g.userData.baliza = destello;
     return g;
   }
 
@@ -391,34 +304,6 @@ export function crearVidaEscena({ escena, Eje3D, W, cotaTerrenoUTM, caminosPorKm
     grupoCoches.add(c.mesh);
   }
   grupo.add(grupoCoches);
-
-  gltfLoader.load('./modelos/vehiculo_servicio.glb', (gltf) => {
-    const udVeh = {
-      capa: 'Mantenimiento ferroviario',
-      nombre: 'Vehículo de servicio Adif',
-      info: 'Vehículo todo terreno de mantenimiento e inspección circulando por los caminos de servicio paralelos a la plataforma.',
-    };
-    const geosViejas = new Set();
-    for (const c of coches) {
-      c.mesh.traverse((o) => { if (o.isMesh && o.geometry && !o.geometry.userData?.compartida) geosViejas.add(o.geometry); });
-      const modeloBl = gltf.scene.clone(true);
-      modeloBl.traverse((n) => {
-        if (n.isMesh) {
-          n.castShadow = true;
-          n.receiveShadow = true;
-          n.userData = udVeh;
-        }
-      });
-      const balizaGlb = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.84), matBalizaAmbar);
-      balizaGlb.position.set(-0.22, 1.86, 0);
-      balizaGlb.userData = udVeh;
-      c.mesh.clear();
-      c.mesh.add(modeloBl, balizaGlb);
-      c.mesh.userData.ruedas = null;
-      c.mesh.userData.baliza = balizaGlb;
-    }
-    for (const g of geosViejas) g.dispose();
-  }, undefined, () => {});
 
   function muestrearCamino(camino, sDist) {
     const pts = camino.pts;
@@ -438,7 +323,7 @@ export function crearVidaEscena({ escena, Eje3D, W, cotaTerrenoUTM, caminosPorKm
     return pts[0];
   }
 
-  const _uX = new THREE.Vector3(), _uY = new THREE.Vector3(), _uZ = new THREE.Vector3(), _vUp = new THREE.Vector3(0, 1, 0), _mC = new THREE.Matrix4();
+  const _vUp = new THREE.Vector3(0, 1, 0), _mC = new THREE.Matrix4();
   function actualizarCoches(dt, pkObs) {
     const kmObs = Math.floor(pkObs / 1000);
     const disponibles = [];
@@ -483,18 +368,8 @@ export function crearVidaEscena({ escena, Eje3D, W, cotaTerrenoUTM, caminosPorKm
       const wA = W(pA.E, pA.N, pA.Z);
       const wB = W(pB.E, pB.N, pB.Z);
       c.mesh.position.copy(wA);
-      _uX.copy(wB).sub(wA);
-      if (_uX.lengthSq() > 1e-4) {
-        _uX.normalize();
-        _uZ.crossVectors(_uX, _vUp).normalize();
-        _uY.crossVectors(_uZ, _uX).normalize();
-        _mC.makeBasis(_uX, _uY, _uZ);
-        c.mesh.quaternion.setFromRotationMatrix(_mC);
-      }
-      if (c.mesh.userData.ruedas) {
-        const dAng = (c.vel * dt) / 0.37;
-        for (const r of c.mesh.userData.ruedas) r.rotation.z -= dAng;
-      }
+      if (wB.distanceToSquared(wA) > 1e-4) c.mesh.quaternion.setFromRotationMatrix(_mC.lookAt(wB, wA, _vUp));      // +Z hacia delante
+      rodar(c.mesh, c.vel * dt);
       if (c.mesh.userData.baliza) {
         c.mesh.userData.baliza.visible = Math.sin(tCielo * 9.0 + idx * 1.4) > -0.15;
       }
@@ -659,7 +534,7 @@ export function crearVidaEscena({ escena, Eje3D, W, cotaTerrenoUTM, caminosPorKm
       for (let s = 0; s < 5; s++) {
         const seg = new THREE.Mesh(
           new THREE.CylinderGeometry(0.016, 0.016, 0.34, 8),
-          s % 2 === 0 ? matCascoBlanco : matPilotoCoche,
+          s % 2 === 0 ? matCascoBlanco : matRojoJalon,
         );
         seg.position.y = -0.35 + s * 0.34;
         jalon.add(seg);

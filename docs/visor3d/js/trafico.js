@@ -1,236 +1,216 @@
 import * as THREE from 'three';
-import { suavizarPerfil } from './viales.js';
+import { crearVehiculo, rodar } from './vehiculos.js';
 
 /*
- * Tráfico en las carreteras y caminos que cruzan la línea (SUPUESTO: la cartografía no dice el tipo de vía).
- * El tipo se deduce del ancho medido de cada paso:
- *   - paso superior de 17 m o más: autovía o carretera ancha  → coches, autobuses y camiones
- *   - paso superior de 10 a 17 m o paso inferior de 10 m o más: carretera → coches y algún camión
- *   - el resto: camino rural → tractores, bicicletas, personas andando y algún coche
- * Los vehículos recorren el tablero del paso superior (o el fondo del paso inferior), uno por carril y sentido,
- * y al llegar al final esperan un rato antes de volver a entrar. Solo hay tráfico en los pasos cercanos a la cámara.
+ * Tráfico de las carreteras y caminos cargados (SUPUESTO: los vehículos son ilustrativos; el trazado, el ancho y la rasante por los
+ * que ruedan son los de la cartografía, js/viales.js). El tipo sale de la capa de Adif:
+ *   - autovía: coches, furgonetas, camiones y autobuses, en el sentido de cada calzada
+ *   - carretera o calle: coches y furgonetas, algún camión, autobús y ciclista
+ *   - camino: tractores, ciclistas, personas andando y algún coche
+ * Van por la derecha, frenan en las curvas, guardan distancia y, donde acaba una carretera, siguen por la que empieza al lado.
  */
+const RADIO = 1300;                 // m alrededor de la cámara
+const VEL = { coche: 25, furgoneta: 23, autobus: 22, camion: 21, tractor: 6.5, bici: 5, peaton: 1.35 };
+const TOPE = { a: 30, c: 17, r: 8 };
+const ANCHO = { coche: 1.85, furgoneta: 2, autobus: 2.55, camion: 2.55, tractor: 2.2, bici: 0.6, peaton: 0.6 };
+const HUECO = { a: 95, c: 170, r: 650 };      // m de carretera por vehículo
+const NOMBRE = { coche: 'Turismo', furgoneta: 'Furgoneta', autobus: 'Autobús', camion: 'Camión articulado', tractor: 'Tractor', bici: 'Ciclista', peaton: 'Persona andando' };
+const TIPO = { a: 'autovía', c: 'carretera', r: 'camino' };
+const ALTO = { a: 0.06, c: 0.06, r: 0.045 };
 
-const RADIO_ACTIVO = 1400;     // m: pasos con tráfico alrededor de la cámara
-const VEL = { coche: 13, autobus: 11, camion: 10, tractor: 5, bici: 4.5, peaton: 1.35 };
-
-// ---- Modelos sencillos (adelante = +Z, suelo en y = 0) ----
-const caja = (w, h, l) => new THREE.BoxGeometry(w, h, l);
-const GEO = {
-  rueda: new THREE.CylinderGeometry(0.33, 0.33, 0.24, 14).rotateZ(Math.PI / 2),
-  ruedaGrande: new THREE.CylinderGeometry(0.75, 0.75, 0.42, 16).rotateZ(Math.PI / 2),
-  ruedaBici: new THREE.TorusGeometry(0.33, 0.035, 6, 18).rotateY(Math.PI / 2),
-  cabeza: new THREE.SphereGeometry(0.12, 10, 8),
-  tronco: new THREE.CylinderGeometry(0.17, 0.15, 0.62, 8),
-  pierna: new THREE.CylinderGeometry(0.065, 0.06, 0.82, 6),
-};
-for (const g of Object.values(GEO)) g.userData.compartida = true;
-const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55, metalness: 0.15, ...o });
-const MAT = {
-  rueda: M('#1b1d21', { roughness: 0.9 }),
-  cristal: M('#1d2a38', { roughness: 0.15, metalness: 0.6 }),
-  faro: M('#fff6d8', { emissive: '#fff1c0', emissiveIntensity: 0.6 }),
-  piloto: M('#c81e1e', { emissive: '#a01010', emissiveIntensity: 0.4 }),
-  piel: M('#c99b7a', { roughness: 0.8 }),
-  pantalon: M('#2d3a52', { roughness: 0.85 }),
-  acero: M('#9aa3ad', { metalness: 0.7, roughness: 0.35 }),
-  tractor: M('#2f7d32'), tractorCab: M('#e8e8e2'),
-  bus: M('#f2f4f6'), busFranja: M('#1d6fd1'),
-  camionCaja: M('#dfe3e8'), camionCab: M('#c0392b'),
-};
-const COLORES_COCHE = ['#e9ecef', '#1f2933', '#9aa5b1', '#b91c1c', '#1e40af', '#3f3f46', '#f8fafc', '#0f766e', '#6b7280', '#7c2d12'];
-const COLORES_ROPA = ['#dc2626', '#2563eb', '#f59e0b', '#16a34a', '#7c3aed', '#f8fafc', '#0f172a', '#ea580c'];
-const matsColor = new Map();
-const matColor = (c) => { if (!matsColor.has(c)) matsColor.set(c, M(c, { metalness: 0.35, roughness: 0.35 })); return matsColor.get(c); };
-
-function add(g, geo, mat, x, y, z) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; }
-function ruedas(g, geo, ancho, ejes, y) { for (const z of ejes) for (const s of [-1, 1]) add(g, geo, MAT.rueda, s * ancho / 2, y, z); }
-
-function modeloCoche(rnd) {
-  const g = new THREE.Group(), mc = matColor(COLORES_COCHE[Math.floor(rnd() * COLORES_COCHE.length)]);
-  add(g, caja(1.78, 0.62, 4.3), mc, 0, 0.6, 0);
-  add(g, caja(1.6, 0.52, 2.2), mc, 0, 1.17, -0.25);
-  add(g, caja(1.62, 0.4, 2.0), MAT.cristal, 0, 1.15, -0.25);
-  for (const s of [-1, 1]) { add(g, caja(0.3, 0.12, 0.05), MAT.faro, s * 0.6, 0.72, 2.16); add(g, caja(0.3, 0.12, 0.05), MAT.piloto, s * 0.62, 0.75, -2.16); }
-  ruedas(g, GEO.rueda, 1.66, [1.35, -1.3], 0.33);
-  return g;
-}
-function modeloAutobus() {
-  const g = new THREE.Group();
-  add(g, caja(2.5, 2.9, 12), MAT.bus, 0, 1.85, 0);
-  add(g, caja(2.54, 0.95, 10.4), MAT.cristal, 0, 2.35, -0.4);
-  add(g, caja(2.54, 1.2, 0.08), MAT.cristal, 0, 2.35, 6.0);
-  add(g, caja(2.54, 0.22, 12.02), MAT.busFranja, 0, 1.5, 0);
-  for (const s of [-1, 1]) add(g, caja(0.35, 0.14, 0.05), MAT.faro, s * 0.85, 0.85, 6.02);
-  ruedas(g, GEO.rueda.clone().scale(1, 1.55, 1.55), 2.3, [3.9, -3.4], 0.5);
-  return g;
-}
-function modeloCamion(rnd) {
-  const g = new THREE.Group();
-  const cab = rnd() < 0.5 ? MAT.camionCab : matColor(['#1e3a8a', '#f8fafc', '#166534'][Math.floor(rnd() * 3)]);
-  add(g, caja(2.45, 2.5, 2.3), cab, 0, 1.75, 6.0);
-  add(g, caja(2.47, 0.9, 0.06), MAT.cristal, 0, 2.35, 7.16);
-  add(g, caja(2.5, 2.9, 9.8), MAT.camionCaja, 0, 2.15, -0.3);
-  add(g, caja(2.2, 0.35, 15), MAT.acero, 0, 0.75, 0.6);
-  ruedas(g, GEO.rueda.clone().scale(1, 1.6, 1.6), 2.2, [6.2, -1.8, -3.0, -4.2], 0.52);
-  return g;
-}
-function modeloTractor() {
-  const g = new THREE.Group();
-  add(g, caja(1.2, 0.95, 2.4), MAT.tractor, 0, 1.15, 0.7);
-  add(g, caja(1.35, 1.45, 1.4), MAT.tractorCab, 0, 2.1, -0.55);
-  add(g, caja(1.36, 1.0, 1.3), MAT.cristal, 0, 2.2, -0.55);
-  add(g, caja(1.5, 0.12, 1.6), MAT.tractor, 0, 2.86, -0.55);
-  for (const s of [-1, 1]) {
-    add(g, GEO.ruedaGrande, MAT.rueda, s * 0.95, 0.75, -0.75);
-    add(g, GEO.rueda.clone().scale(1.4, 1.4, 1.4), MAT.rueda, s * 0.82, 0.46, 1.5);
-  }
-  return g;
-}
-function persona(g, rnd, sentado) {
-  const ropa = matColor(COLORES_ROPA[Math.floor(rnd() * COLORES_ROPA.length)]);
-  const y0 = sentado ? 0.55 : 0;
-  const piernas = [];
-  for (const s of [-1, 1]) {
-    piernas.push(add(g, GEO.pierna, MAT.pantalon, s * 0.09, y0 + 0.41, 0));
-  }
-  add(g, GEO.tronco, ropa, 0, y0 + 1.13, sentado ? -0.12 : 0).rotation.x = sentado ? 0.35 : 0;
-  add(g, GEO.cabeza, MAT.piel, 0, y0 + 1.58, sentado ? 0.02 : 0);
-  return piernas;
-}
-function modeloPeaton(rnd) { const g = new THREE.Group(); g.userData.piernas = persona(g, rnd, false); return g; }
-function modeloBici(rnd) {
-  const g = new THREE.Group();
-  for (const z of [0.55, -0.55]) add(g, GEO.ruedaBici, MAT.rueda, 0, 0.36, z);
-  add(g, caja(0.05, 0.05, 1.05), MAT.acero, 0, 0.62, 0).rotation.x = 0.1;
-  add(g, caja(0.05, 0.5, 0.05), MAT.acero, 0, 0.6, -0.2);
-  add(g, caja(0.5, 0.04, 0.04), MAT.acero, 0, 1.0, 0.5);
-  persona(g, rnd, true);
-  return g;
-}
-
-const CREAR = { coche: modeloCoche, autobus: modeloAutobus, camion: modeloCamion, tractor: modeloTractor, bici: modeloBici, peaton: modeloPeaton };
-const NOMBRE = { coche: 'Turismo', autobus: 'Autobús', camion: 'Camión', tractor: 'Tractor', bici: 'Ciclista', peaton: 'Persona andando' };
-const TIPO_VIA = { autovia: 'autovía o carretera ancha', carretera: 'carretera', camino: 'camino rural' };
-
-export function crearTrafico({ escena, W, cotaTerrenoUTM, PASOS_SUP, PASOS_INF }) {
+export function crearTrafico({ escena, W, vialesPorKm, reducido = false }) {
   const grupo = new THREE.Group();
   grupo.name = 'Tráfico';
   escena.add(grupo);
-
-  // Rutas: polilínea en UTM [E, N, Z] por cada paso, con su tipo de vía
-  const rutas = [];
-  for (const ps of PASOS_SUP) {
-    const ancho = ps.ancho;
-    const tipo = ancho >= 17 ? 'autovia' : ancho >= 10 ? 'carretera' : 'camino';
-    rutas.push({ id: ps.id || `ps-${ps.pk}`, pk: ps.pk, tipo, ancho, sobre: true, eje: ps.p.map((q) => [q[0], q[1], q[2] - 0.12 + 0.07]) });
-  }
-  for (const pi of PASOS_INF) {
-    const tipo = pi.ancho >= 10 ? 'carretera' : 'camino';
-    const s0 = -(pi.finIzq || 8) - 6, s1 = (pi.finDer || 8) + 6, eje = [];
-    for (let s = s0; s <= s1 + 0.01; s += 2) {
-      const E = pi.E + pi.ax * s, N = pi.N + pi.ay * s;
-      eje.push([E, N, cotaTerrenoUTM(E, N) + 0.04]);
-    }
-    // Rasante suave: sin esto los coches cabeceaban con el ruido del terreno a la salida del paso
-    const zs = suavizarPerfil(eje.map((_, i) => i * 2), eje.map((q) => q[2]), 14);
-    eje.forEach((q, i) => { q[2] = Math.max(q[2] - 0.05, zs[i]); });
-    rutas.push({ id: `pi-${pi.pk}`, pk: pi.pk, tipo, ancho: pi.ancho, sobre: false, bajo: pi.galibo < 2.6, eje });
-  }
-  for (const r of rutas) {
-    r.acum = [0];
-    for (let i = 1; i < r.eje.length; i++) r.acum.push(r.acum[i - 1] + Math.hypot(r.eje[i][0] - r.eje[i - 1][0], r.eje[i][1] - r.eje[i - 1][1]));
-    r.largo = r.acum[r.acum.length - 1];
-    r.centro = r.eje[r.eje.length >> 1];
-  }
-
+  const MAXIMO = reducido ? 12 : 26;
   let semilla = 4242;
   const rnd = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
-  const elegir = (tipo, r) => {
+
+  // ---- Rutas: cada vial entero, uniendo sus trozos de los km cargados ----
+  let rutas = new Map(), firma = '';
+  function montarRutas() {
+    const f = [...vialesPorKm.keys()].sort().join();
+    if (f === firma) return;
+    firma = f;
+    const trozos = new Map();
+    for (const lista of vialesPorKm.values()) for (const v of lista) { if (!trozos.has(v.i)) trozos.set(v.i, []); trozos.get(v.i).push(v); }
+    const nuevas = new Map();
+    for (const [i, ts] of trozos) {
+      ts.sort((a, b) => a.V[0].s - b.V[0].s);
+      // Trozos seguidos forman una ruta; si falta un km por medio, empieza otra
+      let P = null;
+      const cierra = () => { if (P && P.length > 5 && P[P.length - 1].s - P[0].s > 30) nuevas.set(`${i}:${Math.round(P[0].s)}`, hacerRuta(`${i}:${Math.round(P[0].s)}`, ts[0], P)); P = null; };
+      for (const t of ts) {
+        if (P && Math.abs(t.V[0].s - P[P.length - 1].s) < 1) P.push(...t.V.slice(1)); else { cierra(); P = t.V.slice(); }
+      }
+      cierra();
+    }
+    rutas = nuevas;
+    for (const a of [...agentes]) if (!recolocar(a)) quitar(a);
+  }
+  function hacerRuta(id, v, P) {
+    const n = P.length, tope = new Float32Array(n);
+    let ancho = 0;
+    for (let i = 0; i < n; i++) {
+      const a = P[Math.max(0, i - 2)], b = P[Math.min(n - 1, i + 2)], giro = Math.abs(Math.atan2(a.nx * b.ny - a.ny * b.nx, a.nx * b.nx + a.ny * b.ny)), l = Math.max(1, b.s - a.s);
+      tope[i] = Math.min(TOPE[v.t], Math.max(2.6, Math.sqrt(1.9 * l / Math.max(1e-4, giro))));    // 1,9 m/s² de lateral
+      ancho += (P[i].wi + P[i].wd) / n;
+    }
+    for (let i = n - 2; i >= 0; i--) tope[i] = Math.min(tope[i], Math.sqrt(tope[i + 1] ** 2 + 2 * 1.6 * (P[i + 1].s - P[i].s)));     // frenada
+    const inv = tope.slice();
+    for (let i = 1; i < n; i++) inv[i] = Math.min(inv[i], Math.sqrt(inv[i - 1] ** 2 + 2 * 1.6 * (P[i].s - P[i - 1].s)));
+    return { id, t: v.t, d: v.d, P, ancho, s0: P[0].s, s1: P[n - 1].s, tope, inv, cerrada: Math.hypot(P[0].E - P[n - 1].E, P[0].N - P[n - 1].N) < 6 };
+  }
+  // Los agentes siguen por su vial cuando cambian los km cargados
+  function recolocar(a) {
+    const i = a.ruta.id.split(':')[0];
+    for (const r of rutas.values()) if (r.id.split(':')[0] === i && a.s >= r.s0 && a.s <= r.s1) { a.ruta = r; return true; }
+    return false;
+  }
+  const indice = (r, s) => { let a = 0, b = r.P.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (r.P[m].s <= s) a = m; else b = m; } return a; };
+  /** Punto de la ruta a la distancia s y `lat` metros a la derecha del sentido de marcha; [E, N, Z] */
+  function enRuta(r, s, sentido, latFn) {
+    const i = indice(r, s), a = r.P[i], b = r.P[i + 1], u = Math.min(1, Math.max(0, (s - a.s) / ((b.s - a.s) || 1)));
+    const mz = (k) => a[k] + (b[k] - a[k]) * u, lat = latFn(mz('wi'), mz('wd')) * -sentido;       // la normal mira a la izquierda
+    return [mz('E') + mz('nx') * lat, mz('N') + mz('ny') * lat, mz('Z') + ALTO[r.t]];
+  }
+
+  // ---- Agentes ----
+  const agentes = [];
+  function elegir(r) {
     const u = rnd();
-    if (r.bajo) return u < 0.5 ? 'peaton' : 'bici';
-    if (tipo === 'autovia') return u < 0.6 ? 'coche' : u < 0.8 ? 'camion' : 'autobus';
-    if (tipo === 'carretera') return u < 0.8 ? 'coche' : u < 0.92 ? 'camion' : 'autobus';
-    return u < 0.3 ? 'tractor' : u < 0.55 ? 'bici' : u < 0.8 ? 'peaton' : 'coche';
-  };
-
-  function activar(r) {
-    r.agentes = [];
-    // Un carril por sentido; en autovía dos carriles por sentido
-    const carriles = r.tipo === 'autovia' ? [-0.38, -0.14, 0.14, 0.38] : [-0.22, 0.22];
-    for (const fr of carriles) {
-      const clase = elegir(r.tipo, r);
-      const obj = CREAR[clase](rnd);
-      // Por la derecha: el carril de desplazamiento positivo recorre la polilínea en su sentido, el negativo al revés
-      const sentido = fr > 0 ? 1 : -1;
-      // Peatones y bicis por el borde de la calzada
-      const lat = (clase === 'peaton' || clase === 'bici') ? Math.sign(fr) * Math.max(0.5, r.ancho / 2 - 0.9) : fr * r.ancho;
-      obj.userData = {
-        capa: 'Tráfico (supuesto)',
-        nombre: `${NOMBRE[clase]} en ${TIPO_VIA[r.tipo]}`,
-        info: `Paso ${r.sobre ? 'superior' : 'inferior'} del PK ${(r.pk / 1000).toFixed(3).replace('.', '+')}. Supuesto: el tipo de vía (${TIPO_VIA[r.tipo]}) se deduce del ancho medido del paso (${r.ancho.toFixed(1)} m) y el tráfico es ilustrativo.`,
-        piernas: obj.userData.piernas,
-      };
-      obj.traverse((n) => { if (n.isMesh) n.userData = obj.userData; });
-      grupo.add(obj);
-      r.agentes.push({ obj, clase, lat, sentido, s: rnd() * r.largo, espera: rnd() * 6, vel: VEL[clase] * (0.85 + rnd() * 0.3), fase: rnd() * 6 });
-    }
+    if (r.t === 'a') return u < 0.62 ? 'coche' : u < 0.74 ? 'furgoneta' : u < 0.95 ? 'camion' : 'autobus';
+    if (r.t === 'c') return r.ancho < 4.6 ? (u < 0.7 ? 'coche' : u < 0.85 ? 'furgoneta' : 'bici') : u < 0.68 ? 'coche' : u < 0.84 ? 'furgoneta' : u < 0.9 && r.ancho > 6 ? 'camion' : u < 0.94 && r.ancho > 6 ? 'autobus' : 'bici';
+    return u < 0.3 ? 'tractor' : u < 0.52 ? 'bici' : u < 0.8 ? 'peaton' : 'coche';
   }
-  function desactivar(r) {
-    for (const a of r.agentes) {
-      a.obj.traverse((n) => {
-        if (n.isMesh && n.geometry && !n.geometry.userData?.compartida) n.geometry.dispose();
-      });
-      grupo.remove(a.obj);
-    }
-    r.agentes = null;
-  }
-
-  // Punto de la ruta a la distancia s, desplazado `lat` metros a la derecha del sentido de la polilínea
-  function enRuta(r, s, lat) {
-    let i = 1;
-    while (i < r.acum.length - 1 && r.acum[i] < s) i++;
-    const a = r.eje[i - 1], b = r.eje[i], l = (r.acum[i] - r.acum[i - 1]) || 1, u = Math.min(1, Math.max(0, (s - r.acum[i - 1]) / l));
-    const dx = (b[0] - a[0]) / l, dy = (b[1] - a[1]) / l;
-    return [a[0] + (b[0] - a[0]) * u + dy * lat, a[1] + (b[1] - a[1]) * u - dx * lat, a[2] + (b[2] - a[2]) * u];
-  }
-
-  const _p = new THREE.Vector3(), _q = new THREE.Vector3();
-  let tAcum = 0, tRevision = 0;
-  const UTM = { E: 0, N: 0 };
-
-  function actualizar(dt, utmCamara) {
-    tAcum += dt;
-    if (utmCamara) { UTM.E = utmCamara.E; UTM.N = utmCamara.N; }
-    // Encender o apagar los pasos según la distancia a la cámara (cada medio segundo)
-    if (tAcum - tRevision > 0.5) {
-      tRevision = tAcum;
-      for (const r of rutas) {
-        const cerca = Math.hypot(r.centro[0] - UTM.E, r.centro[1] - UTM.N) < RADIO_ACTIVO;
-        if (cerca && !r.agentes) activar(r);
-        else if (!cerca && r.agentes) desactivar(r);
+  /** Desplazamiento a la derecha del centro del carril según el ancho a cada lado del eje dibujado (en el sentido de marcha). */
+  function carril(a) {
+    const r = a.ruta, w = ANCHO[a.clase], borde = a.clase === 'peaton' || a.clase === 'bici';
+    return (wi, wd) => {
+      const der = a.sentido > 0 ? wd : wi, izq = a.sentido > 0 ? wi : wd, tot = der + izq;
+      if (borde) return der - 0.55;
+      if (r.d) {                                             // calzada de un solo sentido: arcenes de 2,5 y 1 m en autovía
+        const ad = r.t === 'a' ? Math.min(2.5, tot * 0.22) : 0.5, ai = r.t === 'a' ? Math.min(1, tot * 0.09) : 0.5, util = tot - ad - ai, n = Math.max(1, Math.round(util / 3.6));
+        return der - ad - util / n * (Math.min(a.pista, n - 1) + 0.5);
       }
+      return (der - izq) / 2 + (tot < 5 ? Math.min(0.35, Math.max(0, tot / 2 - w / 2)) : Math.min(tot / 4, tot / 2 - w / 2 - 0.35));
+    };
+  }
+  function crear(r, s) {
+    const clase = elegir(r), obj = crearVehiculo(clase, rnd), extra = obj.userData;
+    const a = { obj, clase, ruta: r, s, sentido: r.d || (rnd() < 0.5 ? 1 : -1), pista: r.t === 'a' && clase !== 'camion' && rnd() < 0.35 ? 1 : 0, vel: VEL[clase] * (0.88 + rnd() * 0.24), v: 0, largo: extra.largo || 1.8, fase: rnd() * 6, enlace: 0, nuevo: true };
+    a.v = Math.min(a.vel, TOPE[r.t]);
+    const ficha = {
+      capa: 'Tráfico (supuesto)', nombre: `${NOMBRE[clase]} en ${TIPO[r.t]}`,
+      info: `${r.t === 'a' ? 'Autovía' : r.t === 'c' ? 'Carretera' : 'Camino'} de ${r.ancho.toFixed(1)} m de ancho medido en la cartografía. El vehículo es ilustrativo: modelo genérico, sin marca.`,
+    };
+    obj.traverse((n) => { if (n.isMesh) n.userData = { ...ficha, R: n.userData.R }; });
+    obj.userData = { ...extra, ...ficha };
+    grupo.add(obj);
+    agentes.push(a);
+    return a;
+  }
+  // Las geometrías y los materiales son compartidos entre vehículos: aquí solo se suelta el objeto
+  function quitar(a) { grupo.remove(a.obj); agentes.splice(agentes.indexOf(a), 1); }
+
+  const UTM = { E: 0, N: 0, lista: false };
+  const lejos = (E, N) => Math.hypot(E - UTM.E, N - UTM.N);
+  function poblar(primera) {
+    // Puntos de aparición: estaciones de las rutas cercanas, con más peso cuanto más tráfico lleva la vía
+    const sitios = [];
+    for (const r of rutas.values()) {
+      let largo = 0, cerca = null;
+      for (let i = 0; i < r.P.length; i += 8) {
+        const d = lejos(r.P[i].E, r.P[i].N);
+        if (d < RADIO) { largo += 24; if (!cerca || d < cerca) cerca = d; }
+      }
+      if (largo) sitios.push({ r, n: Math.max(cerca < 500 && r.t !== 'r' ? 1 : 0, largo / HUECO[r.t]), cerca });
     }
-    for (const r of rutas) {
-      if (!r.agentes) continue;
-      for (const a of r.agentes) {
-        if (a.espera > 0) { a.espera -= dt; a.obj.visible = false; continue; }
-        a.s += a.vel * dt;
-        if (a.s > r.largo) { a.s = 0; a.espera = 2 + rnd() * 9; a.obj.visible = false; continue; }
-        a.obj.visible = true;
-        const sR = a.sentido > 0 ? a.s : r.largo - a.s;
-        const p = enRuta(r, sR, a.lat);
-        const pAd = enRuta(r, Math.min(r.largo, Math.max(0, sR + a.sentido * 1.5)), a.lat);
-        _p.copy(W(p[0], p[1], p[2]));
-        _q.copy(W(pAd[0], pAd[1], pAd[2]));
-        a.obj.position.copy(_p);
-        if (_q.distanceToSquared(_p) > 1e-4) a.obj.lookAt(_q.x, _p.y + (_q.y - _p.y), _q.z);
-        // Paso al andar
-        const pi = a.obj.userData.piernas;
-        if (pi) { const ang = Math.sin((tAcum + a.fase) * 6.5) * 0.45; pi[0].rotation.x = ang; pi[1].rotation.x = -ang; }
+    sitios.sort((a, b) => a.cerca - b.cerca);
+    let total = 0;
+    for (const { r, n } of sitios) {
+      if (total >= MAXIMO) break;
+      const quiere = Math.min(MAXIMO - total, Math.floor(n + (parseInt(r.id, 10) * 0.618) % 1), r.t === 'a' ? 7 : 4);
+      total += quiere;
+      let hay = agentes.filter((a) => a.ruta === r).length;
+      for (let k = 0; hay < quiere && k < 6; k++) {
+        const i = Math.floor(rnd() * (r.P.length - 1)), q = r.P[i], d = lejos(q.E, q.N);
+        // Con la escena ya a la vista, los nuevos aparecen lejos
+        if (d > RADIO || (!primera && d < 420) || agentes.some((a) => a.ruta === r && Math.abs(a.s - q.s) < 28)) continue;
+        if (agentes.length >= MAXIMO) return;
+        crear(r, q.s + rnd() * 2); hay++;
       }
     }
   }
+  /** Al acabarse la carretera: la que pasa o empieza a menos de 9 m, a ser posible sin dar la vuelta. */
+  function seguir(a, E, N, dx, dy) {
+    let mejor = null;
+    for (const r of rutas.values()) {
+      if (r === a.ruta || (r.t === 'r' && a.ruta.t !== 'r' && !['tractor', 'bici', 'peaton'].includes(a.clase))) continue;
+      const A = r.P[0], B = r.P[r.P.length - 1];
+      if (r.P.length > 60 && Math.min(Math.hypot(A.E - E, A.N - N), Math.hypot(B.E - E, B.N - N)) > r.s1 - r.s0 + 20) continue;
+      for (let i = 0; i < r.P.length; i++) {
+        const q = r.P[i], d = Math.hypot(q.E - E, q.N - N);
+        if (d > 9 + Math.max(q.wi, q.wd) * 0.5) continue;
+        for (const s of r.d ? [r.d] : [1, -1]) {
+          if ((s > 0 ? r.s1 - q.s : q.s - r.s0) < 25) continue;
+          const c = (q.ny * dx - q.nx * dy) * s, nota = d - 7 * c + rnd() * 3;       // tangente = (ny, -nx)
+          if (c > -0.3 && (!mejor || nota < mejor.nota)) mejor = { r, s: q.s, sentido: s, nota };
+        }
+      }
+    }
+    return mejor;
+  }
 
-  return { grupo, actualizar, rutas };
+  const _p = new THREE.Vector3(), _a = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _arriba = new THREE.Vector3(0, 1, 0);
+  let t = 0, tRev = -9;
+  function actualizar(dt, utm) {
+    if (!grupo.visible) return;
+    dt = Math.min(dt, 0.1); t += dt;
+    if (utm) {
+      const salto = !UTM.lista || Math.hypot(utm.E - UTM.E, utm.N - UTM.N) > 600;
+      UTM.E = utm.E; UTM.N = utm.N; UTM.lista = true;
+      if (salto) { for (const a of [...agentes]) if (lejos(a.ruta.P[indice(a.ruta, a.s)].E, a.ruta.P[indice(a.ruta, a.s)].N) > RADIO) quitar(a); }
+      if (t - tRev > 1.2 || salto) { const antes = rutas.size; montarRutas(); poblar(salto || !antes || rutas.size !== antes && agentes.length < 4); tRev = t; }
+    }
+    for (const a of [...agentes]) {
+      const r = a.ruta, i = indice(r, a.s);
+      let obj = Math.min(a.vel, (a.sentido > 0 ? r.tope : r.inv)[i]);
+      // Distancia con el de delante
+      for (const b of agentes) {
+        if (b === a || b.ruta !== r || b.sentido !== a.sentido || b.pista !== a.pista || (b.clase === 'peaton' || b.clase === 'bici') !== (a.clase === 'peaton' || a.clase === 'bici')) continue;
+        const libre = (b.s - a.s) * a.sentido - (a.largo + b.largo) / 2;
+        if ((b.s - a.s) * a.sentido > 0 && libre < 6 + a.v * 1.6) obj = Math.min(obj, Math.max(0, b.v + (libre - 5 - a.v * 0.8) * 0.4));
+      }
+      a.v += Math.max(-4 * dt, Math.min(1.6 * dt, obj - a.v));
+      a.s += a.v * dt * a.sentido;
+      if (a.s > r.s1 || a.s < r.s0) {
+        if (r.cerrada) a.s += a.s > r.s1 ? r.s0 - r.s1 : r.s1 - r.s0;
+        const q = r.P[a.sentido > 0 ? r.P.length - 1 : 0], sig = r.cerrada && rnd() < 0.5 ? null : seguir(a, q.E, q.N, q.ny * a.sentido, -q.nx * a.sentido);
+        if (sig) { a.ruta = sig.r; a.s = sig.s; a.sentido = sig.sentido; a.enlace = 1; a.desde = a.obj.position.clone(); a.v = Math.min(a.v, 7); a.dir = new THREE.Vector3(0, 0, 1).applyQuaternion(a.obj.quaternion); }
+        else if (!r.cerrada) { quitar(a); continue; }
+      }
+      const lat = carril(a), media = Math.min(2.2, a.largo * 0.32);
+      const S = (d) => Math.min(a.ruta.s1, Math.max(a.ruta.s0, a.s + d * a.sentido));
+      const p = enRuta(a.ruta, S(-media), a.sentido, lat), d = enRuta(a.ruta, S(media), a.sentido, lat);
+      if (lejos(p[0], p[1]) > RADIO + 150) { quitar(a); continue; }
+      _p.copy(W(...p)); _a.copy(W(...d));
+      const pos = _p.clone().add(_a).multiplyScalar(0.5);
+      if (_a.distanceToSquared(_p) < 1e-3) continue;
+      _m.lookAt(_a, _p, _arriba); _q.setFromRotationMatrix(_m);      // +Z hacia delante
+      if (a.enlace > 0) {      // paso de una carretera a otra: curva suave entre las dos posiciones
+        a.enlace = Math.max(0, a.enlace - dt / 1.6);
+        const k = 1 - a.enlace, u = k * k * (3 - 2 * k);
+        a.desde.addScaledVector(a.dir, a.v * dt * (1 - u));
+        pos.lerpVectors(a.desde, pos, u);
+      }
+      const ds = a.nuevo ? 0 : a.v * dt;
+      a.obj.position.copy(pos);
+      a.obj.quaternion.slerp(_q, a.nuevo ? 1 : Math.min(1, dt * (a.enlace > 0 ? 4 : 9)));
+      a.nuevo = false;
+      rodar(a.obj, ds);
+      a.obj.userData.animar?.(t + a.fase);
+    }
+  }
+  return { grupo, actualizar, agentes, get rutas() { return rutas; } };
 }

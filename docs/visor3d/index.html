@@ -498,6 +498,7 @@ import { crearAudioObras } from './js/audio-obras.js';
 import { NOMBRE_FASE } from './js/bateadora.js';
 import { crearTrenesReales } from './js/tiempo-real.js';
 import { crearTrafico } from './js/trafico.js';
+import { setNocheVehiculos } from './js/vehiculos.js';
 import { crearLaguna } from './js/laguna.js';
 import { mostrarGuiaCamara } from './js/guia.js';
 import { crearArquetas, fichaArqueta } from './js/arquetas.js';
@@ -519,7 +520,7 @@ import { crearMdtCorredor, crearHashCotas } from './js/mdt.js';
 import { crearOrtofoto3D } from './js/ortofoto.js';
 import { crearPosproceso, marcarColorDefinitivo } from './js/postproceso.js';
 import { cargarPaisajeLejano, crearPaisajeLejano } from './js/lejano.js';
-import { COLOR_ORTO, conHuecos, crearTerreno, setDetalleSuelo } from './js/terreno.js';
+import { COLOR_ORTO, U_SOMBRA_ORTO, conHuecos, crearTerreno, setDetalleSuelo } from './js/terreno.js';
 import { crearMateriales } from './js/materiales.js';
 import { cargarTexturasMundo, crearCielosReflejo, setNocheFachadas, setRelieveMundo } from './js/pbr-mundo.js';
 import { crearGestorTeselas } from './js/tesela.js';
@@ -607,9 +608,9 @@ const Carga = (() => {
 })();
 Carga.avance(0.03, 'Leyendo eje 3D y cartografía de Adif…');
 
-let meta, ejeDatos, mdtIndex, mdt5Index, entornoIndex, estructurasReales, ramalesReales, pasosSupReales, pasosInfReales, centrosTraccionDatos, apoyosCatenaria, viasCartografia, pergolasDatos;
+let meta, ejeDatos, mdtIndex, mdt5Index, entornoIndex, estructurasReales, ramalesReales, pasosSupReales, pasosInfReales, centrosTraccionDatos, apoyosCatenaria, viasCartografia, pergolasDatos, crucesViales;
 try {
-  [meta, ejeDatos, mdtIndex, mdt5Index, entornoIndex, estructurasReales, ramalesReales, pasosSupReales, pasosInfReales, centrosTraccionDatos, apoyosCatenaria, viasCartografia, pergolasDatos] = await Promise.all([
+  [meta, ejeDatos, mdtIndex, mdt5Index, entornoIndex, estructurasReales, ramalesReales, pasosSupReales, pasosInfReales, centrosTraccionDatos, apoyosCatenaria, viasCartografia, pergolasDatos, crucesViales] = await Promise.all([
     fetch(`${RUTA}/meta.json`).then((r) => { if (!r.ok) throw new Error('meta ' + r.status); return r.json(); }),
     fetch(`${RUTA}/eje-3d.json`).then((r) => { if (!r.ok) throw new Error('eje-3d ' + r.status); return r.json(); }),
     fetch(`${RUTA}/mdt/index.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
@@ -634,6 +635,8 @@ try {
     fetch(`${RUTA}/vias-cartografia.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     // Pérgola de la autovía A-31 sobre la línea (scripts/importar-pergolas.py)
     params.has('sinEstructuras') ? null : fetch(`${RUTA}/pergolas.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    // Rasante de las carreteras en tableros, pasos inferiores y pérgola (scripts/generar-viales.py)
+    fetch(`${RUTA}/viales/cruces.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null),
   ].map((p) => Carga.contar(p, 0.035)));
 } catch (err) {
   Carga.error(String(err.message || err));
@@ -936,6 +939,7 @@ function aplicarTema() {
   }
   solUltimoTarget.set(Infinity, 0, 0);
   setNocheFachadas(modoNoche ? 1 : 0);
+  setNocheVehiculos(modoNoche ? 1 : 0);
   setNocheTrenes(modoNoche ? 1 : 0);
   ponerEntorno();
 
@@ -1005,6 +1009,7 @@ function aplicarTema() {
   const luzOrto = { amanecer: 0.86, dia: 1, atardecer: 0.82, noche: 0.2 }[horaSol] ?? 1;
   COLOR_ORTO.setRGB(1, 1, 1).lerp(new THREE.Color(tm.solCol), horaSol === 'amanecer' || horaSol === 'atardecer' ? 0.22 : 0)
     .multiplyScalar(luzOrto * (0.6 + 0.4 * cl.solMult));
+  U_SOMBRA_ORTO.value = modoNoche ? 0 : Math.min(1, cl.solMult);
   luzHemi.color.set(tm.hemiCol);
   sol.intensity = tm.solInt * cl.solMult * (cieloAzul ? 1.1 : 1);
   sol.color.set(tm.solCol);
@@ -1325,6 +1330,7 @@ const ESTACION_VILLENA = {
 // La luz libre es el ancho entre impostas menos los hastiales; el gálibo, lo que cabe entre el fondo y la losa
 // (bajo 0,9 m de balasto, traviesa y capa de forma y 0,6 m de losa), con un máximo de 5,2 m.
 const PASOS_INF = (pasosInfReales?.pasos || []).map((p) => {
+  p.suelo = crucesViales?.suelos?.[p.pk.toFixed(1)] ?? p.suelo;   // el fondo es el del camino medido que lo cruza; el de las aletas se iba hasta 3 m
   if (p.pkFin - p.pkIni > 40 || p.pk < Eje3D.pkIni || p.pk > Eje3D.pkFin) return null;
   const m = Eje3D.enPk(p.pk);
   if (m.enTunel || m.enViaducto) return null;
@@ -1353,7 +1359,7 @@ for (const tun of Eje3D.tuneles) {
     huecosReg.push({ E: m.E, N: m.N, z0: m.Z - 0.45, z1: m.Z + 7.3, ax: m.tx, ay: m.ty, largo: 36, ancho: 13.6 });
   }
 }
-const PERGOLAS = crearPergolas(pergolasDatos, Eje3D);
+const PERGOLAS = crearPergolas(pergolasDatos, Eje3D, crucesViales);
 setPergolasTerreno(PERGOLAS);
 document.getElementById('nTuneles').textContent = String(Eje3D.tuneles.length + PERGOLAS.lista.length);
 document.getElementById('nSubestaciones').textContent = String(Eje3D.subestaciones.length);
@@ -1368,7 +1374,7 @@ const PASOS_SUP = (pasosSupReales?.pasos || []).filter((p) => {
   for (const q of p.p) { if (q[4] < minD) minD = q[4]; if (q[4] > maxD) maxD = q[4]; }
   return minD < -7 && maxD > 7;
 });
-alisarTableros(PASOS_SUP);
+alisarTableros(PASOS_SUP, crucesViales);
 setPasosSupTerreno(PASOS_SUP);
 const pasosSupPorKm = new Map();
 for (const ps of PASOS_SUP) {
@@ -1398,25 +1404,28 @@ const RAMALES = (() => {
     rejilla.get(k).push([ir, iq]);
   }));
   /** Cota de carril sobre un tablero de ramal en (E, N), o null si el punto no está sobre ninguno. */
-  function cotaCarril(E, N) {
+  const cotaCarril = (E, N) => { const m = masCerca(E, N); return m ? m[1][2] + 0.3 : null; };
+  /** ¿Es un tablero cuyas vías llevan su propia cota medida (vía doble)? */
+  const propias = (E, N) => Boolean(masCerca(E, N)?.[0].vias);
+  function masCerca(E, N) {
     const gx = Math.floor(E / CELDA), gy = Math.floor(N / CELDA);
     let mejor = null, dMin = Infinity;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
       for (const [ir, iq] of rejilla.get(`${gx + dx},${gy + dy}`) || []) {
         const q = lista[ir].p[iq], d = Math.hypot(q[0] - E, q[1] - N);
-        if (d < dMin && d < q[3] / 2 + 0.8) { dMin = d; mejor = q; }
+        if (d < dMin && d < q[3] / 2 + 0.8) { dMin = d; mejor = [lista[ir], q]; }
       }
     }
-    return mejor ? mejor[2] + 0.3 : null;
+    return mejor;
   }
-  return { lista, cotaCarril };
+  return { lista, cotaCarril, propias };
 })();
 
 // ---- Catálogo de modelos hechos en Blender ----
 const { MODELOS, pModelos } = cargarCatalogoModelos(params.has('sinModelos'));
 
 // ---- Streaming progresivo de teselas kilométricas con superestructura e ingeniería de detalle ----
-const { teselasCargadas, caminosPorKm, grupoTeselas, cargarTeselaKm, gestionarStreaming } = crearGestorTeselas({
+const { teselasCargadas, caminosPorKm, vialesPorKm, grupoTeselas, cargarTeselaKm, gestionarStreaming } = crearGestorTeselas({
   RUTA, meta, capasMeta, gruposVisibles, entornoKms,
   escena, Eje3D, Catenaria, MdtCorredor, HashCotas, W,
   cotaTerrenoUTM, asientoViales, actualizarVentanaTerreno, invalidarTerrenoEnCaja,
@@ -1433,8 +1442,8 @@ const { teselasCargadas, caminosPorKm, grupoTeselas, cargarTeselaKm, gestionarSt
 
 // ---- Flota de trenes de alta velocidad ----
 const { grupoFlota, flota, faroCabina, posicionarTren, actualizarFlota, crearTrenReal, quitarTren } = crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilotoRojo, pkArranque });
-// Coches, autobuses, camiones, tractores, bicis y personas en las carreteras y caminos que cruzan la línea (supuesto)
-const trafico = params.has('sinTrafico') ? null : crearTrafico({ escena, W, cotaTerrenoUTM, PASOS_SUP, PASOS_INF });
+// Coches, autobuses, camiones, tractores, bicis y personas en las carreteras y caminos cargados (supuesto)
+const trafico = params.has('sinTrafico') ? null : crearTrafico({ escena, W, vialesPorKm, reducido: matchMedia('(max-width: 768px)').matches });
 // Laguna del Salobrejo (PK 360+400 a 361+700, a la derecha): lámina de agua, orilla salina y carrizo
 const laguna = crearLaguna({ escena, Eje3D, W, cotaTerrenoUTM });
 // Arquetas de fibra óptica del listado (las únicas que se dibujan; ver scripts/importar-arquetas.py)
@@ -4479,7 +4488,7 @@ window.__env = {
   camara, controles, escena, render, renderEtq, Eje3D, MdtCorredor, aplicarTema,
   irAPk, setModoVista, teselasCargadas, bloquesTerreno, terrenoListo, flota, dibujarPerfil, fotograma,
   CENTROS_TRACCION_CORREDOR, W, Catenaria, mantenimiento, activarMantenimiento, inspeccion, activarInspeccion, energia, activarEnergia, soldadura, activarSoldadura,
-  cotaTerrenoUTM, caminosPorKm, PASOS_SUP,
+  cotaTerrenoUTM, caminosPorKm, vialesPorKm, trafico, PASOS_SUP,
   avanzar: (dt = 0.06) => fotograma(tPrev + dt * 1000),
 };
 </script>

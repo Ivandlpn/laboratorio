@@ -16,9 +16,10 @@
 //   bajo viendo los haces).
 
 import * as THREE from 'three';
-import { trazarVial } from './viales.js';
+import { suavizarPerfil } from './viales.js';
 import { crearAudioObras } from './audio-obras.js';
 import { crearPolvo } from './pbr-maquinas.js';
+import { crearVehiculo, rodar } from './vehiculos.js';
 
 const ESP = 0.6;                 // espaciado de traviesas (rejilla global de PK)
 const Z_TRAV = -0.16;            // cara superior de la traviesa respecto a la cabeza de carril
@@ -188,23 +189,12 @@ export function crearInspeccion({ escena, Eje3D, W, cotaTerrenoUTM }) {
   // ---- Coche de apoyo (4x4 blanco) ----
   function crearCoche() {
     const c = new THREE.Group();
-    c.add(caja(4.7, 0.75, 1.86, M.blanco, 0, 0.75, 0));
-    // Habitáculo: techo, montantes y cristales tintados (se ve al conductor por la ventanilla)
-    c.add(caja(2.5, 0.09, 1.76, M.blanco, -0.2, 1.8, 0), caja(2.5, 0.08, 1.8, M.blanco, -0.2, 1.16, 0));
-    for (const x of [1.0, -0.2, -1.4]) for (const z of [-0.85, 0.85]) c.add(caja(0.09, 0.6, 0.07, M.blanco, x, 1.48, z));
-    const vid = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.56, 1.72), M.vidrioCoche); vid.position.set(-0.2, 1.48, 0); vid.renderOrder = 2; c.add(vid);
-    for (const z of [-0.42, 0.42]) c.add(caja(0.5, 0.2, 0.48, M.asiento, -0.35, 0.68, z), caja(0.1, 0.75, 0.46, M.asiento, -0.62, 1.1, z));
-    c.add(cil(0.17, 0.03, M.llanta, 0.45, 1.12, -0.42, 'x', 16));   // volante
-    c.add(caja(1.4, 0.05, 1.7, M.llanta, -0.2, 1.86, 0));
-    const ruedas = [];
-    for (const x of [1.45, -1.45]) for (const z of [-0.82, 0.82]) {
-      const r = new THREE.Group(); r.add(cil(0.38, 0.27, M.neumatico, 0, 0, 0, 'z', 18), cil(0.24, 0.28, M.llanta, 0, 0, 0, 'z', 12));
-      r.position.set(x, 0.38, z); c.add(r); ruedas.push(r);
-    }
-    for (const z of [-0.65, 0.65]) { c.add(caja(0.04, 0.12, 0.3, M.faro, 2.36, 0.88, z)); c.add(caja(0.04, 0.16, 0.12, M.piloto, -2.36, 0.95, z * 1.2)); }
-    // Logotipo de Ineco en las puertas y en el capó (sin rotativo en el techo)
-    for (const z of [-1, 1]) { const l = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.25), matLogoCoche); l.position.set(-0.15, 0.82, z * 0.935); l.rotation.y = z > 0 ? 0 : Math.PI; c.add(l); }
-    const lc = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.2), matLogoCoche); lc.position.set(1.75, 1.126, 0); lc.rotation.set(-Math.PI / 2, 0, Math.PI / 2); c.add(lc);
+    // Carrocería de js/vehiculos.js (adelante = +Z), girada al +X de esta escena
+    const base = crearVehiculo('servicio');
+    base.rotation.y = Math.PI / 2;
+    c.add(base);
+    // Logotipo de Ineco en las puertas
+    for (const z of [-1, 1]) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.2), matLogoCoche); l.position.set(-0.03, 1.0, z * 0.965); l.rotation.y = z > 0 ? 0 : Math.PI; c.add(l); }
     const faros = [];
     for (const z of [-0.65, 0.65]) {
       const f = new THREE.SpotLight('#fff4dc', 0, 48, 0.4, 0.4, 1.3);
@@ -213,8 +203,8 @@ export function crearInspeccion({ escena, Eje3D, W, cotaTerrenoUTM }) {
       c.add(f, o); faros.push(f);
     }
     const pilotosLuz = new THREE.PointLight('#ff2020', 0.6, 4, 2); pilotosLuz.position.set(-2.5, 0.95, 0); c.add(pilotosLuz);
-    c.traverse((o) => { if (o.isMesh) o.userData = { capa: 'Inspección de superestructura', nombre: 'Vehículo de apoyo 4x4', info: 'Todoterreno blanco de apoyo a la patrulla: avanza por el camino de servicio a 3-5 km/h a la altura del grupo con los faros encendidos.' }; });
-    return { obj: c, ruedas, faros };
+    c.traverse((o) => { if (o.isMesh) o.userData = { R: o.userData.R, capa: 'Inspección de superestructura', nombre: 'Vehículo de apoyo 4x4', info: 'Todoterreno blanco de apoyo a la patrulla: avanza por el camino de servicio a 3-5 km/h a la altura del grupo con los faros encendidos.' }; });
+    return { obj: c, base, faros };
   }
 
   // ---- Estado ----
@@ -253,7 +243,10 @@ export function crearInspeccion({ escena, Eje3D, W, cotaTerrenoUTM }) {
     let n = 0;
     const ejeC = [];
     for (let p = pkA; p <= pkB; p += 2.5) { const q = enVia(p, 0, sit.latCamino); ejeC.push([q.E, q.N]); }
-    const rasante = trazarVial(ejeC, 3.4, cotaTerrenoUTM);
+    // Rasante suave por encima de lo que asoma el terreno en todo el ancho
+    const sC = ejeC.map((_, i) => i * 2.5), zC = ejeC.map((_, i) => Math.max(...[-1.7, 0, 1.7].map((d) => { const q = enVia(pkA + i * 2.5, 0, sit.latCamino + d); return cotaTerrenoUTM(q.E, q.N); })));
+    const zS = suavizarPerfil(sC, zC, 30), falta = zS.map((_, i) => { let m = 0; for (let j = Math.max(0, i - 5); j <= Math.min(zS.length - 1, i + 5); j++) m = Math.max(m, Math.min(1, zC[j] - zS[j])); return m; });
+    const sube = suavizarPerfil(sC, falta, 12), rasante = zS.map((z, i) => ({ Z: z + Math.max(0, sube[i]) }));
     sit.cotaCamino = (p) => { const u = Math.max(0, Math.min(ejeC.length - 1.001, (p - pkA) / 2.5)), i = Math.floor(u); return rasante[i].Z + (rasante[i + 1].Z - rasante[i].Z) * (u - i); };
     for (let p = pkA; p <= pkB; p += 2.5) {
       for (const d of [-1.7, 1.7]) {
@@ -274,7 +267,7 @@ export function crearInspeccion({ escena, Eje3D, W, cotaTerrenoUTM }) {
     sit.coche = crearCoche();
     sit.coche.pk = pk - 8; sit.coche.vel = 0;
     grupo.add(sit.coche.obj);
-    // El conductor, sentado al volante (se le ve por la ventanilla)
+    // El conductor va al volante, detrás de los cristales tintados: no se dibuja
     const cond = sit.agentes.find((g) => g.def.conductor);
     if (cond) {
       grupo.remove(cond.raiz);
@@ -284,6 +277,7 @@ export function crearInspeccion({ escena, Eje3D, W, cotaTerrenoUTM }) {
       for (const pi of [cond.pI, cond.pD]) { pi.cad.rotation.z = Math.PI / 2; pi.rod.rotation.z = -Math.PI / 2; pi.tob.rotation.z = 0; }
       cond.tronco.rotation.z = 0.12;
       for (const b of [cond.bI, cond.bD]) { b.hombro.rotation.z = 1.05; b.codo.rotation.z = 0.55; }
+      cond.raiz.visible = false;
       cond.lampara.visible = false; cond.lampara.userData.luz.intensity = 0;
       cond.estado = 'Drive';
     }
@@ -303,7 +297,7 @@ export function crearInspeccion({ escena, Eje3D, W, cotaTerrenoUTM }) {
   function desmontar() {
     sit?.motor?.parar();
     audio.viento(0);
-    for (const c of [...grupo.children]) { grupo.remove(c); c.traverse?.((o) => { if (o.isMesh || o.isPoints) o.geometry?.dispose?.(); }); }
+    for (const c of [...grupo.children]) { grupo.remove(c); c.traverse?.((o) => { if ((o.isMesh || o.isPoints) && !o.geometry?.userData.compartida) o.geometry?.dispose?.(); }); }
     sit = null;
     grupo.visible = false;
     estado.activo = false;
@@ -529,7 +523,7 @@ export function crearInspeccion({ escena, Eje3D, W, cotaTerrenoUTM }) {
     const a = aLocal(pc), b = aLocal(pc2);
     co.obj.position.copy(a);
     co.obj.rotation.set(0, Math.atan2(-(b.z - a.z), b.x - a.x), Math.atan2(b.y - a.y, Math.hypot(b.x - a.x, b.z - a.z)));
-    for (const r of co.ruedas) r.rotation.z -= co.vel * dt / 0.38;
+    rodar(co.base, co.vel * dt);
     for (const f of co.faros) f.intensity = noche ? 70 : 0;
     sit.motor.colocar(co.obj.getWorldPosition(_w)).set({ nivel: 0.55, rpm: 750 + co.vel * 700 });
   }
