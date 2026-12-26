@@ -1,6 +1,27 @@
 {
-  "actualizado": "2026-12-25T21:28:53.060Z",
+  "actualizado": "2026-12-26T10:59:15.721Z",
   "noticias": [
+    {
+      "titulo": "Cercanías Corredor del Henares: Adif adjudica más trenes Civis y dos nuevas estaciones",
+      "medio": "www.moncloa.com",
+      "enlace": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPdDZNc3BBZllVOUNsa1pSbkZELVdZNnRNZzAxb0JGTFVVRWFJeXA5MWRzZ1o2eFRPZGZvVndmak5CcWhRVU1sMzRxc0FkLWdmdE9lVkpiNVVuajJxSnlvSTgwTHBzRGk0ZjlVdFJOQkZDWDlsNlZySWp1UUR5UnJBSWxHLTRuY0ZfQWtoX3RoM2E?oc=5",
+      "fecha": "2026-12-26T10:50:40.000Z",
+      "tema": "adif"
+    },
+    {
+      "titulo": "Ferrol ya tiene la vía puesta en los 5,5 kilómetros de túnel hasta su puerto exterior: ahora la montan en u...",
+      "medio": "OkDiario",
+      "enlace": "https://news.google.com/rss/articles/CBMikwFBVV95cUxOYlU5M3duSmdJUE9fZlVUcU5HVDhQYmV1eEJlOGZOWGpjR1lWSFN5c3NBR29LNnRiR3JUeE9kd3VtYk5RbjNFd1hWekQ2S25aRnBnUm9YYWM5QlBEbUdGMHZqdFkxZkg0Z211THphRlFQb09jWlZYNzR0WDlzZEx5cENWcWFMUlk3cWFnQVQ2YzlXeknSAZgBQVVfeXFMTW5ndjFBSW5tYi1SM090ZXoyZ2J6bDJiaHhJbjRpWHg5c1lDWkRUcFZJRndEUDlRdjFRT3pFRThwbGpBVm4ycWhSdWpqaXJwT05WcjRLNW1PUDBERzZHYmUyejNIYVR1U1BMRUVsLWVaMGgzMzJ1RWxSNUN6NjF3SFdLM1ZaS2o3VTJBcTAtajM3NlA5Sm5WSWE?oc=5",
+      "fecha": "2026-12-26T08:32:00.000Z",
+      "tema": "zona"
+    },
+    {
+      "titulo": "Fotos: así están las obras de la Variante de Loja para el AVE de Granada en diciembre de 2026",
+      "medio": "Granada Hoy",
+      "enlace": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNd1JqXzhTWnd6VHRwczR1X25XR2dIbVd5eWJUVWxnU3FJRHNrUUJCZ0p2WWg3ZVRqd3B6aExjVFhPX3dBNlF5RkZESVhJZE1vcXk0SFBrRW5RdGU3N2g3Nk5ZcFF2VklyWVNaWVpkSHh4S0lpZkpoNFZQb0Jld251THd2M3hvZUFSU3gzbG9FZndPM1RsVkNZTEtqR1NqUWJRUF8yV3RPdmvSAa4BQVVfeXFMTWlsWUFKNmZ1c2lJcGprbnhhU1d2WXkyMW5VeU12UVZPc1N0Z2xuN04xVXluYk5DQWhvbVJ1WXktcWQwYVZ4N1JRcEktS3JqY3cxLUl5Nmpuek1Cd0E1VWs3RDkwMkswMEZ1R2RVaWc2OXJycGdwMU9VMWQyeGcxRl9JT003VWJEYkZRVTZRRV9tMDFxajN3ZXFaREhUdGhyZEZKaDB2MzdWYWcxaEN3?oc=5",
+      "fecha": "2026-12-26T06:01:19.000Z",
+      "tema": "zona"
+    },
     {
       "titulo": "Tres Cantos Norte ya tiene contrato de obras, pero no fecha para el tren",
       "medio": "Aquí Madrid",
@@ -30,10 +51,10 @@
       "tema": "adif"
     },
     {
-      "titulo": "Cercanías C-5: 90 millones para mejorar sus túneles con nuevas salidas de emergencia",
-      "medio": "es por madrid",
-      "enlace": "https://news.google.com/rss/articles/CBMihAFBVV95cUxQd3VqNVVMZlo0dzdaZ3ZBY0U4REE3c2pZMmZmdEdfNzhzV295LUJzZVI1UV9JT3hIQnNwbU0zUS1DUTlhd2NkcXR1ZzVCdXhIWEFXd3VFMEx6dmt3QWw2VXNZMXVLZC16RTVJaWRvS1FsbWNTbWw2UXUtWUwwZkR2U3puc1c?oc=5",
-      "fecha": "2026-12-25T07:00:00.000Z",
+      "titulo": "35 ascensores fuera de servicio en las estaciones de Rodalies",
+      "medio": "El Món",
+      "enlace": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxOVng4QjlYZkVWVGVjcTUzWUh2SjJxMXZfRUJlVDJWc0tXY1NDRmtDLUpEbDVCbUhSNDRJQ0E0YmV6bDUycjFXZ2N1alZQaDJMaUczYlQ5YTBRWG1lNU9jaUMtdVJWanhweUQ0OWl4QkxkRjlob1ZNdFlhMkVrbkpYVUVic00yRlRYZEpEcHEzLUNIOW9JOS1VbHIydE85dWN5bUIxblp0YWRkRWRiUUFFXy04bHpkQktNSTVtU1psMXJQWGxXc1V5cmNXWDVmY2g1UzhXLXFsVk5EOXFr?oc=5",
+      "fecha": "2026-12-25T09:08:21.000Z",
       "tema": "zona"
     },
     {
@@ -42,20 +63,6 @@
       "enlace": "https://news.google.com/rss/articles/CBMi_gFBVV95cUxPZjQ0c3ZvZmNHMEtnaEU4Tjl2RFlpZ2hRM1RGQmhOOEpITTVYamxkamctM1J4MHV2VXk1RHBUeU1zZ0pjNTZjOVJXWXZZUWVpUzE4MWpESXo0VmFLNmxlQmtfXzB1VVNjSmRSZkROc3dNOGdnS3U4VDNhUHBScV8zQmQ4am5JT2s4WXdrQjJtaHg0akdJeDFVM1FOWkRrT05YX3VkNGY0V2VxT2s1MEViMHBzUEd4QmJVaTBHNkpDU1gyalVwWk9yWnVaZFVXYWpVeGpRT3VFVXNTdXk4QmI2WHdBSmtRUlpGMUVyeUZGTF9ZdUFRNFI2QURXZmNXUQ?oc=5",
       "fecha": "2026-12-24T23:20:20.000Z",
       "tema": "adif"
-    },
-    {
-      "titulo": "Tres accidentes y 116 muertos: 2026, el año que descarriló la alta velocidad y se llevó por delante a Óscar Puente",
-      "medio": "El Español",
-      "enlace": "https://news.google.com/rss/articles/CBMi9wFBVV95cUxQYlpxbkl0VkhpeGlsM21aTWM0b2dzOFVEVDZ6THE2WG84dHFpNldzLThYMHJOVmY1VHBPZV9rblF1OXNFRkxGT0hKNGpjSjdqbVFGR2tONzhWVlVzZ1hkZ0d0XzV0X0l4UFNVdUZCSmE3UDZyV2FwT1VkdlJrTVllTHE0UEFXNGdETklCZC1SVlNFaWw2NWM1cS1oMHdhb2hRcm9IaVFJN2dieU9rMGFsZlVvWHdFa3FmQXhNTlctblpDbWZ0RUEyMFc2Si1jS0hhaDdHb3duM0JpbWI2VzZCeHUtV0xFdXd4ZW5yeUpzYjc0Ny01aW5F0gH8AUFVX3lxTE8zYnVnRFVCZS1qb3ZpTTFLTFhPWHFwX1ZRTFl1RHg4UG9lVFVwaFRJaHNQVjYzejQzNTJHbzhGMHFfbkx3cUNpcDh6Y1p6MTJhYno2OFhSczNjUXJCZ1lJYnBJYlJXRFpuQm0tMURmTmZ1MVROYkZHdnMyb2p3ZWU5OU9SWi1YdGszVklvRWlBY2gwaHJuSHRmTEZYX0cyNHRFbHMzRGFQQ0xWSl9HSG1VQm5mMFZHZVFLTUlBSHh6R2lMalZvenlhck9zTURkdWpjeTg3TzJmSUV3NXYxRFRNclFBeExzTGVBVnJlNkxiLTlsdnk4dlpFRHk3bw?oc=5",
-      "fecha": "2026-12-24T19:53:00.000Z",
-      "tema": "zona"
-    },
-    {
-      "titulo": "Retrasos de Cercanías en Nochebuena: cancelaciones en Cantabria, Valencia y el tren a Madrid",
-      "medio": "Qué.es",
-      "enlace": "https://news.google.com/rss/articles/CBMif0FVX3lxTFB1VjNTVVNPY2lLY1kzUnBHR1c4dWNPR1FJNUx5R0Z1RWpWdVlleThvbE5MU3dQT0JjNmhVTmxEZWoyQ3dwbnpiZFhya25BTjVJUmdTdW5NLVZ1VGpuSGY5c0o1R05GMDR6aDRSTk05QVFsU1FLWjBWa3JONDIzMm8?oc=5",
-      "fecha": "2026-12-24T19:20:22.000Z",
-      "tema": "zona"
     },
     {
       "titulo": "CCOO solicita el abono de los incrementos salariales de 2026 y 2027 a las Direcciones de Adif, Adif AV, Grupo Renfe y Logirail",
@@ -84,13 +91,6 @@
       "enlace": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPOHFfTXQxWHMtakxubU9GUm85WmQwZ0c2VlhULTQwNm5ZOW82SVBwVlAxYk14QTdXanh0Qm1PMWJwMnFWSmxzVEZNVVllZ0pJWUZXQ0hUaDB3aWRHbUNlS1hnVE1NTUtJTDFfS2hCY1ZiVG5wenotMGo2RU1CdTRlNjdrN1M1WXczS0NSX0d6N1o0T2xNa25rOTE2VmtnQnVKTzJQOVNlN3ZVYmxZd2k5MVMzaU5SeDVaNEZ3M1EyOGnSAcYBQVVfeXFMUFAxclpvaFRGb3R1YW82dkdZRjdWd3QwX3lodlNxRDAzS2NRNnpWUVBFWFZPRUtBTXBKU18xVGtTcDVaelJjSkZpM3RERF9FWnlSWWEtQUZhdnp0OWpzS2dfU0g4Q2IwYnAwdmJfUm9oNUZuSERsSjVZU21KWHRKem5YZmhrV2xFelFjb3VQVGZJWVpiTmhfUW1jdDc5dzgwSHV5cTVlQTE0dEtFS21oVmNmWkFubms3Qnp6bVNqbnNuTGFlVnJ3?oc=5",
       "fecha": "2026-12-24T06:03:20.000Z",
       "tema": "ineco"
-    },
-    {
-      "titulo": "Adif revoluciona su estructura de operaciones y explotación con 36 cambios tras el accidente de Urda",
-      "medio": "El Economista",
-      "enlace": "https://news.google.com/rss/articles/CBMiiAJBVV95cUxNdFJkYkNCYXNqbXdRb2NmQzZtYjh4WUFHdnBySmNMTm5YLU1NRTl3cEtXMEV5YmxnTl9LNzZ5cFFIMVBmeU9YdlJjSl9kZTE4MW5zT0lLUTFTcThEVTh2QTRiRmFJcGdtLVlCbTlqVGRTc1kyMHdXVTU4YWdGdUxxc3EtVnk3NjFJVDEtVDIxcXVnX1RmRUxOcDltakdGUjdhb2M3cVdIRVNfWU9fblMweFU0TlY4R1o3NTlpZnlQNXpZYTUyWUtxbTY2VEV3WWZzQ0REUVBaZmdfQ1Z4ZVJ6YlNOd0ZPbFd3LUpIRzdfWFVfcWJUZ21OdjJrbmljSzBpaVZ4ejd6bkTSAfMBQVVfeXFMTk1rRndoUTRmcTdwaEtLQWExUUtZZjZiMEwzbVZsaFJjeGZmZ1FFSXN0TU5yZWcxVEwyOWhxUmNsYzFHSzd3ZVZRNkc4NjhHVlBUd2YtUnBzMmVmR1pCeGRtUVRnb2JpTlBHdXVYOHhlczRWOWRsTHBhZGEwVzJqSkE3dFlKR1FxbWRWcFRYV1NJS2p2WXdEak0wbVNBUTNfY1ZtRUc4NW9jVHozMW83UXhwMkdCS2hvQXdqd3hVVVdva1dCb2U3bFVxSmtCWk5YaWZVNFZrQXYwQk85YjJfYktNbTlnejlDeG1hd0tmVXBrNlZJ?oc=5",
-      "fecha": "2026-12-24T05:00:07.000Z",
-      "tema": "adif"
     },
     {
       "titulo": "El talento de la nueva generación de ingenieros, reconocido por Ineco en la UPM",
