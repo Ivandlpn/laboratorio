@@ -1,12 +1,47 @@
 {
-  "actualizado": "2026-12-26T10:59:15.721Z",
+  "actualizado": "2026-12-27T11:10:53.818Z",
   "noticias": [
     {
+      "titulo": "Las obras de la futura Estación Central de Alicante, vistas desde dentro: así avanzan tras llegar a su ecuador",
+      "medio": "Información",
+      "enlace": "https://news.google.com/rss/articles/CBMiogFBVV95cUxQUm5wMDhWRW5KWWU4NXBCYnJyQ0FzUFprNXdQNkJzQU5samVwaHBnaktoMG9fQnZMOUNCNzBXTzZ0cjR5bmFmZjVrRTlTSTM3aGtYS0RfR29BVXRhTzRxVXVDY2p3Q3AyeUtQcjF3SmNEUDY0a0J3R2ZobkptYkNJbzJlTzBfejJPTWRCRVpHUXEySGlJbGlDYkxyX0hEdkx4NVHSAacBQVVfeXFMUFN4N1dVamxGYlV1WmliTS1WU0RCb0tsc2pWOEZYY2dyZzNldmlMUU11MFg0cVVocUIyTnBnSHZxcmVGY3Z6Nk44bDE3NmFtd3UyV3g3QV9xcnk0aVpWWDJmbEdBaUVzSTJ0ellONGRkeHhMUmtjMDNINWJEYUgyMHBGREozb2VKeEZpYTFVb1hTOFAzamtyRmtUbk83U2dYR1ZmZENRZHc?oc=5",
+      "fecha": "2026-12-27T05:00:48.000Z",
+      "tema": "zona"
+    },
+    {
+      "titulo": "ADIF adjudica por 7,5 millones el mantenimiento de los sistemas de seguridad del AVE en Málaga",
+      "medio": "La Opinión de Málaga",
+      "enlace": "https://news.google.com/rss/articles/CBMilwFBVV95cUxPNGdSLWhER0NheG5qdTJ5RHVVZVQ0VU5hWTNaRF9jajFqVjVRT0Uydmd6ZXhCVDdWUFFEWlJxc3pTTU5jN0tFakExNzRfa2pFcGRBRHJDUVY5VHlyRGtTdGlMVXc5YUE1VldVa2tfM25mM1UyWTd6WG9MUWNFb0tLWDA4VDdEWkFtQVBIZ0hqNF9YcjFfZGFZ0gGcAUFVX3lxTFAzVDMtWDk3SUdUUVlQRl9xOWNkRkk5UWRUMGpxUFhPRWc3RHgybHc0djZMMm1CT0lINXB2V3dLc0hScWl3bGYxcjlBQW11NTZJNFUwSXdETFRCajVOaGh3S2xpSUtlUDRpZ0dfeDJ6NWhEMWtGVE9SVWhlSWpxd01oZW05UmtqT1BwNF9jX1dkaDdTb0wtalZrOE1zaw?oc=5",
+      "fecha": "2026-12-26T18:06:03.000Z",
+      "tema": "adif"
+    },
+    {
+      "titulo": "Cortadas la R14, R15, R16 y R17 de Rodalies entre Altafulla-Tamarit y Sant Vicenç por un incendio",
+      "medio": "20 Minutos",
+      "enlace": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxOWDVsVndhckd6RlZyZjZxWGZPdTVNNHFmZ25TcjZEdl9wcDE4dW9CeDdHQTFiWEYwcE85YkNSbmlHbFhqRXhoNDRmbHN2N3lxMHNQQl92RkZpUDdtZHJrV0t2bTcxR2pWOXZmYTU2TWtlN05uZG5vcWpNUEw1N1pwb2xSV3J5RjYtbDJQZzFzSW5HcnNLZ2tJLS1CcGJRNFJYSmllZWdSQ2RFQ045U0d2ZGxyQnItdTIxeUFfNE9kMG9sYkppYm1uSlV4SWd0cGVNSUVhYUJ5VmRfclhj?oc=5",
+      "fecha": "2026-12-26T14:35:24.000Z",
+      "tema": "zona"
+    },
+    {
       "titulo": "Cercanías Corredor del Henares: Adif adjudica más trenes Civis y dos nuevas estaciones",
-      "medio": "www.moncloa.com",
+      "medio": "MONCLOA.COM",
       "enlace": "https://news.google.com/rss/articles/CBMikAFBVV95cUxPdDZNc3BBZllVOUNsa1pSbkZELVdZNnRNZzAxb0JGTFVVRWFJeXA5MWRzZ1o2eFRPZGZvVndmak5CcWhRVU1sMzRxc0FkLWdmdE9lVkpiNVVuajJxSnlvSTgwTHBzRGk0ZjlVdFJOQkZDWDlsNlZySWp1UUR5UnJBSWxHLTRuY0ZfQWtoX3RoM2E?oc=5",
       "fecha": "2026-12-26T10:50:40.000Z",
       "tema": "adif"
+    },
+    {
+      "titulo": "Los gremios ferroviarios acordaron una mejora salarial con subas escalonadas y pagos extraordinarios",
+      "medio": "DeGremiales.com",
+      "enlace": "https://news.google.com/rss/articles/CBMizgFBVV95cUxQbk1OVXZCZ0FIZ19aVlEya2loUy02ZkdOM0c0UXVlRVNZMUh2U2F5RXMxRDBJSU1PcVh6cTNsdzA2MjRuSlZFazF0ZTFLSzFnaFhHWGxDN2lUakwzWW10YV9INjB5Nk4xS0tlLTlOUnF3Z3ZkSjE5OW96TWZWdHRGaTNfUVh6MW0tV1AxbG9QMy1VLUtLTERKdy1adGNKVjVieXl0aTJBOHFxSUFTbmNqX3IyejRtbGp1NTdyak5hSHZWbTJCckw4Y2Q3TjRXdw?oc=5",
+      "fecha": "2026-12-26T10:26:12.000Z",
+      "tema": "zona"
+    },
+    {
+      "titulo": "Así será la nueva estación de Cercanías de Tres Cantos Norte",
+      "medio": "Madrid365",
+      "enlace": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxPSFkwTmdMamtzM3otaHJfaGFicVBGZzBkTUluRVZIT1B0OU9IdGtidzJOVzVrUV9yT0o3OW5RdFMxRUtVTmcwUjJuZGY5TTFhb1ZJNGVDanpzbEc4Z1lNZ0Y0VmJtVVJUYjFDUktSS1dpRjdQZFAxZXhVdXYzOVFrZDlnMzJMeXhQdGFRbXlHRzlVdlRFaHBqZ0h6S3oweFlkNmN2UFp2emgxUdIBrwFBVV95cUxQX2ppMGp3N2tDT29aQUltVGd4NmQyYkRVTmtTaThkczA4bEVpZFVpMnBoTXpERDlnaDV4RUZSbjhiTnRWbVhJdl9teWZJWHAxSUZXNEZpaWV1NGN0UTRHOFRad01uOGtGczFDdjVyT3dHRzVoMjktMWVraGl5RnB6LUoxQ0dhRTdUbVJqUWhfbWgwaGY2MUJoQmZlQ21QdUEtQ3RWU05vb0FvcFlobFZj?oc=5",
+      "fecha": "2026-12-26T09:00:45.000Z",
+      "tema": "zona"
     },
     {
       "titulo": "Ferrol ya tiene la vía puesta en los 5,5 kilómetros de túnel hasta su puerto exterior: ahora la montan en u...",
@@ -23,39 +58,11 @@
       "tema": "zona"
     },
     {
-      "titulo": "Tres Cantos Norte ya tiene contrato de obras, pero no fecha para el tren",
-      "medio": "Aquí Madrid",
-      "enlace": "https://news.google.com/rss/articles/CBMidEFVX3lxTFBWRlF3a01QNzF4dW14T09ESzkteUlyVExTS0dIYkY2MGtOTmNZX0x5Yk9GQnVUS2tRdEExYXhIVnRRbkFMeDZWaXBJcnZfX1p6YzY3WElXWVE4bmllMlJCWkp3LXVpM1NnQUQ5cUpsT09HZFlK?oc=5",
-      "fecha": "2026-12-25T17:45:00.000Z",
-      "tema": "zona"
-    },
-    {
-      "titulo": "A la venta los abonos de Renfe para viajar entre Cuenca, Madrid, Valencia, Albacete y Requena en 2027",
-      "medio": "Voces de Cuenca",
-      "enlace": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxOT3dxdllKWVZwZnBDMFNSSXFBWk9tOHdXb2I5bDc1MkU4azhRajdjTWhzTHV2QWc4N09ucXRjZHJveUZvSVcyVTNGOUIzRkh6MnFmbmFhY29aWjNIaDR4ek5ubVVkdVhVaFN2NkVTdm50YjVBVEFQWWVMN2k4RUZicUxyN3d5YVpSRC1ybHZXcXN3TnFHR0p1UmhkRHkzMEpidldOWDFUSDI1VU4yTGhETVJqeWlYTGNVbkF4U0J2b2g1M0FMXzFpWHI5cHVjcEJ2anc?oc=5",
-      "fecha": "2026-12-25T16:47:44.000Z",
-      "tema": "zona"
-    },
-    {
-      "titulo": "Más trenes Civis y dos nuevas estaciones: así cambiará Cercanías en el Corredor del Henares",
-      "medio": "Gacetín Madrid",
-      "enlace": "https://news.google.com/rss/articles/CBMinAFBVV95cUxOVTc0R2dkT0RVYzdQelhGUldBVE42cGdSM2Zwdi1JMnRxc0tGTklnc0RxN3pOWUlfOTZkMzBGSVpDWjVwUWhtQW1BZkFSMExpYUpIR3J5aThDODBPSUJrMkZLVUtQN2QzTnpFMy1ZMENrNEgxVGRlT21HMmgxSmVIYVRzcF9Sbzk1TndSMTVXMnBNTC1HZmNzTU5tZkI?oc=5",
-      "fecha": "2026-12-25T12:12:44.000Z",
-      "tema": "zona"
-    },
-    {
       "titulo": "Adif anuncia la rehabilitación de la cubierta de la sala hipóstila de Atocha",
       "medio": "Gacetín Madrid",
       "enlace": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxQc01hVnhPcW92M1loelNwLTBfVHJZTG14Ukl4R0lPWThlcjNTQmYtZEh5REZFMElGYVVHMFV1YU94S2RKWnJNVzZVM3Z5Q3hrYXFlVk1pbUh4SjdHU1NLZHR3QWJ2NTJZdDBvZUpUZmZEOU12RWNrTlVJNFlTTTdLSnNFNVlJNWNRQ3ZV?oc=5",
       "fecha": "2026-12-25T09:33:27.000Z",
       "tema": "adif"
-    },
-    {
-      "titulo": "35 ascensores fuera de servicio en las estaciones de Rodalies",
-      "medio": "El Món",
-      "enlace": "https://news.google.com/rss/articles/CBMi3AFBVV95cUxOVng4QjlYZkVWVGVjcTUzWUh2SjJxMXZfRUJlVDJWc0tXY1NDRmtDLUpEbDVCbUhSNDRJQ0E0YmV6bDUycjFXZ2N1alZQaDJMaUczYlQ5YTBRWG1lNU9jaUMtdVJWanhweUQ0OWl4QkxkRjlob1ZNdFlhMkVrbkpYVUVic00yRlRYZEpEcHEzLUNIOW9JOS1VbHIydE85dWN5bUIxblp0YWRkRWRiUUFFXy04bHpkQktNSTVtU1psMXJQWGxXc1V5cmNXWDVmY2g1UzhXLXFsVk5EOXFr?oc=5",
-      "fecha": "2026-12-25T09:08:21.000Z",
-      "tema": "zona"
     },
     {
       "titulo": "Adif adjudica por casi 29 millones de euros la construcción en Níjar de una base de mantenimiento del AVE Murcia-Almería",
@@ -72,25 +79,18 @@
       "tema": "adif"
     },
     {
-      "titulo": "Adif recuerda a las víctimas de los accidentes en su felicitación navideña tras un año \"especialmente doloroso\"",
-      "medio": "20 Minutos",
-      "enlace": "https://news.google.com/rss/articles/CBMi5AFBVV95cUxPWnFOOERMWEQ4elduSVQ4cDhzbDRQMkdJZzBWZ3I1ZjcxLVc5LWNTMGE3VGtZUW11SVBsaDliWmpNanVIdkVocTR3bTdZRWpITlA5c3FobGxDR0JpNXNGMTJFTElRcDdxYzVuTHg0Yl9VYk9CRmFEZG1FZWNwYlNmZmpzbjR3N1EtZUpzWEdvVzA4aWRhZkw4cXMyZTJYMDkzWUpSdkZFSXZxcUl3QnBXMzVJNW9FV0thUUd1dXpNMkpvV1lzdzB2SWtfTkU1cDNfNzhNaW0wUzlRU0FXX21QUjNpVljSAeoBQVVfeXFMT2lqRjJ6SzUzSWtjcm42andZVG41SUZFRHpwU3V3NGhnOVExU3VPU0NPb01JS1FqZUFJdmt5bjBtUHZhNTFsUHJOTWF2cVNBWWpRb0pldklpZ2VrLUs2R1E1eUpGb2JRU3E2RVQtTy1VWjJiREVHbzJGaW1JUi00M29tT2ItMTEtUXViMWpLRG5DNkxaQlMxcm0ySlNudkswNTNsUzFjeERia0ppYWx6eWNDWlJMTDBXaDJabzQ4a0N2cHFYd1RzaGtESWNsZnpJNDJVZUdnamR5LXVESmR5NTI3TWlOQ0VfMXJn?oc=5",
-      "fecha": "2026-12-24T10:26:24.000Z",
-      "tema": "adif"
-    },
-    {
-      "titulo": "Adif destina 90 millones a mejorar la seguridad de los túneles C-5",
-      "medio": "Madrid Actual",
-      "enlace": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNQkdlclcwMkdHc3V4NjJQcXZCU3loMW1LTTJxc0pkWHBrTTItanZHbVZGSlVMMVpweUhRU0FQLUpMYTJEdXR0UkVxTkMtT2lzZlphcEYzS19aYlZUUzlfMFBWRU1HOXViaVBaclFfWHNkSU1MTjRoNVRDX2dvSTQwY1NXVFMzVHVJV3hWV1BOT2E1eDRTUzk4dEY3S0dPNUxyRXlSNmlIV1FfVjR5VnI2REx4Zk4wMTZVRnhJWE1R?oc=5",
-      "fecha": "2026-12-24T09:03:53.000Z",
-      "tema": "adif"
-    },
-    {
       "titulo": "Los ingenieros denuncian al Gobierno por el dedazo a Ineco en el proyecto para conectar el metro y el Cercanías en Sevilla",
       "medio": "ABC",
       "enlace": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxPOHFfTXQxWHMtakxubU9GUm85WmQwZ0c2VlhULTQwNm5ZOW82SVBwVlAxYk14QTdXanh0Qm1PMWJwMnFWSmxzVEZNVVllZ0pJWUZXQ0hUaDB3aWRHbUNlS1hnVE1NTUtJTDFfS2hCY1ZiVG5wenotMGo2RU1CdTRlNjdrN1M1WXczS0NSX0d6N1o0T2xNa25rOTE2VmtnQnVKTzJQOVNlN3ZVYmxZd2k5MVMzaU5SeDVaNEZ3M1EyOGnSAcYBQVVfeXFMUFAxclpvaFRGb3R1YW82dkdZRjdWd3QwX3lodlNxRDAzS2NRNnpWUVBFWFZPRUtBTXBKU18xVGtTcDVaelJjSkZpM3RERF9FWnlSWWEtQUZhdnp0OWpzS2dfU0g4Q2IwYnAwdmJfUm9oNUZuSERsSjVZU21KWHRKem5YZmhrV2xFelFjb3VQVGZJWVpiTmhfUW1jdDc5dzgwSHV5cTVlQTE0dEtFS21oVmNmWkFubms3Qnp6bVNqbnNuTGFlVnJ3?oc=5",
       "fecha": "2026-12-24T06:03:20.000Z",
       "tema": "ineco"
+    },
+    {
+      "titulo": "Adif adjudica por 28,97 millones la base de mantenimiento de la LAV Murcia-Almería en Níjar",
+      "medio": "lareferencia.net",
+      "enlace": "https://news.google.com/rss/articles/CBMi0wFBVV95cUxQWmhoUVZNNlJJX1lYYU94Wjk1LS13MkNEd1JwV2lJbTQ5NTJVQ2JBaXZYSzBqeEpCN1RoWURNbk5xN1docVB4Ui1BNlowSHU5bElPenN4cXhNWDdkTlNyb1FmWW16c3V2VWpqMEF0WnJ2TVk0dkxmSkhNMzY3eUdNS01qZDZXbmM3RHFWZXBwbDQzUXFmQkV1c2RkTTdYLWh2MmdTRDNxb3RqQktWY0RfdDEwRTNxZDFfRzVmSTRLNlNnLUhJbTRIZk1nRkw4aHlsYW9F?oc=5",
+      "fecha": "2026-12-23T13:42:24.000Z",
+      "tema": "adif"
     },
     {
       "titulo": "El talento de la nueva generación de ingenieros, reconocido por Ineco en la UPM",
