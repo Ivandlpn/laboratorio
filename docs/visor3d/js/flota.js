@@ -525,6 +525,10 @@ export function crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilot
         chapa.castShadow = true;
         cabeza.add(chapa, new THREE.Mesh(morro.luna, matLuna), new THREE.Mesh(morro.faldon, matBajos));
         for (const g of morro.faros) cabeza.add(new THREE.Mesh(g, i === 0 ? matFoco : matPilotoRojo));
+        if (i === 0) {   // de aquí salen la luz y el haz nocturnos (js/luces.js)
+          cabeza.userData.faros = morro.faros.map((g) => { g.computeBoundingBox(); return g.boundingBox.getCenter(new THREE.Vector3()); });
+          tren.userData.frente = cabeza;
+        }
         for (const g of morro.franja) cabeza.add(new THREE.Mesh(g, matFranja));
         if (morro.librea) cabeza.add(new THREE.Mesh(morro.librea.techo, matTecho), new THREE.Mesh(morro.librea.banda, matBanda), new THREE.Mesh(morro.librea.filetes, matFranja));
         carroceria.add(cabeza);

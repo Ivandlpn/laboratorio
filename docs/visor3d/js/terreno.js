@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { U } from './cine.js';
 import { crearAsientoViales } from './viales.js';
 import { marcarShader } from './postproceso.js';
 
@@ -111,13 +112,14 @@ for (int i = 0; i < ${MAX_HUECOS}; i++) {
 }`);
     if (sombraPropia) {     // la foto no se ilumina, pero sí la oscurecen las sombras de lo construido
       sh.uniforms.uSombraOrto = U_SOMBRA_ORTO;
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSombraOrto;')
+      sh.uniforms.uFocosOrto = U.focosOrto;
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n#define FOCOS_ORTO\nuniform float uSombraOrto;\nuniform float uFocosOrto;\nvec3 focosOrto = vec3(0.0);')
         .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n#include <shadowmask_pars_fragment>')
         .replace('#include <opaque_fragment>', `float sombraO = 1.0;
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
   sombraO = getShadowMask();
 #endif
-outgoingLight = diffuseColor.rgb * mix(vec3(1.0), mix(vec3(0.40, 0.45, 0.56), vec3(1.0), sombraO), uSombraOrto);
+outgoingLight = diffuseColor.rgb * mix(vec3(1.0), mix(vec3(0.40, 0.45, 0.56), vec3(1.0), sombraO), uSombraOrto) + focosOrto * uFocosOrto;
 #include <opaque_fragment>`);
     }
     if (definitivo) marcarShader(sh);

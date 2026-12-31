@@ -271,7 +271,7 @@ function modeloCamion(frigo) {
   s.lineTo(2.08, 1.05); s.absarc(1.42, 0.5, 0.66, 0.98, Math.PI - 0.2, false); s.closePath();
   const gCab = new THREE.ExtrudeGeometry(s, { depth: 2.26, bevelEnabled: true, bevelThickness: 0.11, bevelSize: 0.09, bevelOffset: -0.06, bevelSegments: 4, curveSegments: 8 });
   gCab.rotateY(Math.PI / 2).translate(-1.13, 0, z0);       // x del perfil → -z
-  cab.push(gCab.toNonIndexed());
+  cab.push(gCab.index ? gCab.toNonIndexed() : gCab);
   // Parabrisas, ventanas, visera, calandra, faros, peldaños y espejos
   p.pon(cajaR(2.16, 0.98, 0.05, 0.08, 2), 'cristal', 0, 2.2, z0 + 0.0, -0.13).pon(cajaR(2.3, 0.14, 0.34, 0.05, 2), 'cristal', 0, 2.84, z0 + 0.08, 0.15);
   p.par(cajaR(0.03, 0.72, 0.82, 0.05, 2), 'cristal', 1.245, 2.22, z0 - 0.78).par(caja(0.012, 1.95, 0.014), 'hueco', 1.246, 1.75, z0 - 1.26).par(caja(0.012, 1.95, 0.014), 'hueco', 1.246, 1.75, z0 - 0.28);
@@ -329,7 +329,7 @@ function modeloAutobus() {
   izq.lineTo(-h + 0.35, 3.5); izq.quadraticCurveTo(-h, 3.5, -h, 3.2); izq.closePath();
   const g = new THREE.ExtrudeGeometry(izq, { depth: W - 0.26, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.1, bevelOffset: -0.1, bevelSegments: 4, curveSegments: 10 });
   g.translate(0, 0, -(W - 0.26) / 2).rotateY(-Math.PI / 2);          // x del perfil → +z
-  const pint = g.toNonIndexed(); for (const k of Object.keys(pint.attributes)) if (k !== 'position' && k !== 'normal') pint.deleteAttribute(k);
+  const pint = g.index ? g.toNonIndexed() : g.clone(); for (const k of Object.keys(pint.attributes)) if (k !== 'position' && k !== 'normal') pint.deleteAttribute(k);
   pint.userData.compartida = true;
   // Lunas laterales corridas con juntas, parabrisas en dos piezas, luneta
   const n = 7, l0 = -5.55, l1 = 4.75, paso = (l1 - l0) / n;

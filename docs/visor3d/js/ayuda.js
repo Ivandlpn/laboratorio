@@ -5,7 +5,7 @@
 const GRUPOS = [
   ['Buscar y moverse', [['Ctrl K  ·  /', 'Buscar un PK, un lugar, una coordenada o dar una orden'], ['← → ↑ ↓', 'Girar e inclinar la cámara'], ['Q  ·  E', 'Girar a un lado u otro'], ['+  ·  −', 'Acercar y alejar (en cabina y dron, la velocidad)'], ['Espacio', 'Pausar o seguir el recorrido'], ['R', 'Volver a centrar la cámara en el recorrido']]],
   ['Herramientas', [['D', 'Medir distancia y desnivel'], ['C', 'Capa de confianza (origen de cada dato)'], ['S', 'Sección transversal en el PK de la cámara'], ['P', 'Captura PNG'], ['M', 'Radar de vía (minimapa)']]],
-  ['Escena', [['N', 'Noche o día'], ['H', 'Modo cine (oculta la interfaz)'], ['L  ·  B', 'Faros y bocina del tren (en cabina)'], ['Esc', 'Cerrar ficha, medición o menú']]],
+  ['Escena', [['N', 'Noche o día'], ['H', 'Modo cine (oculta la interfaz)'], ['A', 'Aspecto: comparar antes y después y ajustar'], ['L  ·  B', 'Faros y bocina del tren (en cabina)'], ['Esc', 'Cerrar ficha, medición o menú']]],
 ];
 
 export function crearAyudaAtajos({ activos, alCambiar }) {

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { crearLaminaLaguna, crearReflejoAgua } from './agua.js';
+import { FASES, mecerConViento } from './cine.js';
 
 /*
  * Laguna del Salobrejo (Higueruela), a la derecha de la vía entre el PK 360+400 y el 361+700.
@@ -6,8 +8,9 @@ import * as THREE from 'three';
  * Se dibuja como una lámina de agua a esa cota que el propio relieve recorta, con:
  *   - color según la profundidad (calculada una vez muestreando el terreno): orilla de barro y costra salina blanca,
  *     agua somera turquesa y agua más honda azul verdosa;
- *   - oleaje animado (mapa de normales procedural que se desplaza) y reflejos del cielo;
- *   - carrizo en la orilla.
+ *   - olas con volumen (js/agua.js, parámetros en js/cine.js). La lámina lisa con mapa de normales que había antes se
+ *     conserva para comparar: se ve con las fases 1, 2 y 3 apagadas;
+ *   - carrizo en la orilla, que se mece con el viento.
  * Se construye perezosamente cuando la cámara se acerca (menos de 4 km).
  */
 
@@ -33,12 +36,30 @@ function texturaNormales() {
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 
+/** Mata de carrizo de 1 m de alto: hojas estrechas que se abren desde el pie, más oscuras abajo (las escala cada instancia). */
+function matojo() {
+  let s = 31; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const pos = [], col = [];
+  for (let k = 0; k < 9; k++) {
+    const a = k * 2.4 + rnd(), r = 0.04 + rnd() * 0.3, alto = 0.6 + rnd() * 0.4, abre = 0.08 + rnd() * 0.3, w = 0.018 + rnd() * 0.012;
+    const dx = Math.cos(a), dz = Math.sin(a), lx = -dz * w, lz = dx * w;
+    const pie = [dx * r, 0, dz * r], codo = [dx * (r + abre * 0.3), alto * 0.6, dz * (r + abre * 0.3)], punta = [dx * (r + abre), alto, dz * (r + abre)];
+    const v = [[pie[0] - lx, 0, pie[2] - lz, 0.35], [pie[0] + lx, 0, pie[2] + lz, 0.35], [codo[0] + lx, codo[1], codo[2] + lz, 0.85], [codo[0] - lx, codo[1], codo[2] - lz, 0.85], [...punta, 1.15]];
+    for (const i of [0, 1, 2, 0, 2, 3, 3, 2, 4]) { pos.push(v[i][0], v[i][1], v[i][2]); col.push(v[i][3], v[i][3], v[i][3]); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));   // luz pareja: son hojas finas
+  return g;
+}
+
 export function crearLaguna({ escena, Eje3D, W, cotaTerrenoUTM }) {
   // Caja de la laguna en el marco de la vía: PK y desplazamiento a la derecha (+)
   const PK0 = 360400, PK1 = 361700, OF0 = 30, OF1 = 760;
   const centro = Eje3D.enPk((PK0 + PK1) / 2);
   const cE = centro.E + -centro.ty * 330, cN = centro.N + centro.tx * 330;
-  let mesh = null, carrizo = null, normales = null, construyendo = false;
+  let mesh = null, lamina = null, carrizo = null, normales = null, construyendo = false;
 
   function construir() {
     construyendo = true;
@@ -109,6 +130,10 @@ export function crearLaguna({ escena, Eje3D, W, cotaTerrenoUTM }) {
       if (!agua[kk] && r > 2 && r < 9 && d > -1.2 && ((i * 7 + j * 13) % 4 === 0)) orilla.push([E0 + i * PASO, N0 + j * PASO, NIVEL - d]);
     }
     cx.putImageData(img, 0, 0);
+    const dd = new Uint8Array(nx * ny * 4);
+    for (let k = 0; k < dist.length; k++) { dd[k * 4] = agua[k] ? Math.min(255, dist[k] / 60 * 255) : 0; dd[k * 4 + 1] = agua[k] ? 0 : Math.min(255, dist[k] / 12 * 255); dd[k * 4 + 3] = 255; }
+    const distancias = new THREE.DataTexture(dd, nx, ny);
+    distancias.minFilter = distancias.magFilter = THREE.LinearFilter; distancias.needsUpdate = true;
     const mapa = new THREE.CanvasTexture(cv); mapa.colorSpace = THREE.SRGBColorSpace;
     normales = texturaNormales();
     normales.repeat.set((E1 - E0) / 22, (N1 - N0) / 22);
@@ -127,11 +152,25 @@ export function crearLaguna({ escena, Eje3D, W, cotaTerrenoUTM }) {
     };
     mesh.userData.anclaE = (E0 + E1) / 2; mesh.userData.anclaN = (N0 + N1) / 2;
     escena.add(mesh);
+    lamina = crearLaminaLaguna({ mapa, distancias, ancho: E1 - E0, alto: N1 - N0 });
+    lamina.malla.userData = mesh.userData;
+    // La malla sigue a la cámara dentro del shader: para señalarla con el ratón vale el plano, y solo donde hay agua
+    const plano = new THREE.Plane(new THREE.Vector3(0, 1, 0)), pt = new THREE.Vector3();
+    lamina.malla.raycast = (rayo, res) => {
+      const pos = lamina.malla.position;
+      plano.constant = -pos.y;
+      if (!lamina.malla.visible || !rayo.ray.intersectPlane(plano, pt)) return;
+      const i = Math.round((pt.x - pos.x + (E1 - E0) / 2) / PASO), j = Math.round((pos.z - pt.z + (N1 - N0) / 2) / PASO);
+      const d = pt.distanceTo(rayo.ray.origin);
+      if (i < 0 || j < 0 || i >= nx || j >= ny || !agua[j * nx + i] || d < rayo.near || d > rayo.far) return;
+      res.push({ distance: d, point: pt.clone(), object: lamina.malla, face: null, faceIndex: null });
+    };
+    escena.add(lamina.malla);
 
-    // Carrizo: matas de cañas (conos finos) con altura y color variados
+    // Carrizo: matas de hojas con altura y color variados
     if (orilla.length) {
-      const gCana = new THREE.ConeGeometry(0.22, 1, 5, 1, true).translate(0, 0.5, 0);
-      const mCana = new THREE.MeshStandardMaterial({ color: '#8a8f55', roughness: 0.9, side: THREE.DoubleSide });
+      const gCana = matojo();
+      const mCana = mecerConViento(new THREE.MeshStandardMaterial({ color: '#b9b88a', vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }), { flexion: 0.14, temblor: 0.012, clave: 'carrizo' });
       const n = Math.min(orilla.length * 3, 6000);
       carrizo = new THREE.InstancedMesh(gCana, mCana, n);
       carrizo.userData = { capa: 'Entorno', origen: { clase: 'supuesto', fuente: 'Matas repartidas por la orilla de la laguna: no están medidas' }, nombre: 'Carrizal de la orilla', info: 'Carrizo (Phragmites) en la orilla de la laguna. Supuesto.', origenes: [] };
@@ -158,6 +197,7 @@ export function crearLaguna({ escena, Eje3D, W, cotaTerrenoUTM }) {
   function colocar() {
     if (!mesh) return;
     mesh.position.copy(W(mesh.userData.anclaE, mesh.userData.anclaN, NIVEL + SOBRE));
+    lamina.malla.position.copy(mesh.position);
     if (carrizo) {
       // Las matas van en coordenadas de mundo: se recolocan si el origen flotante ha cambiado
       const o0 = W(0, 0, 0);
@@ -176,14 +216,29 @@ export function crearLaguna({ escena, Eje3D, W, cotaTerrenoUTM }) {
     if (!mesh) {
       if (!construyendo && utmCamara && Math.hypot(utmCamara.E - cE, utmCamara.N - cN) < 4000) {
         construyendo = true;
-        (window.requestIdleCallback || ((f) => setTimeout(f, 60)))(construir);
+        // Con plazo: en un equipo cargado el navegador puede no dar nunca un hueco libre, y la laguna no salía
+        if (window.requestIdleCallback) window.requestIdleCallback(construir, { timeout: 1500 }); else setTimeout(construir, 60);
       }
       return;
     }
     colocar();
     // Oleaje: el mapa de normales se desplaza despacio con el viento
     normales.offset.x += dt * 0.012; normales.offset.y += dt * 0.007;
+    const nueva = FASES.olas || FASES.pbr || FASES.reflejos;
+    mesh.visible = !nueva; lamina.malla.visible = nueva;
+    lamina.uCam.value.set(utmCamara.E - mesh.userData.anclaE, mesh.userData.anclaN - utmCamara.N);
   }
 
-  return { actualizar };
+  // El agua ocupa del PK 360+650 al 361+330 y hasta 520 m de la vía
+  const reflejo = crearReflejoAgua(), centroAgua = new THREE.Vector3();
+  const pAgua = Eje3D.enPk(360990), eAgua = pAgua.E - pAgua.ty * 300, nAgua = pAgua.N + pAgua.tx * 300;
+  /** Antes de pintar la escena; `activo` falso (calidad baja o media, móvil) deja solo el reflejo del cielo. */
+  function pintarReflejo({ render, camara, activo, lento }) {
+    if (!lamina) return;
+    if (!activo) { lamina.uHayReflejo.value = 0; return; }
+    centroAgua.copy(W(eAgua, nAgua, NIVEL + SOBRE));
+    reflejo.pintar({ render, escena, camara, lamina, centro: centroAgua, radio: 440, lento });
+  }
+
+  return { actualizar, pintarReflejo, reflejo, get lamina() { return lamina; } };
 }

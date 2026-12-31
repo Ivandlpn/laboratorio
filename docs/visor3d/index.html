@@ -500,6 +500,8 @@ import { crearTrenesReales } from './js/tiempo-real.js';
 import { crearTrafico } from './js/trafico.js';
 import { setNocheVehiculos } from './js/vehiculos.js';
 import { crearLaguna } from './js/laguna.js';
+import * as Cine from './js/cine.js';
+import { crearLuces } from './js/luces.js';
 import { mostrarGuiaCamara } from './js/guia.js';
 import { crearArquetas, fichaArqueta } from './js/arquetas.js';
 import { origen as declarar, origenDe, CLASES as CLASES_ORIGEN } from './js/origen.js';
@@ -510,6 +512,7 @@ import { crearIncidencias } from './js/incidencias.js';
 import { crearCampo } from './js/campo.js';
 import { icono, botonIcono } from './js/iconos.js';
 import { crearAyudaAtajos } from './js/ayuda.js';
+import { crearPanelAspecto } from './js/aspecto.js';
 import { crearOrdenEtiquetas } from './js/etiquetas.js';
 import { normalizar as normalizarBusq, crearIndice as crearIndiceBusq, interpretarNumero as interpretarNumeroBusq, ETIQUETA_TIPO as ETIQUETA_BUSQ } from './js/buscador.js';
 import { crearPerfil } from './js/perfil.js';
@@ -725,7 +728,27 @@ const cieloReflejo = params.has('sinTexturas') ? () => null : crearCielosReflejo
   ponerEntorno();
   if (params.has('pausaLoop') && controlesListos) renderizarEscena();
 } });
+// Entorno nocturno: cielo azul muy oscuro con el resplandor de la luna donde está la luz principal (SOL_DESVIO) y el horizonte
+// algo más claro. Sin él, de noche los carriles, los cristales y el agua reflejaban un cielo de mediodía.
+let entornoNoche = null;
+function crearEntornoNoche() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256);
+  g.addColorStop(0, '#16233d'); g.addColorStop(0.3, '#22355a'); g.addColorStop(0.47, '#3b5075'); g.addColorStop(0.5, '#46566f');
+  g.addColorStop(0.53, '#1d232b'); g.addColorStop(1, '#101317');
+  x.fillStyle = g; x.fillRect(0, 0, 512, 256);
+  const d = new THREE.Vector3(...TEMAS_SOL.noche.desvio).normalize();
+  const px = (Math.atan2(d.z, d.x) / (2 * Math.PI) + 0.5) * 512, py = (0.5 - Math.asin(d.y) / Math.PI) * 256;
+  const luna = x.createRadialGradient(px, py, 1, px, py, 60);
+  luna.addColorStop(0, 'rgba(225, 235, 255, 1)'); luna.addColorStop(0.12, 'rgba(170, 195, 240, 0.55)'); luna.addColorStop(1, 'rgba(120, 150, 210, 0)');
+  x.fillStyle = luna; x.fillRect(0, 0, 512, 256);
+  const t = new THREE.CanvasTexture(c); t.mapping = THREE.EquirectangularReflectionMapping; t.colorSpace = THREE.SRGBColorSpace;
+  const p = new THREE.PMREMGenerator(render), e = p.fromEquirectangular(t).texture;
+  p.dispose(); t.dispose();
+  return e;
+}
 function ponerEntorno() {
+  if (horaSol === 'noche' && Cine.FASES.reflejos) { escena.environment = entornoNoche ??= crearEntornoNoche(); return; }
   const hora = horaSol === 'noche' ? null : (climaActual !== 'despejado' && climaActual !== 'bruma' ? 'cubierto' : (horaSol === 'dia' ? 'dia' : 'bajo'));
   escena.environment = (hora && cieloReflejo(hora)) || entornoPintado;
 }
@@ -849,7 +872,9 @@ const bloomPass = pospro?.bloomPass ?? null;
 function usarPostproceso() {
   return Boolean(composer) && !esGpuSoftware && !reducido && calidadGrafica !== 'baja';
 }
+let lagunaRef = null;   // se crea más abajo
 function renderizarEscena() {
+  lagunaRef?.pintarReflejo({ render, camara, activo: usarPostproceso() && calidadGrafica === 'alta' && !window.Rend3D?.movil(), lento: fpsSuave < 22 });
   if (usarPostproceso()) pospro.pintar();
   else render.render(escena, camara);
 }
@@ -922,15 +947,25 @@ const TEMAS_SOL = {
     hemiInt: 0.22, hemiCol: 0x38527a,
     solInt: 0.25, solCol: 0x7ea2d6,
     envInt: 0.18, exp: 1.18,
+    // Con el entorno nocturno (fase 3) la luz ya no la pone un cielo de día: la dan la luna y el azul del cielo
+    conEntornoNoche: { hemiInt: 1.5, hemiCol: 0x6f86ad, solInt: 1.35, solCol: 0xa9c0e4 },
   },
 };
 
 let modoNoche = false;
+/** De noche los focos brillan por encima del umbral del resplandor. */
+function ajustarEmisivos() {
+  const f4 = Cine.FASES.luces && modoNoche;
+  for (const [id, noche, dia] of [['foco', 5, 1.15], ['led', 4, 0.9], ['piloto', 3, 1.45]]) if (matFocoRef[id]) matFocoRef[id].emissiveIntensity = f4 ? noche : dia;
+}
+const matFocoRef = { foco: null, led: null, piloto: null };   // se rellenan cuando existen los materiales
 function aplicarTema() {
   modoNoche = horaSol === 'noche';
+  sol.shadow.bias = modoNoche && Cine.FASES.reflejos ? -0.0013 : -0.00035;   // la luna de la fase 3 es más fuerte y sacaba autosombra en lo horizontal
   if (modoNoche) document.documentElement.setAttribute('data-noche', '1');
   else document.documentElement.removeAttribute('data-noche');
-  const tm = TEMAS_SOL[horaSol] || TEMAS_SOL.dia;
+  const tmHora = TEMAS_SOL[horaSol] || TEMAS_SOL.dia;
+  const tm = tmHora.conEntornoNoche && Cine.FASES.reflejos ? { ...tmHora, ...tmHora.conEntornoNoche } : tmHora;
   const cl = CLIMAS[climaActual] || CLIMAS.despejado;
   if ((modoVivo || solManual) && solVivoDesvio) {
     SOL_DESVIO.set(solVivoDesvio[0], solVivoDesvio[1], solVivoDesvio[2]);
@@ -941,6 +976,7 @@ function aplicarTema() {
   setNocheFachadas(modoNoche ? 1 : 0);
   setNocheVehiculos(modoNoche ? 1 : 0);
   setNocheTrenes(modoNoche ? 1 : 0);
+  Cine.ponerLluvia({ lluvia: 1, tormenta: 1, nieve: 0.35 }[climaActual] ?? 0);
   ponerEntorno();
 
   // Día despejado: cielo totalmente azul y luminoso (cúpula con degradado propio; el shader Sky sale casi blanco con esta exposición)
@@ -1013,7 +1049,13 @@ function aplicarTema() {
   luzHemi.color.set(tm.hemiCol);
   sol.intensity = tm.solInt * cl.solMult * (cieloAzul ? 1.1 : 1);
   sol.color.set(tm.solCol);
-  expBaseSol = tm.exp * (cieloAzul ? 1.06 : 1);
+  expBaseSol = tm.exp * (cieloAzul ? 1.06 : 1) * (Cine.FASES.luces ? Cine.CINE.luces.exposicion : 1);
+  // Fase 4: faros y farolas alumbran también el suelo de la ortofoto (js/luces.js)
+  {
+    const f4 = Cine.FASES.luces && modoNoche;
+    ajustarEmisivos();
+    Cine.U.focosOrto.value = f4 ? 0.7 / Math.max(0.1, luzOrto * (0.6 + 0.4 * cl.solMult)) : 0;
+  }
   render.toneMappingExposure = expBaseSol;
   if (skyShader) {
     skyShader.visible = !modoNoche && !cieloAzul;
@@ -1033,8 +1075,16 @@ function aplicarTema() {
       skyU.sunPosition.value.copy(SOL_DESVIO).normalize();
     }
   }
+  if (pospro) {   // Fase 5: neblina baja de noche y al amanecer (1/m a ras de suelo), más densa con calima
+    const v = pospro.volumen;
+    v.niebla = ({ noche: 0.0011, amanecer: 0.0008 }[horaSol] ?? 0) * (climaActual === 'bruma' ? 1.8 : 1);
+    pospro.gradacion.hora = { noche: 1, amanecer: 0.8, atardecer: 0.8 }[horaSol] ?? 0.35;   // Fase 6
+    v.mSuma.uniforms.uColNiebla.value.set(modoNoche ? '#24324a' : '#c99a80');
+  }
   if (bloomPass) {
     bloomPass.strength = modoNoche ? 0.34 : (climaActual === 'despejado' ? 0.20 : 0.16);
+    bloomPass.radius = 0.35;
+    if (Cine.FASES.luces) { bloomPass.strength *= Cine.CINE.luces.bloom; if (modoNoche) bloomPass.radius = 0.55; }
   }
   if (_matCarrilCabezaRef) {
     _matCarrilCabezaRef.roughness = cl.railRough;
@@ -1061,6 +1111,10 @@ function aplicarTema() {
   }
   if (params.has('pausaLoop') && controlesListos) renderizarEscena();
 }
+// Las fases 3 y 4 cambian luces, entorno y exposición (aplicarTema llama a su vez a aplicarCine: solo si algo ha cambiado)
+const huellaCine = () => JSON.stringify([Cine.FASES.reflejos, Cine.FASES.luces, Cine.CINE.luces]);
+let huellaCinePrevia = huellaCine();
+Cine.alCambiarCine(() => { const h = huellaCine(); if (h !== huellaCinePrevia) { huellaCinePrevia = h; aplicarTema(); } });
 aplicarTema();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aplicarTema);
 new MutationObserver(aplicarTema).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -1069,6 +1123,7 @@ const {
   ALTO_VALLA, mat, MAT_ALI, GEO_ROTULO, MAT_EST, valla, vallaRecinto, MAT_MALLA_VALLA, MAT_PUERTA_VALLA, matFoco, matPilotoRojo, matBalizaRoja, matLumTunel, matSalidaEmerg, matCobreContacto, matBalasto, matSubbalasto, matCanaleta, matHormigonViad, matTunelBoveda, matEdifCivil, matEdifTecnico, matCubiertaPlana, matAndenGranito, matCarrilAlma, matCarrilCabeza, MAT_GRAPA, MAT_PLACA_GUIA, MAT_TIRAFONDO, carrilUIC60, matTraviesa, matTerrenoTopo, matTerrenoRegional, GEO,
 } = crearMateriales({ conHuecos });
 _matCarrilCabezaRef = matCarrilCabeza;
+matFocoRef.foco = matFoco; matFocoRef.piloto = matPilotoRojo;
 
 // ---- Árboles y cubiertas del entorno real ----
 const ARB = crearArboles();
@@ -1078,12 +1133,14 @@ const mundo = await cargarTexturasMundo({ anisotropia: Math.min(8, render.capabi
 const matFachada = mundo.activas ? mundo.texturizar(new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), 'revoco', { base: '#c9bfae', color: 0.55, relieve: 0.5, lado: 2.2, fachada: true }) : matEdifCivil;
 mundo.texturizar(matBalasto, 'balasto', { base: '#625e59', contraste: 1.7, oxido: true });
 mundo.texturizar(matSubbalasto, 'zahorra', { base: '#a99e8b', color: 0.8 });
-mundo.texturizar(matHormigonViad, 'hormigon', { color: 0.8, chorretones: true });
+mundo.texturizar(matHormigonViad, 'hormigon', { color: 0.8, chorretones: true, charcos: true });
 mundo.texturizar(matTraviesa, 'hormigon', { color: 0.6, lado: 1.1 });
+mundo.texturizar(matCanaleta, 'hormigon', { color: 0.7, relieve: 0.7 });
 mundo.texturizar(matCubiertaPlana, 'zahorra', { color: 0.5, relieve: 0.6 });
 mundo.texturizar(matEdifCivil, 'revoco', { color: 0.5, relieve: 0.5, lado: 2.2 });
-mundo.texturizar(MAT_EST.anden, 'hormigon', { color: 0.7 });
-mundo.texturizar(MAT_ALI.anden, 'hormigon', { color: 0.7 });
+mundo.texturizar(MAT_EST.anden, 'hormigon', { color: 0.7, charcos: true });
+mundo.texturizar(MAT_ALI.anden, 'hormigon', { color: 0.7, charcos: true });
+for (const m of [MAT_EST.pilar, MAT_EST.celosia, MAT_EST.marquesina, MAT_ALI.hierro, MAT_ALI.chapaShed, MAT_ALI.marqAV]) if (m && !m.map) mundo.texturizar(m, 'metal', { relieve: 0.4, desgaste: 0.3 });
 if (mundo.activas) mundo.texturizar(matTejaArabe, 'teja', { base: '#8a5540', lado: 2.5 / 1.76, uv: true });
 
 const capasMeta = Object.fromEntries(meta.capas.map((c) => [c.id, c]));
@@ -1425,7 +1482,7 @@ const RAMALES = (() => {
 const { MODELOS, pModelos } = cargarCatalogoModelos(params.has('sinModelos'));
 
 // ---- Streaming progresivo de teselas kilométricas con superestructura e ingeniería de detalle ----
-const { teselasCargadas, caminosPorKm, vialesPorKm, grupoTeselas, cargarTeselaKm, gestionarStreaming } = crearGestorTeselas({
+const { matLed, teselasCargadas, caminosPorKm, vialesPorKm, grupoTeselas, cargarTeselaKm, gestionarStreaming } = crearGestorTeselas({
   RUTA, meta, capasMeta, gruposVisibles, entornoKms,
   escena, Eje3D, Catenaria, MdtCorredor, HashCotas, W,
   cotaTerrenoUTM, asientoViales, actualizarVentanaTerreno, invalidarTerrenoEnCaja,
@@ -1444,8 +1501,13 @@ const { teselasCargadas, caminosPorKm, vialesPorKm, grupoTeselas, cargarTeselaKm
 const { grupoFlota, flota, faroCabina, posicionarTren, actualizarFlota, crearTrenReal, quitarTren } = crearFlota({ escena, Eje3D, Catenaria, W, mat, matFoco, matPilotoRojo, pkArranque });
 // Coches, autobuses, camiones, tractores, bicis y personas en las carreteras y caminos cargados (supuesto)
 const trafico = params.has('sinTrafico') ? null : crearTrafico({ escena, W, vialesPorKm, reducido: matchMedia('(max-width: 768px)').matches });
+const luces = crearLuces({ escena, flota, getTrafico: () => trafico, teselasCargadas, activas: !esGpuSoftware && !window.Rend3D?.movil() });
+matFocoRef.led = matLed;
+if (pospro) pospro.volumen.luces = luces;
+ajustarEmisivos();
 // Laguna del Salobrejo (PK 360+400 a 361+700, a la derecha): lámina de agua, orilla salina y carrizo
 const laguna = crearLaguna({ escena, Eje3D, W, cotaTerrenoUTM });
+lagunaRef = laguna;
 // Arquetas de fibra óptica del listado (las únicas que se dibujan; ver scripts/importar-arquetas.py)
 const grupoArquetas = new THREE.Group();
 escena.add(grupoArquetas);
@@ -1936,6 +1998,7 @@ ordenesExtra.set('modo-tecnico', () => ({ titulo: 'Modo Técnico', sub: 'Capas, 
 ordenesExtra.set('atajos', () => ({ titulo: 'Atajos de teclado', sub: 'Lista y interruptor de las teclas de una letra (tecla ?)', extra: 'ayuda teclas teclado ayuda', accion: () => ayudaAtajos.abrir() }));
 ordenesExtra.set('incidencias', () => ({ titulo: 'Incidencias', sub: 'Anotar un punto y exportar en BCF (tecla I)', extra: 'anotar nota defecto problema bcf', accion: () => alternarIncidencias() }));
 ordenesExtra.set('aqui', () => ({ titulo: 'Estoy aquí (GPS)', sub: 'Ir al PK más próximo a tu posición', extra: 'ubicacion gps posicion campo donde', accion: () => campo.estoyAqui() }));
+ordenesExtra.set('aspecto', () => ({ titulo: 'Aspecto de la escena', sub: 'Comparar antes y después y ajustar agua, luces y color (tecla A)', extra: 'cine cinematografico olas reflejos bloom niebla color exposicion comparar', accion: () => panelAspecto.alternar() }));
 ordenesExtra.set('medir', () => ({ titulo: 'Medir distancia y desnivel', sub: 'Dos puntos sobre el modelo (tecla D)', extra: 'galibo altura regla metro distancia', accion: () => alternarMedicion() }));   // otras funciones (medir, confianza…) añaden aquí sus órdenes: ordenesExtra.set('id', () => ({ titulo, sub, extra, accion }))
 let indiceBusq = null, indiceBusqN = '';
 function indiceBuscador() {
@@ -2994,6 +3057,8 @@ document.getElementById('chkBtsModelos')?.addEventListener('change', () => {
 });
 
 // ---- Teclado: ayuda (?), atajos desactivables, flechas para girar e inclinar y mandos en pantalla ----
+const panelAspecto = crearPanelAspecto({ conPosproceso: !!pospro });
+if (params.has('cine')) panelAspecto.alternar(true);
 const ayudaAtajos = crearAyudaAtajos({ activos: () => atajosLetras, alCambiar: (v) => { atajosLetras = v; guardarPrefsVisor(); } });
 // Oyente en captura: con los atajos de letra apagados, las letras sueltas no llegan al resto de oyentes
 addEventListener('keydown', (e) => {
@@ -3196,6 +3261,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyD' && sinMod) { e.preventDefault(); alternarMedicion(); }
   else if (e.code === 'KeyI' && sinMod) { e.preventDefault(); alternarIncidencias(); }
   else if (e.code === 'KeyS' && sinMod) { e.preventDefault(); alternarSeccion(); }
+  else if (e.code === 'KeyA' && sinMod) { e.preventDefault(); panelAspecto.alternar(); }
   else if (e.code === 'KeyC' && sinMod) { e.preventDefault(); alternarConfianza(); }
   else if (e.code === 'Escape') {
     // En modo cine lo demás está oculto: Esc devuelve la interfaz a la primera
@@ -4044,6 +4110,12 @@ Carga.avance(0.5, 'Cargando modelos 3D (postes, aisladores, casetas)…');
 try {
   await pModelos; // los modelos de Blender, antes de construir la primera tesela
   { const h = MODELOS.poste?.find((x) => x.nombre === 'Hormigon'); if (h) mundo.texturizar(h.mat, 'hormigon', { color: 0.8 }); }
+  for (const [lista, nombre, juego, op] of [
+    [MODELOS.poste, 'PinturaVerdeAdif', 'metal', { relieve: 0.6, desgaste: 0.3 }], [MODELOS.baculoCamara, 'VerdeBaculo', 'metal', { relieve: 0.6, desgaste: 0.3 }],
+    [MODELOS.baculoCamara, 'GalvBaculo', 'metal', { relieve: 0.5, desgaste: 0.3 }], [MODELOS.baculoCamara, 'HormigonBaculo', 'hormigon', { color: 0.8 }],
+    [MODELOS.casetaVia, 'PuertaCaseta', 'metal', { relieve: 0.5, desgaste: 0.4 }], [MODELOS.casetaVia, 'CubiertaCaseta', 'metal', { relieve: 0.5, desgaste: 0.5 }],
+    [MODELOS.casetaVia, 'FachadaCaseta', 'revoco', { color: 0.6, relieve: 0.5, lado: 2.2, chorretones: true }], [MODELOS.casetaVia, 'HormigonCaseta', 'hormigon', { color: 0.8 }],
+  ]) { const x = lista?.find((q) => q.nombre === nombre); if (x) mundo.texturizar(x.mat, juego, op); }
   Carga.avance(0.6, `Montando el corredor en torno al km ${kmIni} y su relieve LiDAR…`);
   await Promise.all([
     MdtCorredor.asegurarEntorno(pIni.E, pIni.N),
@@ -4261,6 +4333,13 @@ function fotograma(ahora) {
   const fovObj = nearObj < 0.1 && cineInterior ? 72 : esPasajero(vistaActiva) ? fovPasajero : vistaActiva === 'dron' && dronCine ? Math.round(cine.fov * 10) / 10 : fovBaseUsuario;
   if (camara.near !== nearObj || camara.fov !== fovObj) { camara.near = nearObj; camara.fov = fovObj; camara.updateProjectionMatrix(); }
   trafico?.actualizar(dt, utmCam);
+  Cine.avanzarCine(dt);
+  luces.actualizar(dt, { camara, noche: modoNoche });
+  if (pospro && (nFotograma & 15) === 1) {   // la neblina se apoya en el suelo que hay bajo la cámara
+    const zS = cotaTerrenoUTM(utmCam.E, utmCam.N), v = pospro.volumen;
+    if (Number.isFinite(zS)) { const y = zS - origen.Z; v.suelo = Math.abs(y - v.suelo) > 60 ? y : v.suelo + (y - v.suelo) * 0.2; }
+    v.tiempo = Cine.U.tiempo.value;
+  }
   laguna.actualizar(dt, utmCam);
   arquetasRed.actualizar();
   medidor.actualizar();
@@ -4488,7 +4567,7 @@ window.__env = {
   camara, controles, escena, render, renderEtq, Eje3D, MdtCorredor, aplicarTema,
   irAPk, setModoVista, teselasCargadas, bloquesTerreno, terrenoListo, flota, dibujarPerfil, fotograma,
   CENTROS_TRACCION_CORREDOR, W, Catenaria, mantenimiento, activarMantenimiento, inspeccion, activarInspeccion, energia, activarEnergia, soldadura, activarSoldadura,
-  cotaTerrenoUTM, caminosPorKm, vialesPorKm, trafico, PASOS_SUP,
+  cotaTerrenoUTM, caminosPorKm, vialesPorKm, trafico, PASOS_SUP, cine: Cine, laguna, luces, pospro,
   avanzar: (dt = 0.06) => fotograma(tPrev + dt * 1000),
 };
 </script>

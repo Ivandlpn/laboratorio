@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { b64Int16 } from './proyeccion.js';
+import { mecerConViento } from './cine.js';
 
 /** Árboles del entorno real de un km: Int16 [dE, dN, h, r] en dm + caja UTM que ocupan (con los edificios). */
 export function decodificarArboles(ent) {
@@ -146,6 +147,7 @@ export function crearArboles() {
   matCopa.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'));
   };
+  mecerConViento(matCopa, { flexion: 0.012, temblor: 0.008, clave: 'copa' });
   const matTronco = new THREE.MeshStandardMaterial({ color: '#7a6450', vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
   return {
     copaOlivo, copaAlmendro, copaPino, troncoOlivo: tronco(true), troncoRecto: tronco(false), matCopa, matTronco,

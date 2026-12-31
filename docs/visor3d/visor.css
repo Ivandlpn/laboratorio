@@ -1312,3 +1312,22 @@
     #guiaCamara .g-caja,
     .tr-punto { animation: none !important; }
   }
+
+/* Panel oculto «Aspecto» (js/aspecto.js) */
+#panelAspecto { position: fixed; right: 12px; top: 72px; z-index: 60; width: 270px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 150px); overflow-y: auto;
+  padding: 12px 14px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; font-size: 13px; }
+#panelAspecto[hidden] { display: none; }
+#panelAspecto .f-cab { display: flex; justify-content: space-between; align-items: center; }
+#panelAspecto h2 { margin: 0; font: 700 16px/1.2 var(--sans); text-transform: none; letter-spacing: 0; color: var(--fg); }
+#panelAspecto .f-btn { display: grid; place-items: center; width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 7px; color: var(--muted); background: transparent; border-color: transparent; }
+#panelAspecto .f-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+#panelAspecto fieldset { margin: 10px 0 0; padding: 8px 0 0; border: 0; border-top: 1px solid var(--line); }
+#panelAspecto legend { float: left; width: 100%; padding: 0; font-weight: 600; }
+#panelAspecto input { accent-color: var(--accent-fuerte); }
+#panelAspecto .as-mando { clear: both; display: grid; grid-template-columns: 92px 1fr 34px; gap: 8px; align-items: center; min-height: 26px; }
+#panelAspecto .as-mando input { width: 100%; min-width: 0; }
+#panelAspecto output { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+#panelAspecto .as-nota { margin: 8px 0 0; color: var(--muted); }
+#panelAspecto .as-comparar { width: 100%; min-height: 34px; margin-top: 10px; font: inherit; font-weight: 600; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+#panelAspecto .as-comparar[aria-pressed="true"] { background: var(--accent-fuerte); border-color: var(--accent-fuerte); color: #fff; }
+@media (max-width: 768px) { #panelAspecto { top: auto; bottom: 90px; max-height: 45dvh; } }

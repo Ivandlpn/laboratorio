@@ -121,7 +121,7 @@ function geometriaAsiento() {
   caja(0.44, 0.24, 0.13, -0.35, 1.32, 0, 0.17);    // reposacabezas
   for (const s of [-1, 1]) caja(0.06, 0.07, 0.46, -0.02, 0.64, s * 0.27);  // reposabrazos
   caja(0.3, 0.38, 0.3, 0, 0.19, 0);                // pie
-  return mergeGeometries(piezas.map((p) => p.toNonIndexed()));
+  return mergeGeometries(piezas.map((p) => (p.index ? p.toNonIndexed() : p)));
 }
 
 export function crearInterior({ texPantalla, texMovil }) {

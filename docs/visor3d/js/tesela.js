@@ -1,3 +1,4 @@
+import { crearMatAgua } from './agua.js';
 import * as THREE from 'three';
 import { crucesDeCaminos, leerViales, suavizarPerfil } from './viales.js';
 import { GEO_TUBO, crearTendedorMensulas } from './mensula.js';
@@ -37,7 +38,16 @@ export function crearGestorTeselas(ctx) {
   const matHormigonPila = matHormigonViad.clone();
   matHormigonPila.color.set('#a3abb4');
   // Los mat() van cacheados por color y opciones: cada uno de estos lleva una marca propia para no texturizar otros iguales
-  const matFirme = texturizar(new THREE.MeshStandardMaterial({ color: '#4a4b4c', roughness: 0.92, side: THREE.DoubleSide }), 'asfalto', { color: 0.9 });
+  const matAgua = crearMatAgua();
+  const matLed = mat('#fff1c4', 1, { emissive: '#fff1c4', emissiveIntensity: 0.9 });
+  // Metales con textura y desgaste propios: aparte de los mat(), que se comparten por color con otros elementos
+  const cacheMetal = new Map();
+  function metal(color, extra = {}, desgaste = 0.5) {
+    const k = `${color}|${desgaste}|${JSON.stringify(extra)}`;
+    if (!cacheMetal.has(k)) cacheMetal.set(k, texturizar(new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.08, side: THREE.DoubleSide, ...extra }), 'metal', { relieve: 0.5, desgaste }));
+    return cacheMetal.get(k);
+  }
+  const matFirme = texturizar(new THREE.MeshStandardMaterial({ color: '#4a4b4c', roughness: 0.92, side: THREE.DoubleSide }), 'asfalto', { color: 0.9, charcos: true });
   const matAsfalto = matFirme.clone();
   Object.assign(matAsfalto, { polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   const matCamino = texturizar(new THREE.MeshStandardMaterial({ color: '#a8987c', roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 'zahorra');
@@ -313,6 +323,7 @@ export function crearGestorTeselas(ctx) {
       const mViadTablero = new Malla(), mPretil = new Malla(), mAceroGalv = new Malla();
       const mPilaGris = new Malla(); // pilas de viaductos y pasos superiores: hormigón gris
       const mTunelBoveda = new Malla(), mTunelAcera = new Malla(), mBarandillaTunel = new Malla();
+      const lamparas = [];   // farolas del km, en coordenadas de la tesela (js/luces.js)
       const mHormigonObra = new Malla(), mBancal = new Malla(), mCanaleta = new Malla(), mCuneta = new Malla();
       const mAsfalto = new Malla(), mMarcaVial = new Malla(), mMallaAntivand = new Malla(), mBionda = new Malla(), mCamino = new Malla(), mMarca = new Malla(), mMarcaSup = new Malla();
       const mPantalla = new Malla(), mValla = new Malla(), mPuerta = new Malla(), mAlambreValla = new Malla();
@@ -771,6 +782,7 @@ export function crearGestorTeselas(ctx) {
             cajaOrientada(mFarola, brazo[0], brazo[2], pie[1] + 6.95, pie[1] + 7.07, nx, -ny, 1.6, 0.07);
             const led = L(q[0] + nx * (a - 2.0), q[1] + ny * (a - 2.0), zTab(q));
             cajaOrientada(mLed, led[0], led[2], pie[1] + 6.85, pie[1] + 6.97, nx, -ny, 0.6, 0.3);
+            lamparas.push(new THREE.Vector3(led[0], pie[1] + 6.8, led[2]));
           }
           // Pilas fuera de la plataforma (a ±11 m del eje) y estribos en los extremos, hasta el terreno real
           const suelo = (q) => cotaTerrenoUTM(q[0], q[1]);
@@ -827,14 +839,14 @@ export function crearGestorTeselas(ctx) {
           for (const [m, material, sombra] of [
             [mTab, matHormigonPila, true], [mPilaPs, matHormigonPila, true], [mPret, matHormigonViad, true],
 
-            [mDcoLamas, mat('#2f4d3b', 1, { roughness: 0.6, metalness: 0.3 }), true],
+            [mDcoLamas, metal('#2f4d3b', { roughness: 0.6, metalness: 0.3 }, 0.4), true],
             [mDcoMalla, mat('#cfd6d8', 0.32, { roughness: 0.6, depthWrite: false }), false],
-            [mDcoVerde, mat('#2d4a3a', 1, { metalness: 0.3, roughness: 0.6 }), true],
+            [mDcoVerde, metal('#2d4a3a', { metalness: 0.3, roughness: 0.6 }, 0.4), true],
             [mFibraA, mat('#ffd23a', 1, { emissive: '#ffb000', emissiveIntensity: 0.35 }), false],
             [mFibraB, mat('#35c8ff', 1, { emissive: '#1da8e0', emissiveIntensity: 0.35 }), false],
             [mCajaDco, mat('#dfe2e4', 1, { roughness: 0.5 }), true],
-            [mFarola, mat('#3b4148', 1, { metalness: 0.5, roughness: 0.45 }), true],
-            [mLed, mat('#fff1c4', 1, { emissive: '#fff1c4', emissiveIntensity: 0.9 }), false],
+            [mFarola, metal('#3b4148', { metalness: 0.5, roughness: 0.45 }, 0.4), true],
+            [mLed, matLed, false],
           ]) {
             if (m.vacia || !grupos.estructuras) continue;
             const mesh = new THREE.Mesh(m.construir(true), material);
@@ -2042,6 +2054,7 @@ export function crearGestorTeselas(ctx) {
             // Solo se dibujan las arquetas de fibra óptica del listado (js/arquetas.js), no las de la cartografía
           } else if (id === '040191' || f.properties?.b === '2405' || f.properties?.b === '2409') {
             inst.farola.push(matInst(pSup, yawVia));
+            lamparas.push(new THREE.Vector3(pSup[0] + Math.cos(yawVia) * 1.1, pSup[1] + 7.3, pSup[2] - Math.sin(yawVia) * 1.1));
             inst.foco.push(matInst([pSup[0] + Math.cos(yawVia) * 1.1, pSup[1] + 7.45, pSup[2] - Math.sin(yawVia) * 1.1], 0, 0.72, 0.45, 0.72));
           } else if (id === '040023') {
             torresElecCarto.push({ E, N, z: zTer, giro: f.properties?.g, span: 3.1 });
@@ -2864,9 +2877,9 @@ export function crearGestorTeselas(ctx) {
 
       addMalla(mViadTablero, matHormigonViad, 'estructuras', '050025', true, true);
       addMalla(mPilaGris, matHormigonPila, 'estructuras', '050025', true, true);
-      addMalla(mApoyoViad, mat('#272b33', 1, { metalness: 0.55, roughness: 0.45 }), 'estructuras', '050025');
+      addMalla(mApoyoViad, metal('#272b33', { metalness: 0.55, roughness: 0.45 }, 0.6), 'estructuras', '050025');
       addMalla(mPretil, mat('#cbd5e1', 0.78, { roughness: 0.35, metalness: 0.25 }), 'estructuras', '050025');
-      addMalla(mAceroGalv, mat('#94a3b8', 1, { metalness: 0.65, roughness: 0.35 }), 'estructuras', '050025', true);
+      addMalla(mAceroGalv, metal('#94a3b8', { metalness: 0.65, roughness: 0.35 }, 0.45), 'estructuras', '050025', true);
       addMalla(mTunelBoveda, matTunelBoveda, 'estructuras', '050020', false, true);
       addMalla(mTunelAcera, mat('#9ca3af', 1, { roughness: 0.85 }), 'estructuras', '050020', false, true);
       addMalla(mBarandillaTunel, mat('#eab308', 1, { metalness: 0.35, roughness: 0.4 }), 'estructuras', '050020');
@@ -2896,7 +2909,7 @@ export function crearGestorTeselas(ctx) {
       }
       addMalla(mMarcaVial, mat('#f1f5f9', 1, { roughness: 0.5 }), 'viales', '050197');
       addMalla(mMallaAntivand, mat('#1d4ed8', 0.62, { metalness: 0.3, roughness: 0.4 }), 'estructuras', '050197');
-      addMalla(mBionda, mat('#aeb7c2', 1, { metalness: 0.72, roughness: 0.32 }), 'viales', '040243');
+      addMalla(mBionda, metal('#aeb7c2', { metalness: 0.72, roughness: 0.32 }, 0.5), 'viales', '040243');
       addMalla(mPantalla, mat('#2d7a6e', 1, { roughness: 0.65 }), 'estructuras', '050185', true, true);
       // Vallado: malla de simple torsión con textura en rombo (como el entorno de la caseta GSM-R)
       addMalla(mValla, MAT_MALLA_VALLA, 'viales', '030002', false, true);
@@ -2909,21 +2922,21 @@ export function crearGestorTeselas(ctx) {
       addMalla(mAnden, matAndenGranito, 'edificios', '030051', false, true);
       addMalla(mMarquesina, mat('#dbe4ee', 0.86, { metalness: 0.45, roughness: 0.22 }), 'edificios', '030051', true, true);
       addMalla(mSubest, mat('#a8a29e'), 'estructuras', '050012', true, true);
-      addMalla(mArmarioVia, mat('#94a3b8', 1, { metalness: 0.35, roughness: 0.5 }), 'catenaria', '050035', true);
-      addMalla(mTrafo, mat('#2d3748', 1, { metalness: 0.65, roughness: 0.35 }), 'estructuras', '050012', true);
+      addMalla(mArmarioVia, metal('#94a3b8', { metalness: 0.35, roughness: 0.5 }, 0.35), 'catenaria', '050035', true);
+      addMalla(mTrafo, metal('#2d3748', { metalness: 0.65, roughness: 0.35 }, 0.5), 'estructuras', '050012', true);
       addMalla(mAisladorAT, mat('#854d0e', 1, { roughness: 0.28, metalness: 0.15 }), 'estructuras', '050012', true);
       addMalla(mCajaControl, mat('#be123c', 1, { metalness: 0.15, roughness: 0.45 }), 'estructuras', '050012', true);
       addMalla(mCT.panel, mat('#eeede8', 1, { roughness: 0.82 }), 'estructuras', '050012', true);
       addMalla(mCT.junta, mat('#c7c6c0', 1, { roughness: 0.9 }), 'estructuras', '050012');
-      addMalla(mCT.puerta, mat('#4b5157', 1, { metalness: 0.45, roughness: 0.5 }), 'estructuras', '050012', true);
+      addMalla(mCT.puerta, metal('#4b5157', { metalness: 0.45, roughness: 0.5 }, 0.35), 'estructuras', '050012', true);
       addMalla(mCT.grava, matGravaCT, 'estructuras', '050012');
       addMalla(mCT.bloque, mat('#8f8578', 1, { roughness: 0.92 }), 'estructuras', '050012', true);
-      addMalla(mCT.trafo, mat('#3d6b8f', 1, { metalness: 0.4, roughness: 0.45 }), 'estructuras', '050012', true);
+      addMalla(mCT.trafo, metal('#3d6b8f', { metalness: 0.4, roughness: 0.45 }, 0.5), 'estructuras', '050012', true);
       addMalla(mCT.aisladorGris, mat('#9aa1a8', 1, { roughness: 0.35 }), 'estructuras', '050012');
       addMalla(mCT.barandilla, mat('#26292c', 1, { metalness: 0.5, roughness: 0.5 }), 'estructuras', '050012');
       addMalla(mCT.bajante, mat('#5b6168', 1, { metalness: 0.3, roughness: 0.55 }), 'estructuras', '050012');
       addMalla(mCT.rejilla, mat('#30353a', 1, { metalness: 0.4, roughness: 0.6 }), 'estructuras', '050012');
-      addMalla(mAgua, mat('#2b7bbb', 0.88, { roughness: 0.12, metalness: 0.38 }), 'entorno', '020137', false, true);
+      addMalla(mAgua, matAgua, 'entorno', '020137', false, true);
 
       const addInst = (arr, geo, material, idGrupo, idCapaRef, sombra = false) => {
         if (!arr.length || !grupos[idGrupo]) return null;
@@ -2984,7 +2997,7 @@ export function crearGestorTeselas(ctx) {
         addInst(inst.cimientoPoste, GEO.cimientoPoste, mat('#b8b4aa'), 'catenaria', '040242');
         addInst(inst.placaPoste, GEO.placaPoste, mat('#1d4ed8', 1, { roughness: 0.4 }), 'catenaria', '040242');
       }
-      addInst(inst.contrapeso, GEO.contrapeso, mat('#62645f', 1, { metalness: 0.3, roughness: 0.7 }), 'catenaria', '040242');
+      addInst(inst.contrapeso, GEO.contrapeso, metal('#62645f', { metalness: 0.3, roughness: 0.7 }, 0.7), 'catenaria', '040242');
       const matTuboMensula = mat('#8d969e', 1, { metalness: 0.55, roughness: 0.42 });
       const fichaMensula = (im) => {
         if (!im) return;
@@ -3001,20 +3014,20 @@ export function crearGestorTeselas(ctx) {
       } else {
         addInst(inst.aislador, GEO.aislador, mat('#38bdf8', 0.88, { roughness: 0.22, metalness: 0.1 }), 'catenaria', '040242');
       }
-      addInst(inst.senalPoste, GEO.senalPoste, mat('#334155', 1, { metalness: 0.45, roughness: 0.45 }), 'catenaria', '040235', true);
+      addInst(inst.senalPoste, GEO.senalPoste, metal('#334155', { metalness: 0.45, roughness: 0.45 }, 0.4), 'catenaria', '040235', true);
       addInst(inst.senalFoco, GEO.senalFoco, numSenal % 3 === 0 ? matBalizaRoja : matSalidaEmerg, 'catenaria', '040235');
       addInst(inst.baliza, GEO.baliza, mat('#eab308', 1, { roughness: 0.4 }), 'catenaria', '050247');
-      addInst(inst.armario, GEO.armario, mat('#94a3b8', 1, { metalness: 0.35, roughness: 0.5 }), 'catenaria', '050035', true);
+      addInst(inst.armario, GEO.armario, metal('#94a3b8', { metalness: 0.35, roughness: 0.5 }, 0.35), 'catenaria', '050035', true);
       addInst(inst.arqueta, GEO.arqueta, mat('#949ca6', 1, { metalness: 0.25, roughness: 0.65 }), 'plataforma', '050134');
       addInst(inst.posteValla, GEO.posteValla, mat('#9aa3a6', 1, { metalness: 0.5, roughness: 0.45 }), 'viales', '030002', true);
       addInst(inst.tronco, GEO.tronco, mat('#6b4f35'), 'entorno', '030080');
       addInst(inst.copa, GEO.copa, mat('#4a6e3d', 1, { roughness: 0.92 }), 'entorno', '030080', true);
       addInst(inst.copaOlivo, GEO.copaOlivo, mat('#6c7d56', 1, { roughness: 0.90 }), 'entorno', '090092', true);
-      addInst(inst.farola, GEO.farola, mat('#64748b', 1, { metalness: 0.6 }), 'viales', '040191', true);
+      addInst(inst.farola, GEO.farola, metal('#64748b', { metalness: 0.6 }, 0.45), 'viales', '040191', true);
       addInst(inst.foco, GEO.foco, inst.foco.length === 1 ? matBalizaRoja : matFoco, 'viales', '040191');
       addInst(inst.lumTunel, GEO.lumTunel, matLumTunel, 'estructuras', '050020');
       addInst(inst.cartelTunel, GEO.cartelTunel, matSalidaEmerg, 'estructuras', '050020');
-      addInst(inst.torreElectrica, GEO.torreElectrica, mat('#64748b', 1, { metalness: 0.72, roughness: 0.36 }), 'catenaria', '040023', true);
+      addInst(inst.torreElectrica, GEO.torreElectrica, metal('#64748b', { metalness: 0.72, roughness: 0.36 }, 0.4), 'catenaria', '040023', true);
 
       let meshConosCamara = null;
       if (!mConoCamara.vacia) {
@@ -3025,7 +3038,7 @@ export function crearGestorTeselas(ctx) {
       }
 
       grupoTeselas.add(raiz);
-      teselasCargadas.set(km, { km, anclaE, anclaN, anclaZ, raiz, grupos, etiquetas, etiquetasEdif, sujeciones, meshConosCamara });
+      teselasCargadas.set(km, { km, anclaE, anclaN, anclaZ, raiz, grupos, etiquetas, etiquetasEdif, sujeciones, meshConosCamara, lamparas });
       if (!entornoReal && grupos.edificios) {
         cargarEdificiosOsmKm({
           km, anclaE, anclaN, anclaZ,
@@ -3091,6 +3104,7 @@ export function crearGestorTeselas(ctx) {
 
 
   return {
+    matLed,
     teselasCargadas,
     caminosPorKm,
     vialesPorKm,
